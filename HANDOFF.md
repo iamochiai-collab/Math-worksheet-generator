@@ -166,3 +166,10 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 原因:makeSolveQs が work の「article.sheet section.block」を ぜんぶ 問題に して いた。えの プリント(yoji・filled)は 答えの ページ(article.answers)が べつに 作られるので、5問 + 答え 5問 = 10問 に なり、6問めから 答えの 図が 出ていた。→「article.sheet:not(.answers)」。えの プリントは 10問 作る(ドリルと おなじ)。
   - tools/test/tablet.js に「問題が 出た とき 赤い もの・答えの 字が 見えて いないか(LEAK)」を 足した。
 - 11/28 よる(先生「サイト ひらいた しゅんかん タブレットモードに なるから プリントの 方で」):appMode は store("mode") を つかわず、いつも print。URL に ?mode=tablet が あれば タブレット から。
+- 11/30(先生「問題数を 多く したら 1まいに 入らない ことが ある。それは やめたい」):
+  - しらべ:3年だけで 206 ケース(ドリル 20・30問で 2〜3まい、文章題 6問で 2まい など)。
+  - なおし:filledSheet の さいしょで「1まいに 入る ぶん」に へらす(capOn)。めやすの まい数 = いちばん 少ない 問題数(spec.minCount、currentSpec で select の いちばん 小さい 数)で 作った ときの まい数(ふつう 1。ぜんぶの 小単元を まぜた 図の プリント などは 2の ことも ある)。2ぶんたんさくで 入る いちばん 多い 数に して、filledCount + capped。らんは「○問(1まいに 入る ぶん)」。「1ページの問題数」を えらんだ とき・すうじを かこう(unit.per)・テスト・きろく は そのまま。
+  - autoFit(下が あいたら ふやす)が オフでも 1まいに 入る ように へらす。
+  - scratchpad の probe/cnt1p.js:ぜんぶの 問題数で まい数を はかる。
+  - 1まいに 入るか はかる ときは 本番と おなじ withAnswers で(答えつきの ときは 問題の ページも すこし かわる)、問題の ページだけ かぞえる。ふやす(下うめ)ほうも おなじ。
+  - けんさ:cnt1p.js で ぜんぶの 学年 0 件。layout(1,3,5,23)・seed・batchsame・firstopen OK。layout 28 は まえの ばんでも「Target crashed」(メモリ。いままで どおり)。

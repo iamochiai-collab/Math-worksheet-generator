@@ -40532,6 +40532,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       kind: el.kind.value,
       level: el.level.value,
       count: el.count.disabled ? null : Number(countBase()),
+      // いちばん 少ない 問題数(この数で 何まいに なるかが「1まいぶん」の めやす)
+      minCount: el.count.disabled ? null : Math.min(...[...el.count.options].filter((o) => !o.dataset.base).map((o) => Number(o.value)).filter((v) => v > 0)),
       seed: Number(el.seed.value) || 1,
       from: el.fromWrap.hidden ? 0 : Number(el.from.value) || 0,
       topicNo: el.subWrap.hidden ? 0 : Number(el.subunit.value) || 0,
@@ -40598,11 +40600,41 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let sheet = buildSheet(spec);
     if (spec.gradeData?.fill) sheet.fill = true;
     if (spec.gradeData?.fill && spec.kind === "matome") return fillMatome(spec, sheet, measure);
-    if (!(spec.gradeData?.fill || autoFillOn(spec)) || !spec.count || spec.kind === "test" || spec.kind === "record") return sheet;
+    if (!spec.count || spec.kind === "test" || spec.kind === "record") return sheet;
     const m = (sh) => {
       const ps = measure(sh);
       return { pages: ps.length, fill: ps.length ? pageFill(ps[ps.length - 1]) : 1 };
     };
+    // 問題数を 多く しても 1まい(いちばん 少ない 数の ときと おなじ まい数)に 入る ぶんだけに する(先生の ねがい)
+    const capOn = !(spec.opts && spec.opts.per && spec.opts.per !== "auto") && !spec.gradeData?.units.find((u2) => u2.id === spec.unitId)?.per;
+    if (capOn && spec.minCount && spec.count > spec.minCount) {
+      // はかるときも 本番と おなじ(図を 大きく する)にする:図が 大きく なって 2まいに なる ことが あるため
+      {
+        const build = (c) => { const sh = buildSheet({ ...spec, count: c }); if (spec.gradeData?.fill) sh.fill = true; return sh; };
+        const cur = m(sheet);
+        if (cur.pages > 1) {
+          let target = 1;
+          try { target = Math.max(1, m(build(spec.minCount)).pages); } catch (e) {}
+          if (cur.pages > target) {
+            // 入る いちばん 多い 数を さがす(2ぶんたんさく)
+            let lo = spec.minCount, hi = spec.count - 1, best = null;
+            while (lo <= hi) {
+              const c = Math.floor((lo + hi) / 2);
+              let sh = null;
+              try { sh = build(c); } catch (e) {}
+              if (sh && m(sh).pages <= target) { best = [c, sh]; lo = c + 1; } else hi = c - 1;
+            }
+            if (best) {
+              sheet = best[1];
+              sheet.filledCount = best[0];
+              sheet.capped = true;
+              return sheet;
+            }
+          }
+        }
+      }
+    }
+    if (!(spec.gradeData?.fill || autoFillOn(spec))) return sheet;
     // くらしの数学 いがい:ページは ふやさずに、さいごのページの 下が あいている ぶんだけ 問題を ふやす(はかるときは 図を 大きくしない)
     if (!spec.gradeData?.fill) {
       const hold0 = growHold;
@@ -40760,9 +40792,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const policy = makeKanjiPolicy(kanji_default, spec.gradeData?.grade ?? spec.grade, { excludeCurrentGrade: el.excludeCurrent.checked, furigana: el.furigana.checked });
       el.preview.style.setProperty("--pvz", "1");
       const sheet = filledSheet(spec, (sh) => {
-        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: false, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
+        // 答えつきの ときは 問題の ページも すこし かわるので、本番と おなじ せってい で はかる(問題の ページだけ かぞえる)
+        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
         paginate(el.preview);
-        return [...el.preview.querySelectorAll("article.sheet")];
+        return [...el.preview.querySelectorAll("article.sheet:not(.answers)")];
       });
       // 問題をふやしたときは、問題数のらんも合わせる
       // (ない数のときは「○問(ふやした)」を たして えらぶ)
@@ -40772,7 +40805,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (sheet.filledCount && sheet.filledCount !== spec.count && !el.count.disabled) {
         // いつも「ふやした」の らんに する(ふつうの 5問 などを えらぶと、つぎに 作るとき そこから また ふえて、
         // おなじ 番号でも 問題が かわって しまう)。つぎに 作るときは もとの 数から ふやしなおす
-        const o = new Option(`${sheet.filledCount}問(下が あいたので ふやした)`, String(sheet.filledCount));
+        const o = new Option(`${sheet.filledCount}問(${sheet.capped ? "1まいに 入る ぶん" : "下が あいたので ふやした"})`, String(sheet.filledCount));
         o.dataset.base = String(spec.count);
         const after = [...el.count.options].find((x) => Number(x.value) > sheet.filledCount);
         el.count.add(o, after || null);
@@ -41300,6 +41333,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/11/30", t: "問題数:多く えらんでも 1まいに 入らない ときは、1まいに 入る ぶんだけに します(「○問(1まいに 入る ぶん)」と 出ます)" },
     { d: "26/11/28", t: "サイトを ひらいた ときは、いつも「プリントを つくる」から はじまるように しました" },
     { d: "26/11/28", t: "タブレットで とく:えの プリント(10までの かず など)で、6問めから さいしょに 答えの 線や ○が 見えて いたのを なおしました。えの プリントも 10問 とけます" },
     { d: "26/11/28", t: "タブレットで とく:大きい数(1おく など 8けた いじょう)が とちゅうまでしか 入らず、正しくても ○に ならなかったのを なおしました。○×の 絵は 問題の カードの まん中に 出るように しました" },
