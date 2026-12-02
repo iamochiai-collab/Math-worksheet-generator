@@ -334,7 +334,7 @@ svg.sv-touch .bad { animation: svShake .4s; }
 .chara-hwhold { background-image: url({{CHARA:hwhold}}); }
 .chara-hwput { background-image: url({{CHARA:hwput}}); }
 .chara-hwdone { background-image: url({{CHARA:hwdone}}); }
-/* ===== 宿題作り(国語プリントと おなじ。画面の 右はしの つまみ → 何まい 作るか きめる → ふつうに プリントを 出して「入れる」→ まとめて 印刷・PDF) ===== */
+/* ===== まとめて宿題(国語プリントと おなじ。画面の 右はしの つまみ → 何まい 作るか きめる → ふつうに プリントを 出して「入れる」→ まとめて 印刷・PDF) ===== */
 :root { --hwc: #1c8c8a; --hwc-soft: #e3f5f4; }
 .hw-tab { position: fixed; right: 0; top: 38%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 12px 7px 12px 9px; border: 2px solid var(--hwc); border-right: 0; border-radius: 12px 0 0 12px; background: #fff; color: var(--hwc);
@@ -1146,12 +1146,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     </div>
   </form>
 </dialog>
-<!-- 宿題作り(国語プリントと おなじ):右はしの つまみ → 題と まい数 → いつもの ように プリントを 出して「入れる」→ 一覧から まとめて 印刷・PDF -->
+<!-- まとめて宿題(国語プリントと おなじ):右はしの つまみ → 題と まい数 → いつもの ように プリントを 出して「入れる」→ 一覧から まとめて 印刷・PDF -->
 <button type="button" class="hw-tab" id="hw-tab" aria-haspopup="dialog" title="何まいかの プリントを えらんで、1つの 宿題に まとめます">
   <span class="chara chara-hwhold hw-tab-chara" aria-hidden="true"></span>
-  <span class="hw-tab-t">宿題作り</span><span class="hw-tab-n" id="hw-tab-n"></span>
+  <span class="hw-tab-t">まとめて宿題</span><span class="hw-tab-n" id="hw-tab-n"></span>
 </button>
-<div class="hw-bar" id="hw-bar" hidden role="region" aria-label="宿題作り">
+<div class="hw-bar" id="hw-bar" hidden role="region" aria-label="まとめて宿題">
   <span class="chara chara-hwhold hw-bar-chara" id="hw-bar-chara" aria-hidden="true"></span>
   <div class="hw-bar-top"><b id="hw-bar-title"></b><span id="hw-bar-count"></span></div>
   <div class="hw-meter" aria-hidden="true"><i id="hw-meter"></i></div>
@@ -1163,7 +1163,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 </div>
 <dialog class="batch hw-dlg" id="hw-start">
   <form class="batch-form" method="dialog" onsubmit="return false;">
-    <h2><span class="chara chara-hwhold" aria-hidden="true"></span>宿題作り</h2>
+    <h2><span class="chara chara-hwhold" aria-hidden="true"></span>まとめて宿題</h2>
     <p class="hint">何まいかの プリントを えらんで、1つの 宿題に まとめます。<br>
       ① 題と まい数を きめる → ② いつもの ように プリントを 出して <b>「＋ この プリントを 入れる」</b>を おす → ③ そろったら <b>「一覧・印刷」</b>から まとめて 印刷・PDF。</p>
     <label class="batch-row">題(どの ページの 上にも 出ます)
@@ -1180,7 +1180,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 </dialog>
 <dialog class="batch hw-dlg" id="hw-list">
   <form class="batch-form" method="dialog" onsubmit="return false;">
-    <h2><span class="chara chara-hwhold" id="hw-list-chara" aria-hidden="true"></span>宿題作り の 一覧</h2>
+    <h2><span class="chara chara-hwhold" id="hw-list-chara" aria-hidden="true"></span>まとめて宿題 の 一覧</h2>
     <div class="hw-row2">
       <label class="batch-row" style="flex:1;min-width:180px">題
         <input type="text" id="hw-title2" maxlength="20">
@@ -1193,7 +1193,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <label class="hw-check"><input type="checkbox" id="hw-ans"> 答えの ページを うしろに まとめて つける</label>
     <div class="hw-state" id="hw-state" aria-live="polite"></div>
     <div class="batch-buttons hw-btns">
-      <button type="button" class="hw-stop" id="hw-stop">宿題作りを やめる</button>
+      <button type="button" class="hw-stop" id="hw-stop">まとめて宿題を やめる</button>
       <button type="button" class="secondary" id="hw-list-close">とじる</button>
       <button type="button" class="secondary" id="hw-show">画面に 出す・印刷</button>
       <button type="button" id="hw-pdf">PDF</button>
@@ -1203,15 +1203,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 <!-- おしらせ(アップデートの しょうかい)。NOTICE.until まで ホームを ひらいた ときに 出す。「今後 表示しない」で もう 出さない -->
 <dialog class="notice" id="noticeDlg" aria-labelledby="ntTitle">
   <div class="nt-head">
-    <div class="nt-htext"><span class="nt-badge">長期休み前に！</span><small class="nt-kind">アップデートの おしらせ</small><h2 id="ntTitle"><span>「宿題作り」が</span> <span>できました</span></h2></div>
+    <div class="nt-htext"><span class="nt-badge">長期休み前に！</span><small class="nt-kind">アップデートの おしらせ</small><h2 id="ntTitle"><span>「まとめて宿題」が</span> <span>できました</span></h2></div>
     <div class="nt-chara"><span class="nt-bubble">まとめて 作ろう！</span><span class="chara chara-hwhold" aria-hidden="true"></span></div>
   </div>
   <p class="nt-lead">えらんだ プリントを 1つの 宿題に まとめて、印刷・PDF に できます。冬休みの 宿題づくりに どうぞ。</p>
   <div class="nt-show" id="ntShow">
     <div class="nt-track">
-      <figure><img src="{{UI:how_hw1}}" alt="右はしの 宿題作りと、題と まい数を きめる 画面"><figcaption><b>1</b>右はしの「宿題作り」を おして、題と まい数を きめる</figcaption></figure>
+      <figure><img src="{{UI:how_hw1}}" alt="右はしの まとめて宿題と、題と まい数を きめる 画面"><figcaption><b>1</b>右はしの「まとめて宿題」を おして、題と まい数を きめる</figcaption></figure>
       <figure><img src="{{UI:how_hw2}}" alt="プリントの 画面の「＋ この プリントを 入れる」"><figcaption><b>2</b>いつもの ように プリントを 出して「＋ この プリントを 入れる」を おす</figcaption></figure>
-      <figure><img src="{{UI:how_hw3}}" alt="宿題作りの 一覧"><figcaption><b>3</b>そろったら「一覧・印刷」から まとめて 印刷・PDF。どの ページも 上に「冬休みの 宿題」と 通し番号が 出る</figcaption></figure>
+      <figure><img src="{{UI:how_hw3}}" alt="まとめて宿題の 一覧"><figcaption><b>3</b>そろったら「一覧・印刷」から まとめて 印刷・PDF。どの ページも 上に「冬休みの 宿題」と 通し番号が 出る</figcaption></figure>
     </div>
   </div>
   <div class="nt-nav"><button type="button" class="nt-arr" data-d="-1" aria-label="まえ">‹</button><span class="nt-dots" id="ntDots"></span><button type="button" class="nt-arr" data-d="1" aria-label="つぎ">›</button></div>
@@ -41486,7 +41486,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
-    { d: "26/12/02", t: "宿題作り:右はしの「宿題作り」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
+    { d: "26/12/02", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
     { d: "26/12/02", t: "キャラクター:メガネの ロボットの 新しい 絵に かえました" },
     { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(せんで むすぶ)」。わくの 中の お金の 絵と、右の「10えん」などを せんで むすびます。出す お金は チェックで えらべます。わくを からっぽに して、お金の カードを はる ことも できます" },
     { d: "26/11/30", t: "問題数:多く えらんでも 1まいに 入らない ときは、1まいに 入る ぶんだけに します(「○問(1まいに 入る ぶん)」と 出ます)" },
@@ -42338,8 +42338,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (LEVELS[f.level]) homeLevel = f.level;
     openPrint(f.unit, f.kind, f.sub || 0, f.opts || null, f.count);
   }
-  /* ===== 宿題作り(国語プリントと おなじ) =====
-     右はしの「宿題作り」→ 題と まい数を きめる → いつもの ように プリントを 出して「＋ この プリントを 入れる」
+  /* ===== まとめて宿題(国語プリントと おなじ) =====
+     右はしの「まとめて宿題」→ 題と まい数を きめる → いつもの ように プリントを 出して「＋ この プリントを 入れる」
      → 「一覧・印刷」で ならびを かえて、まとめて 画面に 出す(印刷)・PDF。
      入れた プリントは 設定と シード(番号)を この 端末に ほぞん して おき、出す ときに 作りなおす(同じ 問題に なる)。
      どの ページも 上の 題が「(題)」、星の 中が 1,2,3… の 通し番号(答えの ページは「答」)に なる。 */
@@ -42450,7 +42450,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!hw) { hwStartOpen(); return; }
     hwListRender();
     $("hw-state").textContent = hw.items.length < hw.n ? `まだ ${hw.n - hw.items.length}まい 足りませんが、入って いる ぶんだけ でも 出せます。` : "";
-    $("hw-stop").textContent = "宿題作りを やめる";
+    $("hw-stop").textContent = "まとめて宿題を やめる";
     $("hw-stop").dataset.sure = "";
     if (!$("hw-list").open) $("hw-list").showModal();
   }
