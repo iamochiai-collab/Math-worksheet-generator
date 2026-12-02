@@ -181,3 +181,10 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 同じ日(先生「四角に お金の イラスト」「出す お金を えらべるように」):わくの 中は ふつう お金の 絵(MONEY_IMG。こうかは 本物の 大きさ、おさつは 1/3。わくに 入らない ときは こうか どうし・おさつ どうし おなじ わりあいで ちぢめる)。guide: pic(絵)/none(から)/show(から+先生用の 小さい 字)。絵の ときは タブレットでも 出す(pr.paper は から の ときだけ)。名前は「おかねの しゅるい(せんで むすぶ)」。
   - 小単元の えらべる設定に「チェック」の 形を 足した(option の checks: [[値, 名前]…], note)。currentOpts では えらんだ 値を「,」で つなぐ(なしは "auto")。お気に入り・履歴・まとめ表示も 対応(optChecksGet/optChecksSet)。t.moneyKind の coins(2つ いじょう)が set より 先。
   - tools/test/tablet.js の LEAK は 赤い ●(circle.e)を 数えない(右の ● が 赤い ため)。
+- 12/02 よる(先生「国語プリントの 宿題機能 まねしたい」+ 新しい キャラ):
+  - キャラ:assets/chara の banzai/cheer/guide/idea/maru/think を メガネの ロボットに 入れかえ。hello(三角じょうぎ)・hwhold(プリントを かかえる)・hwput(入れる)・hwdone(そろった)を 足した。ロゴ(assets/ui/logo.webp)と アイコンは まだ まえの まま。
+  - 宿題作り(国語プリントと おなじ):右はしの つまみ #hw-tab → #hw-start(題・まい数)→ プリント画面で #hw-bar の「＋ この プリントを 入れる」→ #hw-list(ならびかえ・はずす・題・まい数・答えを うしろに)→ 画面に 出す・印刷 / PDF。
+    - ほぞん:store "hw" = {title, n, items:[hwSnap()]}。hwSnap = formSnap()+from+seed+ansStyle+trace+hints+furigana+excl+autoFit。出す ときは 1まいずつ hwApply → render() して ページを あつめ、さいごに もとの 設定に もどす(おなじ 番号なので おなじ 問題)。
+    - 見出し:h1 を 宿題の 題に、もとの 単元名は .hd-sub の さいしょ(.hw-unit)。星の 中は 問題ページの 通し番号、答えは「答」。宿題の ページには data-hwp(この ときは「入れる」を つかえない)。
+    - タブレットで とく・solve では かくす。印刷では かくす。スマホは 下に バー。
+  - おしらせ(NOTICE)を「宿題作り」(hw-2612、12/22 まで)に かえた。見本の 画像は assets/ui/how_hw1〜3.webp(この アプリの 画面を とった もの)。
