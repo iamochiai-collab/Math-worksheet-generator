@@ -202,6 +202,8 @@ body[data-mode="tablet"] .mode-sw .seg-thumb { background: #1f9d6b; }
 body[data-mode="tablet"] .home-units .uk { border-color: #1f9d6b; background: #e9f8f0; color: #17714d; }
 body[data-mode="tablet"] .home-units .uk::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin-right: 3px; vertical-align: -0.25em; background: url({{UI:ic_tablet}}) center / contain no-repeat; }
 body[data-mode="tablet"] .home-units .usb { border-color: #9fd8bf; }
+/* かみ だけの プリント(はって むすぶ など)は タブレットでは 出さない */
+body[data-mode="tablet"] .home-units li:has(> .usb[data-paper]) { display: none; }
 .sv-top { display: flex; align-items: center; gap: 10px; }
 .sv-back { flex: none; font: inherit; font-weight: bold; font-size: 15px; border: 1.5px solid #2b3a55; background: #fff; color: #2b3a55; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
 .sv-title { flex: 1; min-width: 0; font-weight: bold; font-size: 16px; color: #17714d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -40338,7 +40340,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (/^(t|pz)\./.test(ref)) { // 部品(generator)を そのまま使う(t.○○ 特別支援、pz.○○ 計算・パズル)
             const o = typeof opt === "string" ? { label: opt } : opt || {};
             const lab = o.label || su.name, plain = noRuby(lab);
-            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {} }, lv2));
+            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {}, ...o.paper ? { paper: true } : {}, ...o.onePage ? { onePage: true } : {} }, lv2));
             continue;
           }
           const [uid, no] = ref.split(":");
@@ -40502,6 +40504,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       else if (el.kind.value === "yoji") counts = [1, 2, 3, 4], def = 2;
       else counts = [1, 2, 3, 4], def = 2;
     }
+    // 1まいに 1つの 大きな 問題(おかねの しゅるい など)は 1問だけ
+    const tp0 = unit?.topics?.[Number(el.subunit.value) - 1];
+    if (tp0?.onePage) counts = [1], def = 1;
     if (unit?.starts) {
       const prevFrom = Number(el.from.value);
       if (el.from.dataset.unit !== unit.id) {
@@ -41302,7 +41307,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function domainCard(g3, u2, hit) {
     const subs = unitSubs(g3, u2);
     const kinds = unitKindsAvailable(u2);
-    const subBtn = ([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
+    const subBtn = ([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
     // 小分類で しぼったとき:あう小単元を すぐ見せる(単元ぜんたいの ボタンは、単元名が あうときだけ)
     // 単元名で あったときは 単元ぜんたいを 見せる(「ながさ・かさ・ひろさ」のように いくつも まざった 単元は、あう小単元を見せる)
     const only = hit && hit.subs.length && hit.subs.length < subs.length - 1 && (!hit.unit || u2.name.includes("・")) ? hit.subs : null;
@@ -41333,6 +41338,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(はって むすぶ)」。左の わくに お金の カードを はって、右の「10えん」などと せんで むすびます(タブレットでは 出ません)" },
     { d: "26/11/30", t: "問題数:多く えらんでも 1まいに 入らない ときは、1まいに 入る ぶんだけに します(「○問(1まいに 入る ぶん)」と 出ます)" },
     { d: "26/11/28", t: "サイトを ひらいた ときは、いつも「プリントを つくる」から はじまるように しました" },
     { d: "26/11/28", t: "タブレットで とく:えの プリント(10までの かず など)で、6問めから さいしょに 答えの 線や ○が 見えて いたのを なおしました。えの プリントも 10問 とけます" },
@@ -41510,7 +41516,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         ${ready ? thumbSpan(homeGrade, u2) : ""}<div class="ucard-head"><span class="uno${u2.numberless ? " extra" : ""}">${u2.numberless ? "補" : u2.order}</span><span class="uname">${esc2(u2.name)}</span></div>
         ${u2.domain ? `<div class="udomain">${esc2(u2.domain)}</div>` : ""}
         <div class="ukinds">${ready ? kinds.map((k) => `<button type="button" class="uk k-${k}" data-unit="${u2.id}" data-kind="${k}">${stageMode && k === "yoji" ? "えのプリント" : KIND_SHORT[k]}</button>`).join("") : '<span class="soon">準備中</span>'}</div>
-        ${subs.length > 1 ? `<details class="usubs"><summary>小単元をえらぶ(${subs.length})</summary><ol class="usub-list">${subs.map(([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("")).join("")}</ol></details>` : ""}
+        ${subs.length > 1 ? `<details class="usubs"><summary>小単元をえらぶ(${subs.length})</summary><ol class="usub-list">${subs.map(([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("")).join("")}</ol></details>` : ""}
       </div>`;
     }).join("");
     if (homeDomain) renderDomain();
@@ -41569,7 +41575,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     hits.sort((a, b) => b.nameHit - a.nameHit);
     const kindBtn = (g3, u2, k) => `<button type="button" class="uk k-${k}" data-g="${g3}" data-unit="${u2.id}" data-kind="${k}">${stageMode && k === "yoji" ? "えのプリント" : KIND_SHORT[k]}</button>`;
-    const subBtn = (g3, u2, tp, n) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${markHit(rubyBase(tp.label), words)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
+    const subBtn = (g3, u2, tp, n) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${markHit(rubyBase(tp.label), words)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
     const MAX = 60;
     $("homeFound").innerHTML = `<p class="hf-head">「<b>${esc2(raw.trim())}</b>」${stageMode ? "(特別支援の段階)" : ""}:${hits.length ? `${hits.length}この単元が見つかりました${hits.length > MAX ? `(はじめの${MAX}こ)` : ""}` : "見つかりませんでした。ことばをかえてみてください(れい:グラフ、時計、分数、面積)"}</p>
       <div class="home-units">${hits.slice(0, MAX).map(({ g3, u2, subs, subHit, unitHit, why }) => `<div class="ucard g${g3}">
@@ -41697,14 +41703,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (lis.length) {
         lis.forEach((li, k) => {
           const pr = S0?.problems[k];
-          if ((sec.dataset.example === "1" && k === 0) || pr?.example) return; // れい は とばす
+          if ((sec.dataset.example === "1" && k === 0) || pr?.example || pr?.paper) return; // れい・かみ だけの 問題 は とばす
           const toks = [...li.querySelectorAll(".kbox")].map((kb) => kb.querySelector(".kv") ? svTok(plain(kb.querySelector(".kv"))) : null);
           const ok = toks.length > 0 && toks.every(Boolean) && !li.querySelector(".key-fig");
           qs.push({ instr: sec.querySelector(".block-text")?.innerHTML || "", html: li.outerHTML, word: false, toks: ok ? toks : null, tg: ok ? null : svTargets(pr), afig: pr?.answer?.figure ? figureHtml(pr.answer.figure, policy) : null });
         });
       } else {
         const pr = S0?.problems[0];
-        if (pr?.example) continue;
+        if (pr?.example || pr?.paper) continue;
         // 文章題は「答え」の 行だけを 数字で 入れる(しきは ノートに)
         const line = [...sec.querySelectorAll(".ws-line")].find((l) => /答|こた/.test(l.querySelector(".ws-label")?.textContent || ""));
         const kl = line?.querySelector(".key-line"), tk = kl ? svTok(plain(kl)) : null;
