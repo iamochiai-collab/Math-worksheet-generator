@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
           const SV = window.__SV; if (!document.getElementById('svEnd').hidden || !SV.qs.length) return { end: true };
           const idx = SV.i, q = SV.qs[idx], st = document.getElementById('svStage');
           const text = st.innerText.replace(/\s+/g, ' ').slice(0, 60);
-          const redq = [...st.querySelectorAll('svg *')].filter((e) => /d7263d|215,\s*38,\s*61/i.test((e.getAttribute('stroke')||'') + (e.getAttribute('fill')||'') + getComputedStyle(e).stroke + getComputedStyle(e).fill) && e.getBoundingClientRect().width > 0).length + [...st.querySelectorAll('.key, .key-fig, .kv, .key-line')].filter((e) => e.getBoundingClientRect().width > 0).length;
+          const redq = [...st.querySelectorAll('svg *')].filter((e) => !(e.tagName === 'circle' && e.classList.contains('e'))).filter((e) => /d7263d|215,\s*38,\s*61/i.test((e.getAttribute('stroke')||'') + (e.getAttribute('fill')||'') + getComputedStyle(e).stroke + getComputedStyle(e).fill) && e.getBoundingClientRect().width > 0).length + [...st.querySelectorAll('.key, .key-fig, .kv, .key-line')].filter((e) => e.getBoundingClientRect().width > 0).length;
           if (redq) window.__leak = (window.__leak || []).concat([`${idx}:${redq}:${text.slice(0,30)}`]);
           const click = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
           let mode;

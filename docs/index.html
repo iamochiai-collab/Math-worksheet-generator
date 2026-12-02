@@ -77,6 +77,11 @@ body {
 .panel button:disabled { opacity: 0.4; cursor: default; }
 .panel .more, .panel .basic { display: contents; }
 .panel .opt-wrap { display: contents; }
+.opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
+.opt-checks-label { font-weight: 700; margin-right: 2px; }
+.opt-check { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
+.opt-check input { width: 17px; height: 17px; margin: 0; }
+.opt-checks-note { color: #6b7280; font-size: 12px; }
 .panel .more-toggle, .panel .sum-toggle, .panel .buttons .sm { display: none; }
 /* ページの ボタン(下に うかぶ):おすと その ページへ。いま 見ている ページに 色の 板が すべる */
 .pager { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); overflow-x: auto; padding: 5px 8px; background: rgba(255,255,255,.96); border: 1.5px solid #d5d9e2; border-radius: 999px; box-shadow: 0 6px 18px rgba(31,42,64,.18); scrollbar-width: none; }
@@ -49588,7 +49593,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         { name: "かずの じゅんばん", domain: "A 数と計算", from: [["y-05", { basic: { len: 5, lo: 1, hi: 7, blanks: [1, 2] }, normal: { len: 5, lo: 0, hi: 10, blanks: [1, 2] }, challenge: { len: 6, lo: 0, hi: 10, blanks: [2, 3], down: true } }], ["g1-01:4"], ["pz.numMaze", { basic: { seq: "t10" }, normal: { seq: "t10" }, challenge: { seq: "t20" } }, { label: "かずの めいろ", kinds: ["figure"] }]] },
         { name: "どちらが おおい", domain: "A 数と計算", from: [["y-04"], ["g1-01:2"], ["g1-01:5"]] },
         { name: "いくつと いくつ", domain: "A 数と計算", from: [["y-09"], ["g1-01:3"]] },
-        { name: "お金", domain: "A 数と計算", from: [["t.coin", { basic: { values: [1, 10] }, normal: { values: [1, 10, 100] }, challenge: { values: [1, 5, 10] } }, "いくらかな"], ["t.coinSum", { basic: { values: [1], kinds: [1, 1], maxEach: 5, maxTotal: 5 }, normal: { values: [1], kinds: [1, 1], maxEach: 10, maxTotal: 10 }, challenge: { values: [1, 5], kinds: [1, 2], maxEach: 5, maxTotal: 10 } }, "ぜんぶで いくら"], ["t.moneyKind", { basic: { set: "c3" }, normal: { set: "c3" }, challenge: { set: "c6" } }, { label: "おかねの しゅるい(はって むすぶ)", kinds: ["yoji"], paper: true, onePage: true, options: [{ key: "set", label: "お金", choices: [["auto", "★に合わせる"], ["c3", "1・10・100えん"], ["c6", "こうか 6しゅるい"], ["bill", "おさつ 3しゅるい"], ["all", "こうかと おさつ(9しゅるい)"]] }, { key: "guide", label: "わくの 中", choices: [["none", "なにも かかない"], ["show", "はる お金を 小さく かく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
+        { name: "お金", domain: "A 数と計算", from: [["t.coin", { basic: { values: [1, 10] }, normal: { values: [1, 10, 100] }, challenge: { values: [1, 5, 10] } }, "いくらかな"], ["t.coinSum", { basic: { values: [1], kinds: [1, 1], maxEach: 5, maxTotal: 5 }, normal: { values: [1], kinds: [1, 1], maxEach: 10, maxTotal: 10 }, challenge: { values: [1, 5], kinds: [1, 2], maxEach: 5, maxTotal: 10 } }, "ぜんぶで いくら"], ["t.moneyKind", { basic: { set: "c3" }, normal: { set: "c3" }, challenge: { set: "c6" } }, { label: "おかねの しゅるい(せんで むすぶ)", kinds: ["yoji"], onePage: true, options: [{ key: "coins", label: "出す お金", checks: [["1", "1円"], ["5", "5円"], ["10", "10円"], ["50", "50円"], ["100", "100円"], ["500", "500円"], ["1000", "1000円"], ["5000", "5000円"], ["10000", "10000円"]], note: "(2つ いじょう。えらばない ときは ★に合わせる)" }, { key: "guide", label: "わくの 中", choices: [["pic", "お金の 絵"], ["none", "なにも かかない(カードを はる)"], ["show", "なにも かかない+はる お金を 小さく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
         { name: "かたちの なかま", domain: "B 図形", from: [["y-12"], ["g1-12:1"]] },
         { name: "ながさ・かさ・ひろさくらべ", domain: "C 測定", from: [["y-13"], ["g1-05:1"], ["g1-10:1"], ["g1-15:1"]] },
         { name: "おもさくらべ(てんびん)", domain: "C 測定", from: [["pz.balance", { basic: { mode: "two", light: false }, normal: { mode: "two", light: false }, challenge: { mode: "two", light: true } }, { label: "どちらが おもい", kinds: ["figure"] }]] },
@@ -49606,7 +49611,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         { name: "3つの かずの けいさん", domain: "A 数と計算", from: [["g1-09"]] },
         { name: "くりあがりの ある たしざん", domain: "A 数と計算", from: [["g1-11"]] },
         { name: "くりさがりの ある ひきざん", domain: "A 数と計算", from: [["g1-13"]] },
-        { name: "お金", domain: "A 数と計算", from: [["t.coin", { basic: { values: [1, 10, 100] }, normal: { values: [1, 5, 10, 50, 100] }, challenge: { values: [1, 5, 10, 50, 100, 500] } }, "いくらかな"], ["t.coinSum", { basic: { values: [10], kinds: [1, 1], maxEach: 9, maxTotal: 90 }, normal: { values: [1, 10], kinds: [2, 2], maxEach: 6, maxTotal: 99 }, challenge: { values: [1, 5, 10, 50], kinds: [2, 3], maxEach: 4, maxTotal: 100 } }, "ぜんぶで いくら"], ["t.coinPick", { basic: { values: [10], kinds: 1, maxEach: 6 }, normal: { values: [1, 10], kinds: 2, maxEach: 5 }, challenge: { values: [1, 5, 10], kinds: 2, maxEach: 4 } }, "ちょうど はらおう"], ["t.moneyKind", { basic: { set: "c3" }, normal: { set: "c6" }, challenge: { set: "c6" } }, { label: "おかねの しゅるい(はって むすぶ)", kinds: ["yoji"], paper: true, onePage: true, options: [{ key: "set", label: "お金", choices: [["auto", "★に合わせる"], ["c3", "1・10・100えん"], ["c6", "こうか 6しゅるい"], ["bill", "おさつ 3しゅるい"], ["all", "こうかと おさつ(9しゅるい)"]] }, { key: "guide", label: "わくの 中", choices: [["none", "なにも かかない"], ["show", "はる お金を 小さく かく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
+        { name: "お金", domain: "A 数と計算", from: [["t.coin", { basic: { values: [1, 10, 100] }, normal: { values: [1, 5, 10, 50, 100] }, challenge: { values: [1, 5, 10, 50, 100, 500] } }, "いくらかな"], ["t.coinSum", { basic: { values: [10], kinds: [1, 1], maxEach: 9, maxTotal: 90 }, normal: { values: [1, 10], kinds: [2, 2], maxEach: 6, maxTotal: 99 }, challenge: { values: [1, 5, 10, 50], kinds: [2, 3], maxEach: 4, maxTotal: 100 } }, "ぜんぶで いくら"], ["t.coinPick", { basic: { values: [10], kinds: 1, maxEach: 6 }, normal: { values: [1, 10], kinds: 2, maxEach: 5 }, challenge: { values: [1, 5, 10], kinds: 2, maxEach: 4 } }, "ちょうど はらおう"], ["t.moneyKind", { basic: { set: "c3" }, normal: { set: "c6" }, challenge: { set: "c6" } }, { label: "おかねの しゅるい(せんで むすぶ)", kinds: ["yoji"], onePage: true, options: [{ key: "coins", label: "出す お金", checks: [["1", "1円"], ["5", "5円"], ["10", "10円"], ["50", "50円"], ["100", "100円"], ["500", "500円"], ["1000", "1000円"], ["5000", "5000円"], ["10000", "10000円"]], note: "(2つ いじょう。えらばない ときは ★に合わせる)" }, { key: "guide", label: "わくの 中", choices: [["pic", "お金の 絵"], ["none", "なにも かかない(カードを はる)"], ["show", "なにも かかない+はる お金を 小さく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
         { name: "まえ・うしろ・うえ・した", domain: "B 図形", from: [["g1-02"], ["y-08"]] },
         { name: "かたちあそび・かたちづくり", domain: "B 図形", from: [["g1-12"], ["g1-18"]] },
         { name: "ながさ・かさ・ひろさ", domain: "C 測定", from: [["g1-05"], ["g1-10"], ["g1-15"]] },
@@ -49624,7 +49629,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         { name: "ひき算の筆算", domain: "A 数と計算", from: [["g2-03"]] },
         { name: "たし算とひき算の筆算(3けた)", domain: "A 数と計算", from: [["g2-09"]] },
         { name: "かけ算(九九)", domain: "A 数と計算", from: [["g2-11"], ["g2-12"]] },
-        { name: "お金と かいもの", domain: "A 数と計算", from: [["t.coinSum", { basic: { values: [10, 100], kinds: [2, 2], maxEach: 5, maxTotal: 999 }, normal: { values: [1, 10, 50, 100], kinds: [2, 3], maxEach: 4, maxTotal: 999 }, challenge: { values: [1, 5, 10, 50, 100, 500], kinds: [3, 4], maxEach: 3, maxTotal: 999 } }, "ぜんぶで いくら"], ["t.coinPick", { basic: { values: [10, 100], kinds: 2, maxEach: 5 }, normal: { values: [1, 10, 100], kinds: 3, maxEach: 4 }, challenge: { values: [1, 5, 10, 50, 100], kinds: 3, maxEach: 4 } }, "ちょうど はらおう"], ["t.change", null, { label: "おつり", kinds: ["word", "test"] }], ["t.moneyKind", { basic: { set: "c6" }, normal: { set: "c6" }, challenge: { set: "all" } }, { label: "おかねの しゅるい(はって むすぶ)", kinds: ["yoji"], paper: true, onePage: true, options: [{ key: "set", label: "お金", choices: [["auto", "★に合わせる"], ["c3", "1・10・100えん"], ["c6", "こうか 6しゅるい"], ["bill", "おさつ 3しゅるい"], ["all", "こうかと おさつ(9しゅるい)"]] }, { key: "guide", label: "わくの 中", choices: [["none", "なにも かかない"], ["show", "はる お金を 小さく かく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
+        { name: "お金と かいもの", domain: "A 数と計算", from: [["t.coinSum", { basic: { values: [10, 100], kinds: [2, 2], maxEach: 5, maxTotal: 999 }, normal: { values: [1, 10, 50, 100], kinds: [2, 3], maxEach: 4, maxTotal: 999 }, challenge: { values: [1, 5, 10, 50, 100, 500], kinds: [3, 4], maxEach: 3, maxTotal: 999 } }, "ぜんぶで いくら"], ["t.coinPick", { basic: { values: [10, 100], kinds: 2, maxEach: 5 }, normal: { values: [1, 10, 100], kinds: 3, maxEach: 4 }, challenge: { values: [1, 5, 10, 50, 100], kinds: 3, maxEach: 4 } }, "ちょうど はらおう"], ["t.change", null, { label: "おつり", kinds: ["word", "test"] }], ["t.moneyKind", { basic: { set: "c6" }, normal: { set: "c6" }, challenge: { set: "all" } }, { label: "おかねの しゅるい(せんで むすぶ)", kinds: ["yoji"], onePage: true, options: [{ key: "coins", label: "出す お金", checks: [["1", "1円"], ["5", "5円"], ["10", "10円"], ["50", "50円"], ["100", "100円"], ["500", "500円"], ["1000", "1000円"], ["5000", "5000円"], ["10000", "10000円"]], note: "(2つ いじょう。えらばない ときは ★に合わせる)" }, { key: "guide", label: "わくの 中", choices: [["pic", "お金の 絵"], ["none", "なにも かかない(カードを はる)"], ["show", "なにも かかない+はる お金を 小さく(先生用)"]] }, { key: "yen", label: "かきかた", choices: [["hira", "10えん"], ["kanji", "10円"]] }] }]] },
         { name: "三角形と四角形", domain: "B 図形", from: [["g2-10"]] },
         { name: "はこの形", domain: "B 図形", from: [["g2-17"]] },
         { name: "長さ", domain: "C 測定", from: [["t.unitMatch", null, { label: "たんいを せんで むすぼう", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["cm_m", "cm・m"], ["mm_cm_m", "mm・cm・m"], ["all", "mm・cm・m・km"]] }] }], ["g2-04"], ["g2-14"]] },
@@ -52234,10 +52239,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     });
   })();
   // 特別支援:おかねの しゅるい(はって むすぶ)。先生の 手づくりプリント(2026/12)を もとに。
-  // 左は 何も かいていない わく(お金の カードや 本物の お金を はる/おく。マジックテープを つける ところ)。
-  // 右は「10えん」などの 名前。左の ● から 右の ● へ せんで むすぶ。お金の 絵は つかわない(先生の ねがい)。
-  // 答えの ページ:わくに 入れる お金(つくった ときに きめた じゅんばん)と、むすぶ 線。
-  // タブレットで とく には 出さない(わくが からっぽ なので)。
+  // 左は わくに お金の 絵(先生の ねがいで ふつうは 絵 あり。「わくの 中」で からの わく(カードや 本物を はる)も えらべる)。
+  // 右は「10えん」などの 名前。左の ● から 右の ● へ せんで むすぶ。
+  // 答えの ページ:むすぶ 線(からの わくの ときは わくに 入れる お金も 赤で)。
+  // からの わくの ときは タブレットで とく には 出さない(pr.paper)。絵の ときは タブレットでも せんで むすべる。
   (() => {
     const W = 172, RED = "#d7263d", GUIDE = "#9a9a9a";
     const SETS = {
@@ -52246,30 +52251,48 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       bill: [1000, 5000, 10000],
       all: [1, 5, 10, 50, 100, 500, 1000, 5000, 10000]
     };
+    // 出す お金:先生が えらんだもの(p.coins "1,10,100"。2つ いじょう)が あれば それ、なければ ★の しゅるい(p.set)
+    const valsOf = (p) => {
+      const c = String(p.coins || "").split(",").map(Number).filter((v) => COIN_D[v] || BILL[v]);
+      return c.length >= 2 ? [...new Set(c)].sort((a, b) => a - b) : SETS[p.set] || SETS.c6;
+    };
     const yenText = (v, style) => style === "kanji" ? `${v}円` : `${v}えん`;
+    // お金の 絵(assets/money)。大きさは 本物と おなじ(こうか)・1/3(おさつ)を もとに、わくに 入るように そろえて ちぢめる
+    const COIN_D = { 1: 20, 5: 22, 10: 23.5, 50: 21, 100: 22.6, 500: 26.5 };
+    const BILL = { 1000: [50, 25.4], 5000: [52, 25.5], 10000: [53.3, 25.5] };
+    const sizeOf = (v) => v >= 1000 ? BILL[v] : [COIN_D[v], COIN_D[v]];
+    const hasImg = (v) => typeof MONEY_IMG !== "undefined" && MONEY_IMG[v] && !/^\{\{/.test(MONEY_IMG[v]);
     const box = (x, y, w, h) => ({ t: "poly", pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], w: 0.7, fill: "none", lead: true });
     const gen = {
       id: "t.moneyKind",
       instruction: null,
-      defaults: { set: "c6", guide: "none", yen: "hira" },
+      defaults: { set: "c6", guide: "pic", yen: "hira" },
       levels: {
-        basic: { set: "c3", guide: "none", yen: "hira" },
-        normal: { set: "c6", guide: "none", yen: "hira" },
-        challenge: { set: "all", guide: "none", yen: "hira" }
+        basic: { set: "c3", guide: "pic", yen: "hira" },
+        normal: { set: "c6", guide: "pic", yen: "hira" },
+        challenge: { set: "all", guide: "pic", yen: "hira" }
       },
       generate(rng, p) {
-        const vals = SETS[p.set] || SETS.c6, n = vals.length;
+        const vals = valsOf(p), n = vals.length;
         // 右(名前)も 左(わく)も ばらばらに。左と 右が おなじ じゅんに ならないように
         const right = rng.shuffle(vals.slice());
         let left = rng.shuffle(vals.slice());
         for (let t = 0; t < 20 && n > 1 && left.some((v, i) => v === right[i]); t++) left = rng.shuffle(vals.slice());
         // 1ぎょうの 高さ:少ない ときは 大きく(わくは 本物の 500円玉 26.5mm が 入る 大きさ)
-        const RH = n <= 3 ? 66 : n <= 6 ? 38 : 27;
-        const bh = Math.min(RH - 6, 32), bw = n > 6 ? 44 : 38, size = n > 6 ? 7.5 : 9;
+        const RH = n <= 3 ? 66 : Math.min(52, Math.floor(236 / n));
+        const pic = p.guide === "pic" && vals.every(hasImg);
+        const bh = Math.min(RH - 6, 32), bw = vals.some((v) => v >= 1000) ? 58 : n > 6 ? 44 : 38, size = n > 7 ? 7.5 : 9;
+        // こうか どうし・おさつ どうしは おなじ わりあいで ちぢめる(大きさの ちがいが わかるように)
+        const kOf = (list) => Math.min(1, ...list.map((v) => Math.min((bw - 5) / sizeOf(v)[0], (bh - 4) / sizeOf(v)[1])));
+        const kc = kOf(vals.filter((v) => v < 1000)), kb = kOf(vals.filter((v) => v >= 1000));
         const items = [], lDot = [], rDot = [];
         for (let i = 0; i < n; i++) {
           const cy = 3 + i * RH + RH / 2;
           items.push(box(14, cy - bh / 2, bw, bh));
+          if (pic) {
+            const v = left[i], k = v >= 1000 ? kb : kc, [w0, h0] = sizeOf(v), w = w0 * k, hh = h0 * k;
+            items.push({ t: "image", href: MONEY_IMG[v], x: 14 + bw / 2 - w / 2, y: cy - hh / 2, w, h: hh });
+          }
           items.push({ t: "dot", x: 14 + bw + 12, y: cy, r: 1.9 });
           lDot.push([14 + bw + 12, cy]);
           if (p.guide === "show") items.push({ t: "text", x: 14 + bw - 1.5, y: cy + bh / 2 - 1.5, s: yenText(left[i], p.yen), size: 3.2, anchor: "end", color: GUIDE, halo: false });
@@ -52281,7 +52304,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         const ans = (c) => left.flatMap((v, i) => {
           const j = right.indexOf(v), cy = lDot[i][1];
           return [
-            { t: "text", x: 14 + bw / 2, y: cy + 2.4, s: yenText(v, p.yen), size: n > 6 ? 5.5 : 6.5, color: c, bold: true, halo: false },
+            ...pic ? [] : [{ t: "text", x: 14 + bw / 2, y: cy + 2.4, s: yenText(v, p.yen), size: n > 6 ? 5.5 : 6.5, color: c, bold: true, halo: false }],
             { t: "line", x1: lDot[i][0], y1: lDot[i][1], x2: rDot[j][0], y2: rDot[j][1], w: 1, color: c, lead: true, cap: "round", from: i, to: j }
           ];
         });
@@ -52289,16 +52312,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         return {
           key: `mk:${left.join(",")}:${right.join(",")}`,
           softKey: `mk:${vals.join(",")}`,
-          text: "わくに はった おかねと おなじ ものを せんで むすびましょう。",
+          text: pic ? "おなじ おかねを せんで むすびましょう。" : "わくに はった おかねと おなじ ものを せんで むすびましょう。",
           figure: fig([]),
           answer: { display: "", figure: fig(ans(RED)) },
           workspace: { type: "none" },
-          paper: true,
+          paper: !pic,
           meta: { left, right }
         };
       },
       verify(pr, p) {
-        const { left, right } = pr.meta, vals = SETS[p.set] || SETS.c6;
+        const { left, right } = pr.meta, vals = valsOf(p);
         if (left.slice().sort((a, b) => a - b).join() !== vals.slice().sort((a, b) => a - b).join()) return "わくの お金が ちがう";
         if (right.slice().sort((a, b) => a - b).join() !== left.slice().sort((a, b) => a - b).join()) return "名前と わくの 数が ちがう";
         const lines = pr.answer.figure.items.filter((it) => it.t === "line" && it.color === RED);
@@ -60081,8 +60104,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (w.dataset.key === key) return;
     const prev = {};
     for (const s2 of w.querySelectorAll("select")) prev[s2.dataset.opt] = s2.value;
+    for (const c2 of w.querySelectorAll(".opt-checks")) prev[c2.dataset.opt] = optChecksGet(c2);
     w.dataset.key = key;
-    w.innerHTML = (sub?.options || []).map((o) => `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    // checks:いくつでも えらべる(チェック)。何も えらばない ときは "auto"(★に合わせる)
+    w.innerHTML = (sub?.options || []).map((o) => o.checks
+      ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
+      : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    for (const c2 of w.querySelectorAll(".opt-checks")) {
+      if (prev[c2.dataset.opt]) optChecksSet(c2, prev[c2.dataset.opt]);
+      c2.addEventListener("change", () => setTimeout(updateSummary, 0));
+    }
     for (const s2 of w.querySelectorAll("select")) {
       if (prev[s2.dataset.opt] && [...s2.options].some((o) => o.value === prev[s2.dataset.opt])) s2.value = prev[s2.dataset.opt];
       s2.addEventListener("change", () => {
@@ -60092,9 +60123,17 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       });
     }
   }
+  function optChecksGet(c2) {
+    return [...c2.querySelectorAll("input:checked")].map((i) => i.value).join(",") || "auto";
+  }
+  function optChecksSet(c2, v) {
+    const on = String(v).split(",");
+    for (const i of c2.querySelectorAll("input")) i.checked = on.includes(i.value);
+  }
   var currentOpts = () => {
     const o = {};
     for (const s2 of $("optWrap").querySelectorAll("select")) o[s2.dataset.opt] = s2.value;
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) o[c2.dataset.opt] = optChecksGet(c2);
     return Object.keys(o).length ? o : null;
   };
   function refreshCounts() {
@@ -60957,7 +60996,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
-    { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(はって むすぶ)」。左の わくに お金の カードを はって、右の「10えん」などと せんで むすびます(タブレットでは 出ません)" },
+    { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(せんで むすぶ)」。わくの 中の お金の 絵と、右の「10えん」などを せんで むすびます。出す お金は チェックで えらべます。わくを からっぽに して、お金の カードを はる ことも できます" },
     { d: "26/11/30", t: "問題数:多く えらんでも 1まいに 入らない ときは、1まいに 入る ぶんだけに します(「○問(1まいに 入る ぶん)」と 出ます)" },
     { d: "26/11/28", t: "サイトを ひらいた ときは、いつも「プリントを つくる」から はじまるように しました" },
     { d: "26/11/28", t: "タブレットで とく:えの プリント(10までの かず など)で、6問めから さいしょに 答えの 線や ○が 見えて いたのを なおしました。えの プリントも 10問 とけます" },
@@ -61686,6 +61725,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     el.kind.value = kind;
     refreshCounts();
     // 「あたらしく なったこと」から:その設定(ほじょの数字 など)を えらんだ じょうたいで ひらく
+    if (opts) for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (opts[c2.dataset.opt] != null) optChecksSet(c2, opts[c2.dataset.opt]);
     if (opts) for (const s2 of $("optWrap").querySelectorAll("select")) {
       const v = opts[s2.dataset.opt];
       if (v == null || ![...s2.options].some((o) => o.value === String(v))) continue;
@@ -61828,6 +61868,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if ([...el.count.options].some((o) => o.value === f.c)) el.count.value = f.c;
       el.level.value = f.l;
       for (const s2 of $("optWrap").querySelectorAll("select")) if (f.o && f.o[s2.dataset.opt] != null) s2.value = String(f.o[s2.dataset.opt]);
+      for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (f.o && f.o[c2.dataset.opt] != null) optChecksSet(c2, f.o[c2.dataset.opt]);
     } catch (e) {
     }
   }
@@ -62049,6 +62090,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!el.subWrap.hidden && el.subunit.value !== "0") parts.push(opt(el.subunit).replace(/^\d+\s*/, ""));
     parts.push(opt(el.kind), opt(el.level));
     for (const s2 of $("optWrap").querySelectorAll("select")) if (s2.value !== "auto") parts.push(opt(s2));
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (optChecksGet(c2) !== "auto") parts.push([...c2.querySelectorAll("input:checked")].map((i) => i.parentElement.textContent.trim()).join("・"));
     if (!el.count.disabled) parts.push(opt(el.count));
     $("sumText").textContent = parts.filter(Boolean).join(" ・ ");
     $("miniSum").textContent = $("sumText").textContent;

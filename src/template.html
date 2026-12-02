@@ -77,6 +77,11 @@ body {
 .panel button:disabled { opacity: 0.4; cursor: default; }
 .panel .more, .panel .basic { display: contents; }
 .panel .opt-wrap { display: contents; }
+.opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
+.opt-checks-label { font-weight: 700; margin-right: 2px; }
+.opt-check { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
+.opt-check input { width: 17px; height: 17px; margin: 0; }
+.opt-checks-note { color: #6b7280; font-size: 12px; }
 .panel .more-toggle, .panel .sum-toggle, .panel .buttons .sm { display: none; }
 /* ページの ボタン(下に うかぶ):おすと その ページへ。いま 見ている ページに 色の 板が すべる */
 .pager { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); overflow-x: auto; padding: 5px 8px; background: rgba(255,255,255,.96); border: 1.5px solid #d5d9e2; border-radius: 999px; box-shadow: 0 6px 18px rgba(31,42,64,.18); scrollbar-width: none; }
@@ -40462,8 +40467,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (w.dataset.key === key) return;
     const prev = {};
     for (const s2 of w.querySelectorAll("select")) prev[s2.dataset.opt] = s2.value;
+    for (const c2 of w.querySelectorAll(".opt-checks")) prev[c2.dataset.opt] = optChecksGet(c2);
     w.dataset.key = key;
-    w.innerHTML = (sub?.options || []).map((o) => `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    // checks:いくつでも えらべる(チェック)。何も えらばない ときは "auto"(★に合わせる)
+    w.innerHTML = (sub?.options || []).map((o) => o.checks
+      ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
+      : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    for (const c2 of w.querySelectorAll(".opt-checks")) {
+      if (prev[c2.dataset.opt]) optChecksSet(c2, prev[c2.dataset.opt]);
+      c2.addEventListener("change", () => setTimeout(updateSummary, 0));
+    }
     for (const s2 of w.querySelectorAll("select")) {
       if (prev[s2.dataset.opt] && [...s2.options].some((o) => o.value === prev[s2.dataset.opt])) s2.value = prev[s2.dataset.opt];
       s2.addEventListener("change", () => {
@@ -40473,9 +40486,17 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       });
     }
   }
+  function optChecksGet(c2) {
+    return [...c2.querySelectorAll("input:checked")].map((i) => i.value).join(",") || "auto";
+  }
+  function optChecksSet(c2, v) {
+    const on = String(v).split(",");
+    for (const i of c2.querySelectorAll("input")) i.checked = on.includes(i.value);
+  }
   var currentOpts = () => {
     const o = {};
     for (const s2 of $("optWrap").querySelectorAll("select")) o[s2.dataset.opt] = s2.value;
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) o[c2.dataset.opt] = optChecksGet(c2);
     return Object.keys(o).length ? o : null;
   };
   function refreshCounts() {
@@ -41338,7 +41359,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
-    { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(はって むすぶ)」。左の わくに お金の カードを はって、右の「10えん」などと せんで むすびます(タブレットでは 出ません)" },
+    { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(せんで むすぶ)」。わくの 中の お金の 絵と、右の「10えん」などを せんで むすびます。出す お金は チェックで えらべます。わくを からっぽに して、お金の カードを はる ことも できます" },
     { d: "26/11/30", t: "問題数:多く えらんでも 1まいに 入らない ときは、1まいに 入る ぶんだけに します(「○問(1まいに 入る ぶん)」と 出ます)" },
     { d: "26/11/28", t: "サイトを ひらいた ときは、いつも「プリントを つくる」から はじまるように しました" },
     { d: "26/11/28", t: "タブレットで とく:えの プリント(10までの かず など)で、6問めから さいしょに 答えの 線や ○が 見えて いたのを なおしました。えの プリントも 10問 とけます" },
@@ -42067,6 +42088,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     el.kind.value = kind;
     refreshCounts();
     // 「あたらしく なったこと」から:その設定(ほじょの数字 など)を えらんだ じょうたいで ひらく
+    if (opts) for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (opts[c2.dataset.opt] != null) optChecksSet(c2, opts[c2.dataset.opt]);
     if (opts) for (const s2 of $("optWrap").querySelectorAll("select")) {
       const v = opts[s2.dataset.opt];
       if (v == null || ![...s2.options].some((o) => o.value === String(v))) continue;
@@ -42209,6 +42231,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if ([...el.count.options].some((o) => o.value === f.c)) el.count.value = f.c;
       el.level.value = f.l;
       for (const s2 of $("optWrap").querySelectorAll("select")) if (f.o && f.o[s2.dataset.opt] != null) s2.value = String(f.o[s2.dataset.opt]);
+      for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (f.o && f.o[c2.dataset.opt] != null) optChecksSet(c2, f.o[c2.dataset.opt]);
     } catch (e) {
     }
   }
@@ -42430,6 +42453,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!el.subWrap.hidden && el.subunit.value !== "0") parts.push(opt(el.subunit).replace(/^\d+\s*/, ""));
     parts.push(opt(el.kind), opt(el.level));
     for (const s2 of $("optWrap").querySelectorAll("select")) if (s2.value !== "auto") parts.push(opt(s2));
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (optChecksGet(c2) !== "auto") parts.push([...c2.querySelectorAll("input:checked")].map((i) => i.parentElement.textContent.trim()).join("・"));
     if (!el.count.disabled) parts.push(opt(el.count));
     $("sumText").textContent = parts.filter(Boolean).join(" ・ ");
     $("miniSum").textContent = $("sumText").textContent;
