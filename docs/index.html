@@ -36314,7 +36314,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ["c1-04", "比例と反比例", "{比例|ひれい}と{反比例|はんぴれい}", "関数", [T("比例・反比例の式", "c1.propFormula", W), T("比例・反比例の表", "c1.propTable", F), T("座標", "c1.coord", F), T("比例・反比例のグラフ", "c1.graphEq", F), T("比例・反比例の利用", "c1.propWord", W)], { word: [5, 10], figure: [5, 10] }],
       ["c1-05", "平面図形", "{平面図形|へいめんずけい}", "図形", [T("直線と角・円の用語", "c1.planeTerms", W), T("図形の移動", "c1.move", F), T("基本の作図", "c1.construction", F), T("おうぎ形の弧と面積", "c1.sector", D)], { drill: [6, 5], word: [4, 5], figure: [5, 10] }],
       ["c1-06", "空間図形", "{空間図形|くうかんずけい}", "図形", [T("いろいろな立体", "c1.polyhedron", D), T("直線や平面の位置関係", "c1.cuboidRelation", F), T("回転体", "c1.rotationSolid", F), T("立体の体積", "c1.solidVol", D), T("立体の表面積", "c1.solidSurf", D)], { drill: [12, 5], figure: [4, 10] }],
-      ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
+      ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
     ];
     return {
       grade: 7,
@@ -42996,6 +42996,384 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     };
     return [gen];
+  })();
+
+  // add/g6DataStudy
+  // 6年「データの調べ方」を ふやした 生成器(中1「データの活用」でも つかう)。
+  // テンプレートの THEMES5・bell・meanText・medianText・modeOf・kthByCount・decEq・dotPlotFigure・dataTables・classAns・classRow・MEAN/MEDIAN/MODE を つかう。
+  var g6DataStudy = (() => {
+    const RED = "#d7263d", PINK = "#f7c6cd";
+    const HTHEMES = () => THEMES5.filter((t) => t.hist);
+    const DTHEMES = () => THEMES5.filter((t) => t.dot && t.range[1] - t.range[0] <= 12);
+    const thOf = (id) => THEMES5.find((t) => t.id === id);
+    const numberQs = (qs) => qs.map((q, i) => `(${i + 1}) ${q}`);
+    const linesWs = (n) => ({ type: "lines", labels: Array.from({ length: n }, (_, i) => `(${i + 1})`) });
+    const ansJoin = (a) => a.map((x, i) => `(${i + 1}) ${x}`).join("　");
+
+    // ===== 度数分布の データ =====
+    function makeHist(rng, th, N) {
+      const { w, from, k } = th.hist;
+      const lo = Math.max(th.range[0], from), hi = Math.min(th.range[1], from + k * w - 1);
+      for (let t = 0; t < 200; t++) {
+        const vals = Array.from({ length: N }, () => bell(rng, lo, hi, th.center, Math.ceil((hi - lo) / 2)));
+        const counts = Array(k).fill(0);
+        for (const v of vals) counts[Math.floor((v - from) / w)]++;
+        if (counts[0] === 0 || counts[k - 1] === 0) continue;
+        const max = Math.max(...counts);
+        if (max > 10 || counts.filter((c) => c === max).length !== 1) continue;
+        return { vals, counts };
+      }
+      return null;
+    }
+    const freqTable = (th, counts, { total = true, blank = false } = {}) => {
+      const { w, from } = th.hist;
+      const rows = counts.map((c, i) => [classRow(from + i * w, from + (i + 1) * w), blank ? "" : String(c)]);
+      if (total) rows.push(["{合計|ごうけい}", blank ? "" : String(counts.reduce((a, b) => a + b, 0))]);
+      return { type: "table", head: [`{階級|かいきゅう}(${th.unit})`, "{度数|どすう}({人|にん})"], rows };
+    };
+    const tableCounts = (tb) => tb.rows.filter((r) => !/合計/.test(r[0])).map((r) => Number(r[1]));
+
+    // ===== ヒストグラム(かきこみ用の 方眼 と 答え) =====
+    // counts が null なら 柱を かかない
+    function histChart(th, counts, top) {
+      const { w, from, k } = th.hist;
+      const bw = Math.min(16, 112 / k), uy = Math.min(5, 60 / top);
+      const left = 15, topPad = 9, axisY = topPad + top * uy;
+      const X = (i) => left + i * bw, Y = (c) => axisY - c * uy;
+      const items = [];
+      for (let c = 1; c <= top; c++) items.push({ t: "line", x1: X(0), y1: Y(c), x2: X(k), y2: Y(c), w: 0.15, lead: true });
+      for (let i = 1; i <= k; i++) items.push({ t: "line", x1: X(i), y1: Y(0), x2: X(i), y2: Y(top), w: 0.1, lead: true, dash: "dot" });
+      for (let c = 0; c <= top; c++) items.push({ t: "text", x: X(0) - 2, y: Y(c) + 1.4, s: String(c), size: 3.6, anchor: "end", halo: false });
+      items.push({ t: "text", x: X(0) - 2, y: topPad - 3.6, s: "({人|にん})", size: 3.6, halo: false });
+      if (counts) counts.forEach((c, i) => {
+        if (c > 0) items.push({ t: "poly", pts: [[X(i), Y(0)], [X(i), Y(c)], [X(i + 1), Y(c)], [X(i + 1), Y(0)]], fill: PINK, color: RED, w: 0.5, bar: i });
+      });
+      items.push({ t: "line", x1: X(0), y1: Y(0), x2: X(k) + 3, y2: Y(0), w: 0.5 });
+      items.push({ t: "line", x1: X(0), y1: Y(0), x2: X(0), y2: Y(top) - 2, w: 0.5 });
+      for (let i = 0; i <= k; i++) items.push({ t: "text", x: X(i), y: Y(0) + 5.4, s: String(from + i * w), size: 3.6, halo: false });
+      items.push({ t: "text", x: X(k) + 5, y: Y(0) + 5.4, s: `(${th.unit})`, size: 3.6, anchor: "start", halo: false });
+      return { type: "draw", w: X(k) + 20, h: axisY + 9, items, meta: { left, bw, uy, axisY } };
+    }
+    function readBarsH(fig, k) {
+      const c = Array(k).fill(0), { uy } = fig.meta;
+      for (const it of fig.items) if (it.t === "poly" && it.bar !== undefined) {
+        const ys = it.pts.map((p) => p[1]);
+        c[it.bar] = Math.round((Math.max(...ys) - Math.min(...ys)) / uy);
+      }
+      return c;
+    }
+
+    // ===== 2つの ドットプロット =====
+    // dotPlotFigure の 上に 題(1組 など)を 足す
+    function titledDot(vals, o, title) {
+      const f = dotPlotFigure(vals, o), dy = 7;
+      for (const it of f.items) {
+        if ("y" in it) it.y += dy;
+        if ("y1" in it) { it.y1 += dy; it.y2 += dy; }
+      }
+      f.items.unshift({ t: "text", x: 4, y: 5, s: title, size: 4.2, bold: true, anchor: "start", halo: false });
+      f.h += dy;
+      f.meta = { ...f.meta, axisY: f.meta.axisY + dy };
+      return f;
+    }
+    const readDotsT = (fig) => {
+      const { lo, sp, left } = fig.meta;
+      return fig.items.filter((it) => it.t === "dot").map((it) => lo + Math.round((it.x - left) / sp)).sort((a, b) => a - b);
+    };
+    // ===== 生成器 =====
+    // 度数分布表を 見て ヒストグラムを かく
+    const dsHistDraw = {
+      id: "g6.dsHistDraw",
+      grade: 6,
+      instruction: null,
+      defaults: { Ns: [20], asks: [] },
+      levels: {
+        basic: { Ns: [20], asks: [], k5: true },
+        normal: { Ns: [20, 25], asks: ["top"] },
+        challenge: { Ns: [25, 30], asks: ["top", "med"] }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const th = rng.pick(HTHEMES().filter((x) => !p.k5 || x.hist.k <= 5));
+          const N = rng.pick(p.Ns), d = makeHist(rng, th, N);
+          if (!d) continue;
+          const { counts } = d, { w, from } = th.hist, u = th.unit;
+          const line = counts.flatMap((c, i) => Array(c).fill(i));
+          const qs = ["{度数分布表|どすうぶんぷひょう}を{見|み}て、ヒストグラムに{表|あらわ}しましょう。"], ans = ["{下|した}のグラフ"];
+          const meta = { theme: th.id, counts, N };
+          for (const a of p.asks) {
+            if (a === "top") {
+              const i = counts.indexOf(Math.max(...counts));
+              qs.push("{度数|どすう}がいちばん{多|おお}い{階級|かいきゅう}は、どの{階級|かいきゅう}ですか。");
+              ans.push(classAns(from + i * w, from + (i + 1) * w, u));
+              meta.top = i;
+            } else if (a === "med") {
+              const x = line[Math.floor((N + 1) / 2) - 1], y = line[Math.floor(N / 2)];
+              if (x !== y) { meta.bad = true; break; }
+              qs.push(`${MEDIAN}は、どの{階級|かいきゅう}に{入|はい}っていますか。`);
+              ans.push(classAns(from + x * w, from + (x + 1) * w, u));
+              meta.med = x;
+            }
+          }
+          if (meta.bad) continue;
+          const top = Math.max(...counts) + 2;
+          const tb = freqTable(th, counts);
+          return {
+            key: `dsh:${th.id}:${counts.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、あるクラスの${th.title}を{度数分布表|どすうぶんぷひょう}に{整理|せいり}したものです。[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: { type: "multi", items: [tb, histChart(th, null, top)] },
+            answer: { display: ansJoin(ans), value: { counts }, figure: { type: "multi", items: [tb, histChart(th, counts, top)] } },
+            workspace: qs.length > 1 ? { type: "lines", labels: qs.slice(1).map((_, i) => `(${i + 2})`) } : { type: "none" },
+            meta
+          };
+        }
+        throw new Error("ヒストグラムを かく 問題が 作れない");
+      },
+      verify(pr, p) {
+        const m = pr.meta, th = thOf(m.theme), k = th.hist.k;
+        const tb = pr.figure.items[0], c0 = tableCounts(tb);
+        if (c0.join() !== m.counts.join()) return "表の 度数が ちがう";
+        if (!p.Ns.includes(c0.reduce((a, b) => a + b, 0))) return "人数が はんいの そと";
+        if (pr.figure.items[1].items.some((it) => it.bar !== undefined)) return "かきこみ用の 図に 柱が ある";
+        const c1 = readBarsH(pr.answer.figure.items[1], k);
+        if (c1.join() !== c0.join()) return `答えの ヒストグラムが 表と あわない ${c1}`;
+        const max = Math.max(...c0);
+        if (m.top !== undefined && (c0[m.top] !== max || c0.filter((x) => x === max).length !== 1)) return "いちばん多い 階級が ちがう";
+        if (m.med !== undefined) {
+          const N = m.N, line = c0.flatMap((c, i) => Array(c).fill(i));
+          if (line[Math.floor((N + 1) / 2) - 1] !== m.med || line[Math.floor(N / 2)] !== m.med) return "中央値の 階級が ちがう";
+        }
+        return null;
+      }
+    };
+
+    // 度数分布表を 読む
+    const dsFreqRead = {
+      id: "g6.dsFreqRead",
+      grade: 6,
+      instruction: null,
+      defaults: { Ns: [20], asks: ["classOf", "top", "over"] },
+      levels: {
+        basic: { Ns: [20], asks: ["classOf", "top", "over"] },
+        normal: { Ns: [20, 25], asks: ["classOf", "under", "pct", "top"] },
+        challenge: { Ns: [25, 30, 40], asks: ["pct", "med", "rank", "between"] }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 600; t++) {
+          const th = rng.pick(HTHEMES()), N = rng.pick(p.Ns), d = makeHist(rng, th, N);
+          if (!d) continue;
+          const { counts } = d, { w, from, k } = th.hist, u = th.unit;
+          const name = (i) => classAns(from + i * w, from + (i + 1) * w, u);
+          const sum = (a, b) => counts.slice(a, b).reduce((x, y) => x + y, 0);
+          const line = counts.flatMap((c, i) => Array(c).fill(i));
+          const qs = [], ans = [], asks = [];
+          let ok = true;
+          for (const a of p.asks) {
+            if (a === "classOf") {
+              const i = rng.int(1, k - 1), v = from + i * w;
+              qs.push(`${v}${u}の{人|ひと}は、どの{階級|かいきゅう}に{入|はい}りますか。`); ans.push(name(i)); asks.push({ a, v, i });
+            } else if (a === "top") {
+              const i = counts.indexOf(Math.max(...counts));
+              qs.push("{度数|どすう}がいちばん{多|おお}い{階級|かいきゅう}は、どの{階級|かいきゅう}ですか。"); ans.push(name(i)); asks.push({ a, i });
+            } else if (a === "over" || a === "under") {
+              const i = rng.int(1, k - 1), v = from + i * w, n = a === "over" ? sum(i, k) : sum(0, i);
+              qs.push(`${v}${u}{${a === "over" ? "以上|いじょう" : "未満|みまん"}}の{人|ひと}は{何人|なんにん}ですか。`); ans.push(`${n}{人|にん}`); asks.push({ a, i, n });
+            } else if (a === "pct") {
+              const opts = [];
+              for (let i = 1; i < k; i++) { const n = sum(i, k); if (n * 100 % N === 0) opts.push(i); }
+              if (!opts.length) { ok = false; break; }
+              const i = rng.pick(opts), n = sum(i, k);
+              qs.push(`${from + i * w}${u}{以上|いじょう}の{人|ひと}は、{全体|ぜんたい}の{何|なん}%ですか。`); ans.push(`${n * 100 / N}%`); asks.push({ a, i, n });
+            } else if (a === "med") {
+              const x = line[Math.floor((N + 1) / 2) - 1], y = line[Math.floor(N / 2)];
+              if (x !== y) { ok = false; break; }
+              qs.push(`${MEDIAN}は、どの{階級|かいきゅう}に{入|はい}っていますか。`); ans.push(name(x)); asks.push({ a, i: x });
+            } else if (a === "rank") {
+              const r = rng.int(3, Math.max(3, Math.floor(N / 3))), i = line[N - r];
+              qs.push(`{記録|きろく}の{大|おお}きいほうから{数|かぞ}えて${r}{番目|ばんめ}の{人|ひと}は、どの{階級|かいきゅう}に{入|はい}っていますか。`); ans.push(name(i)); asks.push({ a, r, i });
+            } else if (a === "between") {
+              const i = rng.int(1, k - 3), j = i + 2, n = sum(i, j);
+              qs.push(`${from + i * w}${u}{以上|いじょう}${from + j * w}${u}{未満|みまん}の{人|ひと}は{何人|なんにん}ですか。`); ans.push(`${n}{人|にん}`); asks.push({ a, i, j, n });
+            }
+          }
+          if (!ok) continue;
+          return {
+            key: `dsf:${th.id}:${counts.join(",")}:${JSON.stringify(asks)}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、あるクラスの${th.title}を{度数分布表|どすうぶんぷひょう}に{整理|せいり}したものです。[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: freqTable(th, counts),
+            answer: { display: ansJoin(ans), value: { counts } },
+            workspace: linesWs(qs.length),
+            meta: { theme: th.id, counts, N, asks }
+          };
+        }
+        throw new Error("度数分布表を 読む 問題が 作れない");
+      },
+      verify(pr, p) {
+        const m = pr.meta, th = thOf(m.theme), { w, from, k } = th.hist;
+        const c = tableCounts(pr.figure), N = c.reduce((a, b) => a + b, 0);
+        if (c.join() !== m.counts.join() || N !== m.N || !p.Ns.includes(N)) return "表の 度数が ちがう";
+        const sum = (a, b) => c.slice(a, b).reduce((x, y) => x + y, 0), line = c.flatMap((x, i) => Array(x).fill(i));
+        for (const q of m.asks) {
+          if (q.a === "classOf" && Math.floor((q.v - from) / w) !== q.i) return "○の人の 階級が ちがう";
+          if (q.a === "top" && (c[q.i] !== Math.max(...c) || c.filter((x) => x === c[q.i]).length !== 1)) return "いちばん多い 階級が ちがう";
+          if (q.a === "over" && sum(q.i, k) !== q.n) return "以上の 人数が ちがう";
+          if (q.a === "under" && sum(0, q.i) !== q.n) return "未満の 人数が ちがう";
+          if (q.a === "pct" && (sum(q.i, k) !== q.n || q.n * 100 % N !== 0)) return "わりあいが ちがう";
+          if (q.a === "med" && (line[Math.floor((N + 1) / 2) - 1] !== q.i || line[Math.floor(N / 2)] !== q.i)) return "中央値の 階級が ちがう";
+          if (q.a === "rank" && line[N - q.r] !== q.i) return "○番目の 階級が ちがう";
+          if (q.a === "between" && sum(q.i, q.j) !== q.n) return "あいだの 人数が ちがう";
+        }
+        return null;
+      }
+    };
+    // 2つの 組の ドットプロットを くらべる
+    const GROUPS = ["1{組|くみ}", "2{組|くみ}"];
+    function twoAnswer(q, A, B, th, chu) {
+      const u = th.unit, both = (f) => `${GROUPS[0]} ${f(A)}${u}、${GROUPS[1]} ${f(B)}${u}`;
+      const cmp = (f) => { const a = Number(f(A)), b = Number(f(B)); return a === b ? null : GROUPS[a > b ? 0 : 1]; };
+      const spread = (v) => String(Math.max(...v) - Math.min(...v));
+      switch (q.kind) {
+        case "med": return both(medianText);
+        case "mean": return both((v) => meanText(v, 1));
+        case "mode": return both((v) => String(modeOf(v)));
+        case "spread": return both(spread);
+        case "medCmp": return cmp(medianText);
+        case "meanCmp": return cmp((v) => meanText(v, 1));
+        case "spreadCmp": return cmp((v) => -Number(spread(v)));
+        case "over": return `${GROUPS[0]} ${A.filter((x) => x >= q.v).length}{人|にん}、${GROUPS[1]} ${B.filter((x) => x >= q.v).length}{人|にん}`;
+      }
+      return null;
+    }
+    function twoQuestion(q, th, chu) {
+      const u = th.unit;
+      switch (q.kind) {
+        case "med": return `${MEDIAN}を、それぞれ{求|もと}めましょう。`;
+        case "mean": return `${MEAN}を、それぞれ{求|もと}めましょう。`;
+        case "mode": return `${MODE}を、それぞれ{求|もと}めましょう。`;
+        case "spread": return chu ? "{範囲|はんい}を、それぞれ{求|もと}めましょう。" : "いちばん{大|おお}きい{記録|きろく}といちばん{小|ちい}さい{記録|きろく}の{差|さ}を、それぞれ{求|もと}めましょう。";
+        case "medCmp": return `${MEDIAN}が{大|おお}きいのは、どちらの{組|くみ}ですか。`;
+        case "meanCmp": return `${MEAN}が{大|おお}きいのは、どちらの{組|くみ}ですか。`;
+        case "spreadCmp": return chu ? "{範囲|はんい}が{小|ちい}さく、{記録|きろく}のちらばりが{少|すく}ないのは、どちらの{組|くみ}ですか。" : "{記録|きろく}のちらばりが{少|すく}ない(いちばん{大|おお}きい{記録|きろく}と{小|ちい}さい{記録|きろく}の{差|さ}が{小|ちい}さい)のは、どちらの{組|くみ}ですか。";
+        case "over": return `${q.v}${u}{以上|いじょう}の{人|ひと}は、それぞれ{何人|なんにん}ですか。`;
+      }
+      return "";
+    }
+    const dsTwoDot = {
+      id: "g6.dsTwoDot",
+      grade: 6,
+      instruction: null,
+      defaults: { n: [12, 16], sameN: true, asks: ["med", "medCmp", "over"] },
+      levels: {
+        basic: { n: [12, 16], sameN: true, asks: ["med", "medCmp", "over"] },
+        normal: { n: [13, 18], sameN: false, asks: ["mean", "mode", "meanCmp"] },
+        challenge: { n: [14, 20], sameN: false, asks: ["mean", "med", "spread", "spreadCmp"] }
+      },
+      generate(rng, p) {
+        const chu = !!p.chu;
+        for (let t = 0; t < 800; t++) {
+          const th = rng.pick(DTHEMES()), [lo, hi] = th.range;
+          const nA = rng.int(p.n[0], p.n[1]), nB = p.sameN ? nA : rng.int(p.n[0], p.n[1]);
+          const shift = rng.pick([-2, -1, 1, 2]);
+          const mk = (n, c, sp) => {
+            const v = Array.from({ length: n - 1 }, () => bell(rng, lo, hi, Math.min(hi, Math.max(lo, c)), sp));
+            const cands = [];
+            for (let x = lo; x <= hi; x++) if (meanText(v.concat(x), 1) !== null) cands.push(x);
+            if (!cands.length) return null;
+            return rng.shuffle(v.concat(rng.pick(cands)));
+          };
+          const spA = rng.pick([4, 6, 8]), spB = rng.pick([4, 6, 8].filter((x) => x !== spA));
+          const A = mk(nA, th.center, spA), B = mk(nB, th.center + shift, spB);
+          if (!A || !B) continue;
+          const asks = p.asks.map((kind) => ({ kind }));
+          const ov = asks.find((q) => q.kind === "over");
+          if (ov) ov.v = rng.int(lo + 2, hi - 2);
+          const ans = asks.map((q) => twoAnswer(q, A, B, th, chu));
+          if (ans.some((a) => a === null || /null|NaN/.test(a))) continue;
+          const stack = Math.max(...[A, B].map((v) => Math.max(...v.map((x) => v.filter((y) => y === x).length)))) ;
+          if (stack > 7) continue;
+          const o = { lo, hi, unit: th.unit, stack };
+          return {
+            key: `dst:${th.id}:${A.join(",")}:${B.join(",")}:${JSON.stringify(asks)}`,
+            softKey: th.id,
+            text: `{下|した}のドットプロットは、1{組|くみ}と2{組|くみ}の${th.title}を{調|しら}べたものです。[[br]]${numberQs(asks.map((q) => twoQuestion(q, th, chu))).join("[[br]]")}`,
+            figure: { type: "multi", items: [titledDot(A, o, `1{組|くみ}(${A.length}{人|にん})`), titledDot(B, o, `2{組|くみ}(${B.length}{人|にん})`)] },
+            answer: { display: ansJoin(ans), value: { A, B } },
+            workspace: linesWs(asks.length),
+            meta: { theme: th.id, A, B, asks, chu }
+          };
+        }
+        throw new Error("2つの ドットプロットの 問題が 作れない");
+      },
+      verify(pr, p) {
+        const m = pr.meta, th = thOf(m.theme);
+        const A = readDotsT(pr.figure.items[0]), B = readDotsT(pr.figure.items[1]);
+        if (A.join() !== m.A.slice().sort((a, b) => a - b).join() || B.join() !== m.B.slice().sort((a, b) => a - b).join()) return "ドットと データが あわない";
+        for (const v of [A, B]) if (v.length < p.n[0] || v.length > p.n[1]) return "人数が はんいの そと";
+        if (p.sameN && A.length !== B.length) return "人数が ちがう";
+        const ans = m.asks.map((q) => twoAnswer(q, A, B, th, m.chu));
+        if (ans.some((a) => a === null)) return "くらべられない";
+        if (ansJoin(ans) !== pr.answer.display) return "答えが ドットプロットと あわない";
+        return null;
+      }
+    };
+
+    // いろいろな グラフ:どの グラフを つかうと よいか
+    const SITU = [
+      ["line", "1{日|にち}の{気温|きおん}の{変|か}わり{方|かた}"], ["line", "{育|そだ}てているヒマワリの{高|たか}さの{変|か}わり{方|かた}"], ["line", "{毎月|まいつき}の{図書室|としょしつ}の{貸|か}し{出|だ}し{数|すう}の{変|か}わり{方|かた}"], ["line", "1{年間|ねんかん}の{体重|たいじゅう}の{変|か}わり{方|かた}"],
+      ["bar", "{好|す}きなスポーツ{別|べつ}の{人数|にんずう}"], ["bar", "{学年|がくねん}{別|べつ}の{図書室|としょしつ}の{利用者|りようしゃ}の{数|かず}"], ["bar", "{都道府県|とどうふけん}{別|べつ}のりんごの{生産量|せいさんりょう}"], ["bar", "{種類|しゅるい}{別|べつ}のけがをした{人数|にんずう}(どれがいちばん{多|おお}いか)"],
+      ["pie", "{好|す}きな{給食|きゅうしょく}のメニューの{割合|わりあい}"], ["pie", "1{日|にち}の{時間|じかん}の{使|つか}い{方|かた}の{割合|わりあい}"], ["pie", "{学校|がっこう}の{土地|とち}の{使|つか}われ{方|かた}の{割合|わりあい}"],
+      ["hist", "50m{走|そう}の{記録|きろく}のちらばりのようす"], ["hist", "ソフトボール{投|な}げの{記録|きろく}の{分布|ぶんぷ}"], ["hist", "{通学時間|つうがくじかん}のちらばりのようす"], ["hist", "{握力|あくりょく}の{記録|きろく}の{分布|ぶんぷ}"],
+      ["band", "10{年前|ねんまえ}と{今年|ことし}の、{好|す}きな{教科|きょうか}の{割合|わりあい}のちがい"], ["band", "{学年|がくねん}ごとの、{休|やす}み{時間|じかん}の{過|す}ごし{方|かた}の{割合|わりあい}のくらべ"]
+    ];
+    const GNAME = { bar: "ぼうグラフ", line: "{折|お}れ{線|せん}グラフ", pie: "{円|えん}グラフ", hist: "ヒストグラム", band: "{帯|おび}グラフ" };
+    const KANA = ["ア", "イ", "ウ", "エ", "オ"];
+    const dsGraphPick = {
+      id: "g6.dsGraphPick",
+      grade: 6,
+      instruction: null,
+      defaults: { kinds: ["bar", "line", "pie", "hist"], n: 4 },
+      levels: {
+        basic: { kinds: ["bar", "line", "pie", "hist"], n: 4 },
+        normal: { kinds: ["bar", "line", "pie", "hist"], n: 6 },
+        challenge: { kinds: ["bar", "line", "pie", "band", "hist"], n: 6 }
+      },
+      generate(rng, p) {
+        const kinds = p.kinds;
+        for (let t = 0; t < 100; t++) {
+          const pool = SITU.map((s, i) => [...s, i]).filter((s) => kinds.includes(s[0]));
+          // どの グラフも 1つは 出す
+          const first = kinds.map((k) => rng.pick(pool.filter((s) => s[0] === k)));
+          const rest = rng.shuffle(pool.filter((s) => !first.includes(s))).slice(0, p.n - first.length);
+          const pick = rng.shuffle([...first, ...rest]);
+          const letter = (g) => KANA[kinds.indexOf(g)];
+          return {
+            key: `dsg:${pick.map((s) => s[2]).join(",")}`,
+            softKey: String(pick[0][2]),
+            text: `{次|つぎ}のことを{調|しら}べてグラフに{表|あらわ}すとき、どのグラフを{使|つか}うとよいですか。{下|した}の${KANA[0]}〜${KANA[kinds.length - 1]}からえらびましょう。[[br]]${numberQs(pick.map((s) => s[1])).join("[[br]]")}`,
+            figure: { type: "table", head: kinds.map((_, i) => KANA[i]), rows: [kinds.map((k) => GNAME[k])] },
+            answer: { display: ansJoin(pick.map((s) => letter(s[0]))), value: pick.map((s) => letter(s[0])) },
+            workspace: linesWs(pick.length),
+            meta: { ids: pick.map((s) => s[2]), kinds }
+          };
+        }
+        throw new Error("グラフを えらぶ 問題が 作れない");
+      },
+      verify(pr, p) {
+        const { ids, kinds } = pr.meta;
+        if (ids.length !== p.n || new Set(ids).size !== ids.length) return "問いの 数が ちがう";
+        const gs = ids.map((i) => SITU[i][0]);
+        if (kinds.some((k) => !gs.includes(k))) return "出ない グラフが ある";
+        if (gs.some((g) => !p.kinds.includes(g))) return "えらべない グラフが ある";
+        const want = ansJoin(gs.map((g) => KANA[kinds.indexOf(g)]));
+        if (want !== pr.answer.display) return "答えが ちがう";
+        if (pr.figure.rows[0].join() !== kinds.map((k) => GNAME[k]).join()) return "えらぶ グラフの 表が ちがう";
+        return null;
+      }
+    };
+
+    return [dsHistDraw, dsFreqRead, dsTwoDot, dsGraphPick];
   })();
 
   // add/kou0
@@ -55033,7 +55411,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -61135,30 +61513,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           "発展 一部の資料から全体の資料の傾向を調べること"
         ],
         topics: [
-          {
-            label: "平均値・中央値・最頻値",
-            generator: "g6.dataStats",
-            kinds: [
-              "drill",
-              "test"
-            ]
-          },
-          {
-            label: "ドットプロット",
-            generator: "g6.dataDotPlot",
-            kinds: [
-              "figure",
-              "test"
-            ]
-          },
-          {
-            label: "度数分布表とヒストグラム",
-            generator: "g6.dataHistogram",
-            kinds: [
-              "figure",
-              "test"
-            ]
-          }
+          {"label": "平均値・中央値・最頻値", "generator": "g6.dataStats", "kinds": ["drill", "test"]},
+          {"label": "ドットプロット", "generator": "g6.dataDotPlot", "kinds": ["figure", "test"]},
+          {"label": "2つの組をドットプロットでくらべる", "generator": "g6.dsTwoDot", "kinds": ["figure", "test"]},
+          {"label": "度数分布表を読む", "generator": "g6.dsFreqRead", "kinds": ["figure", "test"]},
+          {"label": "度数分布表とヒストグラム", "generator": "g6.dataHistogram", "kinds": ["figure", "test"]},
+          {"label": "ヒストグラムをかく", "generator": "g6.dsHistDraw", "kinds": ["figure", "test"]},
+          {"label": "いろいろなグラフ", "generator": "g6.dsGraphPick", "kinds": ["figure", "test"]}
         ],
         testPlan: {
           drill: [
@@ -62657,6 +63018,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "6年「データの調べ方」を ふやしました:2つの組をドットプロットでくらべる・度数分布表を読む・ヒストグラムをかく・いろいろなグラフ(中1「データの活用」にも ヒストグラムをかく・2つのデータをくらべる)" },
     { d: "26/12/03", t: "2年「グラフとひょう」を ふやしました:えをかぞえてひょうとグラフに・○のグラフを読む・グラフでくらべる・よこ向きのグラフ・ひょうを見てグラフにかく・グラフを見てひょうに・2つのグラフをくらべる" },
     { d: "26/12/03", t: "1年「えグラフ」を ふやしました(特別支援の えグラフも):えグラフの かずを かく・えグラフで くらべる・よこむきの えグラフ" },
     { d: "26/12/03", t: "3年「ぼうグラフと表」を ふやしました(4年の 折れ線グラフと おなじ つくり):目もりとじく・ぼうグラフでくらべる・よこ向きのぼうグラフ・目もりを決めてかく・1目もりをいくつにするか・グラフを読んで表に・目もりのちがう2つのグラフ・ならべたぼうグラフ" },

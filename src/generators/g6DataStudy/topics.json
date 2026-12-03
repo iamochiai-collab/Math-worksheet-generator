@@ -1,0 +1,9 @@
+{"g6-07": [
+ {"label": "平均値・中央値・最頻値", "generator": "g6.dataStats", "kinds": ["drill", "test"]},
+ {"label": "ドットプロット", "generator": "g6.dataDotPlot", "kinds": ["figure", "test"]},
+ {"label": "2つの組をドットプロットでくらべる", "generator": "g6.dsTwoDot", "kinds": ["figure", "test"]},
+ {"label": "度数分布表を読む", "generator": "g6.dsFreqRead", "kinds": ["figure", "test"]},
+ {"label": "度数分布表とヒストグラム", "generator": "g6.dataHistogram", "kinds": ["figure", "test"]},
+ {"label": "ヒストグラムをかく", "generator": "g6.dsHistDraw", "kinds": ["figure", "test"]},
+ {"label": "いろいろなグラフ", "generator": "g6.dsGraphPick", "kinds": ["figure", "test"]}
+]}

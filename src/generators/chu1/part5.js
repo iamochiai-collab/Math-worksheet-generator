@@ -287,7 +287,7 @@ var chu1Grade = (() => {
     ["c1-04", "比例と反比例", "{比例|ひれい}と{反比例|はんぴれい}", "関数", [T("比例・反比例の式", "c1.propFormula", W), T("比例・反比例の表", "c1.propTable", F), T("座標", "c1.coord", F), T("比例・反比例のグラフ", "c1.graphEq", F), T("比例・反比例の利用", "c1.propWord", W)], { word: [5, 10], figure: [5, 10] }],
     ["c1-05", "平面図形", "{平面図形|へいめんずけい}", "図形", [T("直線と角・円の用語", "c1.planeTerms", W), T("図形の移動", "c1.move", F), T("基本の作図", "c1.construction", F), T("おうぎ形の弧と面積", "c1.sector", D)], { drill: [6, 5], word: [4, 5], figure: [5, 10] }],
     ["c1-06", "空間図形", "{空間図形|くうかんずけい}", "図形", [T("いろいろな立体", "c1.polyhedron", D), T("直線や平面の位置関係", "c1.cuboidRelation", F), T("回転体", "c1.rotationSolid", F), T("立体の体積", "c1.solidVol", D), T("立体の表面積", "c1.solidSurf", D)], { drill: [12, 5], figure: [4, 10] }],
-    ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
+    ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
   ];
   return {
     grade: 7,
