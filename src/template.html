@@ -35720,8 +35720,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     }
     for (const kf of page.querySelectorAll(".fig-wrap > .key-fig")) {
-      const q = kf.parentElement.querySelector(":scope > .figure"), f = kf.querySelector(":scope > .figure");
-      const w = (q || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
+      // 問題の 図が 2つ いじょう(表+グラフ など)の ときは、ぜんぶを あわせた 大きさに 入れる(まえは 1つめの 表に あわせて とても 小さく なっていた)
+      const qs = [...kf.parentElement.querySelectorAll(":scope > .figure")], f = kf.querySelector(":scope > .figure");
+      const w = qs.length > 1 ? kf.parentElement.getBoundingClientRect() : (qs[0] || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
       const z = Math.min(1, (w.width + 1) / Math.max(1, r.width), (w.height + 1) / Math.max(1, r.height));
       if (z < 0.999) kf.style.zoom = String(Math.floor(z * 100) / 100);
     }
@@ -41486,6 +41487,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "3年「ぼうグラフと表」を ふやしました(4年の 折れ線グラフと おなじ つくり):目もりとじく・ぼうグラフでくらべる・よこ向きのぼうグラフ・目もりを決めてかく・1目もりをいくつにするか・グラフを読んで表に・目もりのちがう2つのグラフ・ならべたぼうグラフ" },
     { d: "26/12/02", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
     { d: "26/12/02", t: "キャラクター:メガネの ロボットの 新しい 絵に かえました" },
     { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(せんで むすぶ)」。わくの 中の お金の 絵と、右の「10えん」などを せんで むすびます。出す お金は チェックで えらべます。わくを からっぽに して、お金の カードを はる ことも できます" },

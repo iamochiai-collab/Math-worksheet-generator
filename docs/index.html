@@ -39578,6 +39578,845 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return [gen];
   })();
 
+  // add/g3BarGraph
+  // 3年「ぼうグラフと表」をふやした生成器(4年「折れ線グラフと表」g4LineGraph と おなじ つくり)。
+  // 題材(THEMES)・ぼうグラフの図(barChart)・よみかえし(readBars)・問いの部品。生成器は part2.js / part3.js。
+  var g3BarGraph = (() => {
+    const AIUEO = ["ア", "イ", "ウ", "エ", "オ"];
+    const OTHER = "その{他|た}";
+    // 習っていない漢字はひらがなで出るので、はばは 長いほうで 見つもる
+    let learned = null;
+    const isLearned = (k) => {
+      if (!learned) learned = new Set(typeof kanji_default !== "undefined" ? ["1", "2", "3"].map((g) => kanji_default[g] || "").join("") : "");
+      return [...k].every((ch) => learned.has(ch));
+    };
+    const plainW = (s) => String(s).replace(/\{([^{}|]+)\|([^{}]*)\}/g, (_, k, kana) => isLearned(k) ? k : kana);
+    const textW = (s, fs) => [...plainW(s)].reduce((a, ch) => a + (ch.charCodeAt(0) < 8192 ? 0.58 : 1), 0) * fs;
+    const plain = (s) => String(s).replace(/\{([^|}]*)\|[^}]*\}/g, "$1");
+
+    // ===== ぼうグラフ(mm 単位) =====
+    // o: labels, series:[{v, name?, fill?}](v が null なら ぼうを かかない), per(1目もり), ticks(目もりの数), every(数を書く間かく),
+    //    unit, horizontal, numbers(目もりの数・単位・項目を書く。false で 書かない), itemsShown(項目を書く。numbers と べつに), title(表題),
+    //    titleBlank(表題を書く らん), guides(たての うすい 線。かく 問題), marks([{i, s}] ぼうの 上の しるし)
+    function barChart(o) {
+      const n = o.labels.length, per = o.per, ticks = o.ticks, every = o.every || 1;
+      const series = o.series || [];
+      const numbers = o.numbers !== false, itemsShown = o.itemsShown ?? numbers;
+      const fs = 3.4, items = [];
+      const maxNumW = textW(String(ticks * per), fs);
+      const nSer = Math.max(1, series.length);
+      const topExtra = (o.title || o.titleBlank ? 8 : 0) + (o.legend ? 7 : 0);
+      const titleItems = (cx, top) => {
+        if (o.title) items.push({ t: "text", x: cx, y: top + 4.2, s: o.title, size: 3.8, bold: true });
+        else if (o.titleBlank) {
+          items.push({ t: "text", x: cx - 30, y: top + 4.2, s: "{表題|ひょうだい}", size: 3.2, anchor: "end" });
+          items.push({ t: "line", x1: cx - 28, y1: top + 5.2, x2: cx + 34, y2: top + 5.2, w: 0.25, lead: true });
+        }
+      };
+      const legendItems = (x, y) => {
+        let lx = x;
+        for (const s of series) {
+          items.push({ t: "poly", pts: [[lx, y], [lx + 5, y], [lx + 5, y + 3.6], [lx, y + 3.6]], fill: s.fill || "gray", w: 0.3, lead: true });
+          items.push({ t: "text", x: lx + 6.5, y: y + 3, s: s.name, size: 3.3, anchor: "start" });
+          lx += 12 + textW(s.name, 3.3);
+        }
+      };
+      if (!o.horizontal) {
+        // ----- たての ぼうグラフ -----
+        const colW = Math.min(o.colMax || (nSer > 1 ? 17 : 14), (o.maxW || 118) / n);
+        const lfs = Math.max(2.5, Math.min(3.3, ...o.labels.map((l) => (colW - 0.8) / Math.max(1, textW(l, 1)))));
+        const two = o.labels.some((l) => textW(l, lfs) > colW - 0.6);
+        const tick = o.tick || (ticks <= 10 ? 5.5 : ticks <= 16 ? 4.2 : ticks <= 24 ? 3.2 : 2.5);
+        const plotH = ticks * tick, plotW = n * colW;
+        const ML = Math.max(12, maxNumW + 5), MT = (numbers || o.showUnit ? 9 : 4) + topExtra, MB = two ? 14 : 10;
+        const x0 = ML, yBase = MT + plotH;
+        const xOf = (i) => x0 + (i + 0.5) * colW;
+        if (o.title || o.titleBlank) titleItems(x0 + plotW / 2, 0);
+        if (o.legend) legendItems(x0 + 2, o.title || o.titleBlank ? 8 : 1);
+        for (let k = 0; k <= ticks; k++) {
+          const y = yBase - k * tick, major = k % every === 0;
+          items.push({ t: "line", x1: x0, y1: y, x2: x0 + plotW, y2: y, w: k === 0 ? 0.5 : major ? 0.3 : 0.12, lead: true });
+          if (numbers && major) items.push({ t: "text", x: x0 - 1.6, y: y + 1.3, s: String(k * per), size: fs, anchor: "end" });
+        }
+        if (o.guides) for (let i = 1; i < n; i++) items.push({ t: "line", x1: x0 + i * colW, y1: MT, x2: x0 + i * colW, y2: yBase, w: 0.1, dash: "dot", lead: true });
+        items.push({ t: "line", x1: x0, y1: MT - 2, x2: x0, y2: yBase, w: 0.5, lead: true });
+        if (numbers || o.showUnit) items.push({ t: "text", x: x0 - 1, y: MT - 3.4, s: `(${o.unit})`, size: fs, anchor: "middle" });
+        if (itemsShown) o.labels.forEach((l, i) => {
+          if (!two || textW(l, lfs) <= colW - 0.6) items.push({ t: "text", x: xOf(i), y: yBase + 4.4, s: l, size: lfs });
+          else {
+            // 2行に わける(ルビの { } を こわさない ところで)
+            const parts = splitLabel(l);
+            items.push({ t: "text", x: xOf(i), y: yBase + 4.2, s: parts[0], size: lfs });
+            items.push({ t: "text", x: xOf(i), y: yBase + 4.2 + lfs * 1.15, s: parts[1], size: lfs });
+          }
+        });
+        const bw = nSer > 1 ? colW * 0.34 : colW * 0.56;
+        series.forEach((s, sid) => {
+          if (!s.v) return;
+          s.v.forEach((v, i) => {
+            const cx = xOf(i) + (nSer > 1 ? (sid - (nSer - 1) / 2) * bw : 0);
+            const y = yBase - v / per * tick;
+            items.push({ t: "poly", pts: [[cx - bw / 2, yBase], [cx - bw / 2, y], [cx + bw / 2, y], [cx + bw / 2, yBase]], fill: s.fill || "gray", w: 0.35, lead: true, bar: i, sid, val: v });
+          });
+        });
+        for (const m of o.marks || []) {
+          const v = series[0].v[m.i], y = yBase - v / per * tick;
+          items.push({ t: "text", x: xOf(m.i), y: y - 1.6, s: m.s, size: 3.6, bold: true });
+        }
+        return { type: "draw", w: ML + plotW + 4, h: MT + plotH + MB, items, meta: { horizontal: false, x0, yBase, colW, tick, per, n, ticks } };
+      }
+      // ----- よこの ぼうグラフ -----
+      const rowH = nSer > 1 ? 9 : 7.4, lfs = 3.3;
+      const labW = itemsShown ? Math.max(...o.labels.map((l) => textW(l, lfs))) + 3 : 16;
+      const tickW = o.tick || Math.min(7, (o.maxW || 116) / ticks);
+      const plotW = ticks * tickW, plotH = n * rowH;
+      const ML = Math.max(14, labW), MT = 2 + topExtra, MB = 12;
+      const x0 = ML, y0 = MT, yEnd = MT + plotH;
+      if (o.title || o.titleBlank) titleItems(x0 + plotW / 2, 0);
+      if (o.legend) legendItems(x0 + 2, o.title || o.titleBlank ? 8 : 1);
+      for (let k = 0; k <= ticks; k++) {
+        const x = x0 + k * tickW, major = k % every === 0;
+        items.push({ t: "line", x1: x, y1: y0, x2: x, y2: yEnd, w: k === 0 ? 0.5 : major ? 0.3 : 0.12, lead: true });
+        if (numbers && major) items.push({ t: "text", x, y: yEnd + 4.4, s: String(k * per), size: fs });
+      }
+      items.push({ t: "line", x1: x0, y1: yEnd, x2: x0 + plotW + 2, y2: yEnd, w: 0.5, lead: true });
+      if (numbers || o.showUnit) items.push({ t: "text", x: x0 + plotW + 3, y: yEnd + 9, s: `(${o.unit})`, size: fs, anchor: "end" });
+      if (o.guides) for (let i = 1; i < n; i++) items.push({ t: "line", x1: x0, y1: y0 + i * rowH, x2: x0 + plotW, y2: y0 + i * rowH, w: 0.1, dash: "dot", lead: true });
+      const yOf = (i) => y0 + (i + 0.5) * rowH;
+      if (itemsShown) o.labels.forEach((l, i) => items.push({ t: "text", x: x0 - 1.6, y: yOf(i) + 1.2, s: l, size: lfs, anchor: "end" }));
+      const bh = nSer > 1 ? rowH * 0.36 : rowH * 0.58;
+      series.forEach((s, sid) => {
+        if (!s.v) return;
+        s.v.forEach((v, i) => {
+          const cy = yOf(i) + (nSer > 1 ? (sid - (nSer - 1) / 2) * bh : 0), x = x0 + v / per * tickW;
+          items.push({ t: "poly", pts: [[x0, cy - bh / 2], [x, cy - bh / 2], [x, cy + bh / 2], [x0, cy + bh / 2]], fill: s.fill || "gray", w: 0.35, lead: true, bar: i, sid, val: v });
+        });
+      });
+      return { type: "draw", w: ML + plotW + 6, h: MT + plotH + MB, items, meta: { horizontal: true, x0, y0, rowH, tick: tickW, per, n, ticks } };
+    }
+    // ラベルを2行に(ルビの { } の中では 切らない)
+    function splitLabel(l) {
+      const toks = String(l).match(/\{[^}]*\}|./g) || [];
+      const half = textW(l, 1) / 2;
+      let acc = 0, at = toks.length - 1;
+      for (let i = 0; i < toks.length; i++) {
+        acc += textW(toks[i], 1);
+        if (acc >= half) { at = i + 1; break; }
+      }
+      return [toks.slice(0, at).join(""), toks.slice(at).join("")];
+    }
+    // 図から ぼうの 長さを 読みなおす(検算用)
+    function readBars(fig, sid = 0) {
+      const m = fig.meta, out = [];
+      for (const b of fig.items) {
+        if (b.t !== "poly" || b.bar === void 0 || (b.sid || 0) !== sid) continue;
+        const len = m.horizontal ? b.pts[1][0] - m.x0 : m.yBase - b.pts[1][1];
+        out[b.bar] = Math.round(len / m.tick * 2) / 2 * m.per;
+      }
+      return out;
+    }
+
+    // ===== 題材 =====
+    // order: size=多い順(その他は さいご) / natural=曜日・月・組など 決まった順
+    // pers: つかえる 1目もり、range: [少ない, 多い](目もりの数で)
+    const THEMES = [
+      { id: "fruit", short: "すきなくだもの", title: "3{年|ねん}1{組|くみ}の{人|ひと}のすきなくだもの", col: "くだもの", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["りんご", "みかん", "バナナ", "いちご", "ぶどう", "もも"], pers: [1, 2] },
+      { id: "sport", short: "すきなスポーツ", title: "3{年生|ねんせい}のすきなスポーツ", col: "スポーツ", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["サッカー", "なわとび", "{水泳|すいえい}", "ドッジボール", "{一|いち}りん{車|しゃ}"], pers: [1, 2, 5] },
+      { id: "injury", title: "けがをした{場所|ばしょ}", col: "{場所|ばしょ}", what: "けがをした{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["{校庭|こうてい}", "{体育館|たいいくかん}", "ろう{下|か}", "{教室|きょうしつ}", "{階|かい}だん"], pers: [1, 2] },
+      { id: "books", title: "{図書室|としょしつ}でかりた{本|ほん}の{種類|しゅるい}", col: "{本|ほん}の{種類|しゅるい}", what: "かりた{本|ほん}", unit: "さつ", q: "{何|なん}さつ", order: "size", items: ["{物語|ものがたり}", "{図|ず}かん", "{科学|かがく}", "{詩|し}の{本|ほん}", "{伝記|でんき}"], pers: [2, 5, 10] },
+      { id: "cars", title: "{学校|がっこう}の{前|まえ}を10{分間|ぷんかん}に{通|とお}った{乗|の}り{物|もの}", col: "{乗|の}り{物|もの}", what: "{通|とお}った{数|かず}", unit: "{台|だい}", q: "{何台|なんだい}", order: "size", items: ["{乗用車|じょうようしゃ}", "トラック", "バス", "バイク", "{自転車|じてんしゃ}"], pers: [1, 2, 5] },
+      { id: "lunch", short: "すきな{給食|きゅうしょく}", title: "3{年生|ねんせい}のすきな{給食|きゅうしょく}", col: "メニュー", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["カレー", "あげパン", "からあげ", "ラーメン", "ハンバーグ"], pers: [2, 5, 10] },
+      { id: "animal", short: "すきな{動物|どうぶつ}", title: "3{年生|ねんせい}のすきな{動物|どうぶつ}", col: "{動物|どうぶつ}", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["{犬|いぬ}", "ねこ", "うさぎ", "パンダ", "ライオン"], pers: [1, 2, 5] },
+      { id: "bread", title: "パン{屋|や}さんで{朝|あさ}に{売|う}れたパン", col: "パン", what: "{売|う}れた{数|かず}", unit: "こ", q: "{何|なん}こ", order: "size", items: ["メロンパン", "あんパン", "カレーパン", "クリームパン", "ジャムパン"], pers: [5, 10, 20] },
+      { id: "library", short: "{曜日|ようび}ごとの{図書室|としょしつ}にきた{人|ひと}", title: "{曜日|ようび}ごとの{図書室|としょしつ}にきた{人|ひと}", col: "{曜日|ようび}", what: "きた{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "natural", items: ["{月|げつ}", "{火|か}", "{水|すい}", "{木|もく}", "{金|きん}"], names: ["{月曜日|げつようび}", "{火曜日|かようび}", "{水曜日|すいようび}", "{木曜日|もくようび}", "{金曜日|きんようび}"], pers: [1, 2, 5] },
+      { id: "absent", title: "{月|つき}ごとの{学校|がっこう}を{休|やす}んだ{人|ひと}", col: "{月|つき}", what: "{休|やす}んだ{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "natural", items: ["4{月|がつ}", "5{月|がつ}", "6{月|がつ}", "7{月|がつ}", "9{月|がつ}", "10{月|がつ}"], pers: [1, 2, 5] },
+      { id: "kumi", title: "3{年生|ねんせい}の{組|くみ}ごとの{人数|にんずう}", col: "{組|くみ}", what: "{人数|にんずう}", unit: "{人|にん}", q: "{何人|なんにん}", order: "natural", items: ["1{組|くみ}", "2{組|くみ}", "3{組|くみ}", "4{組|くみ}"], pers: [2, 5], lo: 24, hi: 34 },
+      { id: "cans", title: "{学年|がくねん}ごとに{集|あつ}めたあきかん", col: "{学年|がくねん}", what: "{集|あつ}めた{数|かず}", unit: "こ", q: "{何|なん}こ", order: "natural", items: ["1{年|ねん}", "2{年|ねん}", "3{年|ねん}", "4{年|ねん}", "5{年|ねん}", "6{年|ねん}"], pers: [10, 20, 50] },
+      { id: "town", title: "{町|ちょう}ごとの{子|こ}ども{会|かい}の{人数|にんずう}", col: "{町|ちょう}", what: "{人数|にんずう}", unit: "{人|にん}", q: "{何人|なんにん}", order: "size", items: ["{東町|ひがしまち}", "{西町|にしまち}", "{本町|ほんまち}", "{山田町|やまだちょう}", "{川口町|かわぐちちょう}"], pers: [2, 5, 10] },
+      { id: "visitors", title: "{動物園|どうぶつえん}に{来|き}た{人|ひと}の{数|かず}", col: "{曜日|ようび}", what: "{来|き}た{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", order: "natural", items: ["{月|げつ}", "{火|か}", "{水|すい}", "{木|もく}", "{金|きん}", "{土|ど}", "{日|にち}"], names: ["{月曜日|げつようび}", "{火曜日|かようび}", "{水曜日|すいようび}", "{木曜日|もくようび}", "{金曜日|きんようび}", "{土曜日|どようび}", "{日曜日|にちようび}"], pers: [20, 50, 100] }
+    ];
+    // 数を かく 間かく(1目もり → いくつごとに 数を 書くか)
+    const EVERY = { 1: 5, 2: 5, 5: 2, 10: 5, 20: 5, 50: 2, 100: 5 };
+    const nameOf = (th, i, labels) => th.names ? th.names[th.items.indexOf(labels[i])] : labels[i];
+    // 値をつくる。half=1目もりの半分(はんぱ)も つかう
+    function makeData(rng, th, per, { half = false, k, ticksMax = 16, ok = () => true } = {}) {
+      for (let t = 0; t < 400; t++) {
+        const n = k ?? (th.order === "natural" ? th.items.length : rng.int(4, Math.min(5, th.items.length)));
+        let labels = th.order === "natural" ? th.items.slice(0, n) : rng.shuffle(th.items).slice(0, n);
+        const unitV = half ? per / 2 : per;
+        const lo = th.lo ? Math.ceil(th.lo / unitV) : 2, hi = th.hi ? Math.floor(th.hi / unitV) : Math.floor(ticksMax * per / unitV) - 1;
+        if (hi <= lo + 3) continue;
+        let values = labels.map(() => rng.int(lo, hi) * unitV);
+        if (new Set(values).size !== values.length) continue;
+        if (half && !values.some((v) => v % per)) continue;
+        if (th.order === "size") {
+          const ord = values.map((_, i) => i).sort((a, b) => values[b] - values[a]);
+          labels = ord.map((i) => labels[i]);
+          values = ord.map((i) => values[i]);
+          const last = values[values.length - 1];
+          if (last < 2 * unitV) continue;
+          const other = rng.int(1, Math.floor(last / unitV) - 1) * unitV;
+          labels = [...labels, OTHER];
+          values = [...values, other];
+        }
+        const every = EVERY[per] || 5;
+        const ticks = Math.ceil((Math.ceil(Math.max(...values) / per) + 1) / every) * every;
+        if (ticks > Math.max(ticksMax, every * 2) + every) continue;
+        const d = { labels, values, per, ticks, every, unitV };
+        if (!ok(d)) continue;
+        return d;
+      }
+      return null;
+    }
+    const chartOf = (th, d, extra = {}) => barChart({ labels: d.labels, series: [{ v: d.values }], per: d.per, ticks: d.ticks, every: d.every, unit: th.unit, ...extra });
+    const val = (th, x) => `${x}${th.unit}`;
+    const uniqueIdx = (arr, x) => arr.filter((y) => y === x).length === 1 ? arr.indexOf(x) : -1;
+    const numberQs = (qs) => qs.map((q, i) => `(${i + 1}) ${q}`);
+    const linesWs = (n) => ({ type: "lines", labels: Array.from({ length: n }, (_, i) => `(${i + 1})`) });
+    const pickThemes = (p, f = () => true) => THEMES.filter((t) => (p.themes === "all" || !p.themes || p.themes.includes(t.id)) && f(t));
+    const named = (d) => d.labels.map((_, i) => i).filter((i) => d.labels[i] !== OTHER);
+    const BG_TEXT = (th, side) => `{下|した}の${side ? "よこ{向|む}きの" : ""}ぼうグラフは、${th.title}を{調|しら}べたものです。`;
+    // ===== 問い(1つの ぼうグラフについて) =====
+    // m(問いの しるし)から 答えを 作る。生成と 検算で おなじ 関数を つかう
+    const yName = (th) => /\{数\|かず\}$|\{人数\|にんずう\}$/.test(th.what) ? th.what : `${th.what}の{数|かず}`;
+    function answerOf(m, th, labels, v) {
+      const nm = (i) => nameOf(th, i, labels);
+      const idx = labels.map((_, i) => i).filter((i) => labels[i] !== OTHER), nv = idx.map((i) => v[i]);
+      switch (m.kind) {
+        case "per": return val(th, m.per);
+        case "value": case "offValue": return val(th, v[m.k]);
+        case "max": case "min": {
+          const x = m.kind === "max" ? Math.max(...nv) : Math.min(...nv);
+          if (nv.filter((y) => y === x).length !== 1) return "×";
+          const i = idx[nv.indexOf(x)];
+          return `${nm(i)}で${val(th, x)}`;
+        }
+        case "diff": return v[m.a] > v[m.b] ? val(th, v[m.a] - v[m.b]) : "×";
+        case "which": return v.filter((y) => y === m.x).length === 1 ? nm(v.indexOf(m.x)) : "×";
+        case "range": return val(th, Math.max(...nv) - Math.min(...nv));
+        case "total": return val(th, v.reduce((s, x) => s + x, 0));
+        case "order": return [...idx].sort((a, b) => v[b] - v[a]).slice(0, 3).map(nm).join("、");
+        case "times": return v[m.a] % v[m.b] === 0 ? `${v[m.a] / v[m.b]}{倍|ばい}` : "×";
+        case "yWhat": return m.side ? th.col : yName(th);
+        case "xWhat": return m.side ? yName(th) : th.col;
+        case "otherWhat": return "{数|かず}の{少|すく}ないものを まとめたもの";
+      }
+      return "×";
+    }
+    function askOf(kind, th, d, rng, side) {
+      const v = d.values, labels = d.labels, nm = (i) => nameOf(th, i, labels), ids = named(d), nv = ids.map((i) => v[i]);
+      const tate = side ? "よこ" : "たて", yoko = side ? "たて" : "よこ";
+      const whatQ = th.col === "{曜日|ようび}" ? "{何曜日|なんようび}" : th.col === "{月|つき}" ? "{何月|なんがつ}" : th.col === "{学年|がくねん}" ? "{何年|なんねん}" : th.col === "{組|くみ}" ? "{何組|なんくみ}" : "どれ";
+      let q, m;
+      switch (kind) {
+        case "per":
+          q = `1{目|め}もりは${th.q}を{表|あらわ}していますか。`;
+          m = { kind, per: d.per };
+          break;
+        case "value": {
+          const k = rng.pick(v.map((_, i) => i));
+          q = `${nm(k)}は${th.q}ですか。`;
+          m = { kind, k };
+          break;
+        }
+        case "offValue": {
+          const ks = v.map((_, i) => i).filter((i) => v[i] % (d.per * d.every) !== 0);
+          if (!ks.length || d.per === 1 && d.every === 5 && !ks.some((i) => v[i] > 10)) return null;
+          const k = rng.pick(ks);
+          q = `${nm(k)}は${th.q}ですか。`;
+          m = { kind: "offValue", k };
+          break;
+        }
+        case "max": case "min": {
+          const x = kind === "max" ? Math.max(...nv) : Math.min(...nv);
+          if (nv.filter((y) => y === x).length !== 1) return null;
+          const other = kind === "min" && labels.includes(OTHER) ? "(その{他|た}は のぞく)" : "";
+          q = `${th.what}がいちばん${kind === "max" ? "{多|おお}い" : "{少|すく}ない"}のは${other}${whatQ}ですか。また、それは${th.q}ですか。`;
+          m = { kind };
+          break;
+        }
+        case "diff": {
+          if (ids.length < 2) return null;
+          const [a, b] = rng.shuffle(ids).slice(0, 2).sort((x, y) => v[y] - v[x]);
+          if (v[a] === v[b]) return null;
+          q = `${nm(a)}は${nm(b)}より${th.q}{多|おお}いですか。`;
+          m = { kind, a, b };
+          break;
+        }
+        case "which": {
+          const ks = ids.filter((i) => v.filter((y) => y === v[i]).length === 1);
+          if (!ks.length) return null;
+          const k = rng.pick(ks);
+          q = `${th.what}が${val(th, v[k])}なのは${whatQ}ですか。`;
+          m = { kind, x: v[k] };
+          break;
+        }
+        case "range":
+          q = `いちばん{多|おお}いものと、いちばん{少|すく}ないもの${labels.includes(OTHER) ? "(その{他|た}は のぞく)" : ""}のちがいは${th.q}ですか。`;
+          m = { kind };
+          break;
+        case "total":
+          q = `{全部|ぜんぶ}で${th.q}ですか。`;
+          m = { kind };
+          break;
+        case "order": {
+          if (th.order === "size") return null;
+          const top = [...ids].sort((a, b) => v[b] - v[a]);
+          if (v[top[2]] === v[top[3]] || v[top[1]] === v[top[2]] || v[top[0]] === v[top[1]]) return null;
+          q = `${th.what}が{多|おお}い{順|じゅん}に、3つ{書|か}きましょう。`;
+          m = { kind };
+          break;
+        }
+        case "times": {
+          const ps = [];
+          for (const a of ids) for (const b of ids) if (v[a] > v[b] && v[a] % v[b] === 0 && v[a] / v[b] <= 9) ps.push([a, b]);
+          if (!ps.length) return null;
+          const [a, b] = rng.pick(ps);
+          q = `${nm(a)}は、${nm(b)}の{何倍|なんばい}ですか。`;
+          m = { kind, a, b };
+          break;
+        }
+        case "yWhat":
+          q = `${tate}のじくは、{何|なに}を{表|あらわ}していますか。`;
+          m = { kind, side: !!side };
+          break;
+        case "xWhat":
+          q = `${yoko}のじくは、{何|なに}を{表|あらわ}していますか。`;
+          m = { kind, side: !!side };
+          break;
+        case "otherWhat":
+          if (!labels.includes(OTHER)) return null;
+          q = "「その{他|た}」は、どんなものをまとめたものですか。";
+          m = { kind };
+          break;
+        default:
+          return null;
+      }
+      const a = answerOf(m, th, labels, v);
+      if (a === "×") return null;
+      return { q, a, m };
+    }
+    function collectAsks(rng, th, d, must, pool, n, side) {
+      const asks = [], used = new Set();
+      for (const k of [...must, ...rng.shuffle(pool)]) {
+        if (asks.length >= n) break;
+        if (used.has(k) && !["value", "diff"].includes(k)) continue;
+        const a = askOf(k, th, d, rng, side);
+        if (!a || asks.some((x) => x.q === a.q)) continue;
+        used.add(k);
+        asks.push(a);
+      }
+      return asks.length >= n ? asks : null;
+    }
+    const perOf = (rng, th, p) => {
+      const ok = th.pers.filter((x) => p.pers.includes(x));
+      return ok.length ? rng.pick(ok) : null;
+    };
+    function askProblem(rng, p, id, { must, pool, n, side = false, intro = BG_TEXT }) {
+      for (let t = 0; t < 400; t++) {
+        const th = rng.pick(pickThemes(p));
+        const per = perOf(rng, th, p);
+        if (!per) continue;
+        const d = makeData(rng, th, per, { half: !!p.half && per % 2 === 0 && rng.chance(0.6), ticksMax: side ? 16 : 18 });
+        if (!d) continue;
+        const asks = collectAsks(rng, th, d, must, pool, n, side);
+        if (!asks) continue;
+        return {
+          key: `${id}:${th.id}:${per}:${d.labels.join("/")}:${d.values.join(",")}:${asks.map((a) => JSON.stringify(a.m)).join("|")}`,
+          softKey: th.id,
+          text: `${intro(th, side)}[[br]]${numberQs(asks.map((a) => a.q)).join("[[br]]")}`,
+          figure: chartOf(th, d, { horizontal: side }),
+          answer: { display: asks.map((a, i) => `(${i + 1}) ${a.a}`).join("　"), value: d.values },
+          workspace: linesWs(asks.length),
+          side: !side,
+          meta: { theme: th.id, labels: d.labels, v: d.values, per, asks: asks.map((a) => a.m) }
+        };
+      }
+      throw new Error(`${id}: 問題が作れない`);
+    }
+    const themeOf = (id) => THEMES.find((t) => t.id === id);
+    // 検算:図から 読んだ 長さで 答えを 作りなおして くらべる
+    function verifyAsks(pr) {
+      const th = themeOf(pr.meta.theme), v = readBars(pr.figure);
+      if (v.join() !== pr.meta.v.join()) return "図のぼうと値が合わない";
+      if (v.some((x) => x % (pr.meta.per / 2) !== 0)) return "ぼうが目もりに合わない";
+      const top = (pr.figure.meta.ticks) * pr.meta.per;
+      if (Math.max(...v) > top - pr.meta.per / 2) return "ぼうが目もりの上につきぬける";
+      const parts = pr.answer.display.split("　").map((s) => s.replace(/^\(\d+\) /, ""));
+      for (const [i, m] of pr.meta.asks.entries()) if (parts[i] !== answerOf(m, th, pr.meta.labels, v)) return `答えが合わない(${m.kind})`;
+      if (th.order === "size") {
+        const nv = v.slice(0, -1);
+        if (nv.some((x, i) => i && x > nv[i - 1]) || pr.meta.labels[pr.meta.labels.length - 1] !== OTHER) return "多い順でない";
+        if (v[v.length - 1] >= nv[nv.length - 1]) return "その他が多すぎる";
+      }
+      return null;
+    }
+
+    // ===== 生成器 =====
+    const PERS = { basic: [1, 2], normal: [1, 2, 5, 10], challenge: [2, 5, 10, 20, 50, 100] };
+    const bgRead = {
+      id: "g3.bgRead",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: PERS.basic, must: ["value"], pool: ["per", "max", "diff"], n: 3 },
+      levels: {
+        basic: { pers: PERS.basic, must: ["value"], pool: ["per", "max", "diff"], n: 3 },
+        normal: { pers: PERS.normal, must: ["per", "value"], pool: ["max", "min", "diff", "which"], n: 3 },
+        challenge: { pers: PERS.challenge, half: true, must: ["per", "value"], pool: ["max", "min", "diff", "which", "range", "total"], n: 4 }
+      },
+      generate(rng, p) {
+        return askProblem(rng, p, "bgr", p);
+      },
+      verify(pr, p) {
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        return verifyAsks(pr);
+      }
+    };
+    const bgAxis = {
+      id: "g3.bgAxis",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: [2, 5, 10], must: ["per"], pool: ["offValue", "yWhat", "xWhat"], n: 3 },
+      levels: {
+        basic: { pers: [2, 5], must: ["per"], pool: ["offValue", "yWhat", "xWhat"], n: 3 },
+        normal: { pers: [2, 5, 10, 20], must: ["per", "offValue"], pool: ["offValue", "yWhat", "xWhat"], n: 3 },
+        challenge: { pers: [5, 10, 20, 50, 100], half: true, must: ["per", "offValue"], pool: ["offValue", "yWhat", "xWhat", "otherWhat"], n: 4 }
+      },
+      generate(rng, p) {
+        return askProblem(rng, p, "bga", p);
+      },
+      verify(pr, p) {
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        return verifyAsks(pr);
+      }
+    };
+    const bgCompare = {
+      id: "g3.bgCompare",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: PERS.basic, must: ["diff"], pool: ["diff", "range", "order"], n: 3 },
+      levels: {
+        basic: { pers: PERS.basic, must: ["diff"], pool: ["diff", "range", "order"], n: 3 },
+        normal: { pers: PERS.normal, must: ["diff"], pool: ["diff", "range", "order", "total"], n: 3 },
+        challenge: { pers: [2, 5, 10, 20], must: ["diff"], pool: ["range", "order", "total", "times"], n: 4 }
+      },
+      generate(rng, p) {
+        return askProblem(rng, p, "bgc", p);
+      },
+      verify(pr, p) {
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        return verifyAsks(pr);
+      }
+    };
+    const bgSide = {
+      id: "g3.bgSide",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: PERS.basic, must: ["value"], pool: ["per", "max", "diff"], n: 3, side: true },
+      levels: {
+        basic: { pers: PERS.basic, must: ["value"], pool: ["per", "max", "diff"], n: 3 },
+        normal: { pers: PERS.normal, must: ["per", "value"], pool: ["max", "diff", "which", "xWhat"], n: 3 },
+        challenge: { pers: PERS.challenge, half: true, must: ["per", "value"], pool: ["max", "min", "diff", "which", "range", "yWhat"], n: 4 }
+      },
+      generate(rng, p) {
+        return askProblem(rng, p, "bgs", { ...p, side: true });
+      },
+      verify(pr, p) {
+        if (!pr.figure.meta.horizontal) return "よこ向きでない";
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        return verifyAsks(pr);
+      }
+    };
+    // ===== かく・表に する =====
+    const tableOf = (th, labels, values, total = false) => ({
+      type: "table",
+      head: [th.col, ...labels, ...total ? ["{合計|ごうけい}"] : []],
+      rows: [[`${th.what === "{人数|にんずう}" ? "{人数|にんずう}" : "{数|かず}"}(${th.unit})`, ...values.map((x) => x === null ? "" : String(x)), ...total ? [values.every((x) => x !== null) ? String(values.reduce((s, x) => s + x, 0)) : ""] : []]]
+    });
+    // 表の じゅんばん(多い順の 題材は、ふつうの レベルから ばらばらに して「多い順に ならべて」と いう)
+    function shuffledTable(rng, th, d, shuffle) {
+      let order = d.labels.map((_, i) => i);
+      if (shuffle && th.order === "size") order = [...rng.shuffle(order.slice(0, -1)), order.length - 1];
+      if (shuffle && th.order === "size" && order.every((x, i) => x === i)) order = [1, 0, ...order.slice(2)];
+      return { labels: order.map((i) => d.labels[i]), values: order.map((i) => d.values[i]) };
+    }
+    function verifyDraw(pr) {
+      const ans = readBars(pr.answer.figure);
+      const tb = pr.figure.items.find((it) => it.type === "table");
+      const tv = tb.rows[0].slice(1).map(Number), tl = tb.head.slice(1);
+      const al = pr.meta.labels;
+      if (ans.length !== tv.length) return "ぼうの数が表と合わない";
+      for (const [i, l] of tl.entries()) if (ans[al.indexOf(l)] !== tv[i]) return "答えのグラフが表と合わない";
+      const blank = pr.figure.items.find((it) => it.type === "draw");
+      if (blank.items.some((it) => it.bar !== void 0)) return "問題のグラフに ぼうがある";
+      if (Math.max(...ans) > blank.meta.ticks * blank.meta.per - blank.meta.per) return "方眼に入らない";
+      return null;
+    }
+    const bgDraw = {
+      id: "g3.bgDraw",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: [1, 2], shuffle: false, side: 0 },
+      levels: {
+        basic: { pers: [1, 2], shuffle: false, side: 0 },
+        normal: { pers: [1, 2, 5, 10], shuffle: true, side: 0.25 },
+        challenge: { pers: [2, 5, 10, 20, 50], shuffle: true, side: 0.4 }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = rng.pick(pickThemes(p));
+          const per = perOf(rng, th, p);
+          if (!per) continue;
+          const d = makeData(rng, th, per, { ticksMax: 14 });
+          if (!d) continue;
+          const side = rng.chance(p.side);
+          const tb = shuffledTable(rng, th, d, p.shuffle);
+          const sorting = p.shuffle && th.order === "size";
+          // ならべかえる ときは 項目も 書かせる(項目の らんは からっぽ)
+          const blank = chartOf(th, d, { series: [{ v: null }], horizontal: side, guides: true, itemsShown: !sorting });
+          const note = sorting ? "{数|かず}の{多|おお}い{順|じゅん}にならべて(その{他|た}は{最後|さいご})、{項目|こうもく}も{書|か}きましょう。" : "";
+          return {
+            key: `bgd:${th.id}:${per}:${tb.labels.join("/")}:${tb.values.join(",")}:${side ? 1 : 0}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、${th.title}を{調|しら}べたものです。${side ? "よこ{向|む}きの" : ""}ぼうグラフに{表|あらわ}しましょう。${note}`,
+            figure: { type: "multi", items: [tableOf(th, tb.labels, tb.values), blank] },
+            answer: { display: "{下|した}のグラフ", value: d.values, figure: chartOf(th, d, { horizontal: side }) },
+            workspace: { type: "none" },
+            meta: { theme: th.id, labels: d.labels, v: d.values, per }
+          };
+        }
+        throw new Error("ぼうグラフをかく問題が作れない");
+      },
+      verify(pr, p) {
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        return verifyDraw(pr);
+      }
+    };
+    const bgDrawScale = {
+      id: "g3.bgDrawScale",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: [1, 2], shuffle: false },
+      levels: {
+        basic: { pers: [1, 2], shuffle: false },
+        normal: { pers: [2, 5, 10], shuffle: true },
+        challenge: { pers: [5, 10, 20, 50, 100], shuffle: true }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = rng.pick(pickThemes(p));
+          const per = perOf(rng, th, p);
+          if (!per) continue;
+          const d = makeData(rng, th, per, { ticksMax: 14 });
+          if (!d) continue;
+          const tb = shuffledTable(rng, th, d, p.shuffle);
+          const sorting = p.shuffle && th.order === "size";
+          const blank = chartOf(th, d, { series: [{ v: null }], numbers: false, itemsShown: false, guides: true, titleBlank: true });
+          return {
+            key: `bgds:${th.id}:${per}:${tb.labels.join("/")}:${tb.values.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、${th.title}を{調|しら}べたものです。1{目|め}もりを${val(th, per)}にして、ぼうグラフに{表|あらわ}しましょう。{表題|ひょうだい}・{目|め}もりの{数|かず}・{単位|たんい}・{項目|こうもく}も{書|か}きましょう。${sorting ? "{項目|こうもく}は{数|かず}の{多|おお}い{順|じゅん}にならべます(その{他|た}は{最後|さいご})。" : ""}`,
+            figure: { type: "multi", items: [tableOf(th, tb.labels, tb.values), blank] },
+            answer: { display: "{下|した}のグラフ", value: d.values, figure: chartOf(th, d, { title: th.title }) },
+            workspace: { type: "none" },
+            meta: { theme: th.id, labels: d.labels, v: d.values, per }
+          };
+        }
+        throw new Error("目もりを決めてかく問題が作れない");
+      },
+      verify(pr, p) {
+        if (!p.pers.includes(pr.meta.per)) return "目もりが範囲外";
+        const e = verifyDraw(pr);
+        if (e) return e;
+        const blank = pr.figure.items.find((it) => it.type === "draw");
+        if (blank.items.some((it) => it.t === "text" && /^\d+$/.test(it.s))) return "目もりの数が書いてある";
+        return null;
+      }
+    };
+    // 1目もりを いくつに するか きめる
+    const bgScale = {
+      id: "g3.bgScale",
+      grade: 3,
+      instruction: null,
+      defaults: { cands: [1, 2, 5, 10], squares: [10, 12, 15, 20] },
+      levels: {
+        basic: { cands: [1, 2, 5, 10], squares: [10, 15, 20] },
+        normal: { cands: [1, 2, 5, 10, 20], squares: [10, 12, 15, 20] },
+        challenge: { cands: [2, 5, 10, 20, 50, 100], squares: [10, 12, 15, 20, 25] }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const th = rng.pick(THEMES);
+          const sq = rng.pick(p.squares);
+          const want = rng.pick(p.cands.slice(1));
+          const per0 = rng.pick(th.pers.filter((x) => x <= want)) || 1;
+          // いちばん 多い 数が「want なら 入る、ひとつ 小さい 目もりでは 入らない」に なるように
+          const smaller = p.cands.filter((c) => c < want).pop();
+          const lo = smaller * sq + 1, hi = want * sq;
+          const nItems = th.order === "natural" ? th.items.length : rng.int(4, 5);
+          const labels = th.order === "natural" ? th.items.slice(0, nItems) : rng.shuffle(th.items).slice(0, nItems);
+          const top = rng.int(Math.ceil(lo / per0), Math.floor(hi / per0)) * per0;
+          if (top < lo || top > hi) continue;
+          const values = labels.map((_, i) => i === 0 ? top : rng.int(Math.max(2, Math.ceil(top / 5 / per0)), Math.floor((top - 1) / per0)) * per0);
+          if (new Set(values).size !== values.length) continue;
+          // いちばん 多い ものが どこに あるかは ばらばら(曜日・月などは その じゅんばんの まま)
+          let order = values.map((_, i) => i);
+          if (th.order === "natural") {
+            const at = rng.int(0, nItems - 1);
+            [values[0], values[at]] = [values[at], values[0]];
+          } else order = rng.shuffle(order);
+          const tl = order.map((i) => labels[i]), tv = order.map((i) => values[i]);
+          const ki = tv.indexOf(top), topName = nameOf(th, ki, tl);
+          // (2) want で 何目もりぶんか(わり切れる ものを えらぶ)
+          const ks = tv.map((x, i) => i).filter((i) => tv[i] % want === 0 && tv[i] / want >= 2);
+          const k2 = ks.length ? rng.pick(ks) : -1;
+          const qs = [`たての{目|め}もりが${sq}こあるグラフ{用紙|ようし}にかきます。いちばん{多|おお}い${topName}のぼうが{入|はい}るようにするには、1{目|め}もりを${th.q}にするとよいですか。（${p.cands.map((c) => val(th, c)).join("・")}の{中|なか}から、いちばん{小|ちい}さいものを{選|えら}びましょう。）`];
+          const ans = [val(th, want)];
+          if (k2 >= 0) {
+            qs.push(`(1)のとき、${nameOf(th, k2, tl)}のぼうは{何目|なんめ}もりぶんの{長|なが}さになりますか。`);
+            ans.push(`${tv[k2] / want}{目|め}もり`);
+          }
+          return {
+            key: `bgsc:${th.id}:${sq}:${tl.join("/")}:${tv.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、${th.title}を{調|しら}べたものです。この{表|ひょう}をぼうグラフに{表|あらわ}します。[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: tableOf(th, tl, tv),
+            answer: { display: ans.map((a, i) => `(${i + 1}) ${a}`).join("　"), value: want },
+            workspace: linesWs(qs.length),
+            meta: { theme: th.id, sq, cands: p.cands, tv, k2 }
+          };
+        }
+        throw new Error("1目もりを決める問題が作れない");
+      },
+      verify(pr, p) {
+        const { sq, cands, tv, k2 } = pr.meta, top = Math.max(...tv);
+        const best = cands.find((c) => c * sq >= top);
+        if (best !== pr.answer.value) return "えらぶ目もりが違う";
+        const prev = cands[cands.indexOf(best) - 1];
+        if (!prev) return "いちばん小さい目もりで入ってしまう";
+        if (k2 >= 0 && tv[k2] % best) return "目もりぶんが わり切れない";
+        return null;
+      }
+    };
+
+    // ===== 2つの グラフ・ならべた ぼう =====
+    const PAIR = [
+      { names: ["1{組|くみ}", "2{組|くみ}"], themes: ["fruit", "sport", "animal", "lunch"] },
+      { names: ["{男子|だんし}", "{女子|じょし}"], themes: ["sport", "animal", "lunch", "fruit"] },
+      { names: ["{先週|せんしゅう}", "{今週|こんしゅう}"], themes: ["library"] }
+    ];
+    function pairData(rng, p, per0) {
+      for (let t = 0; t < 300; t++) {
+        const pr = rng.pick(PAIR), th = themeOf(rng.pick(pr.themes));
+        const n = th.order === "natural" ? th.items.length : 4;
+        const labels = th.order === "natural" ? th.items.slice(0, n) : rng.shuffle(th.items).slice(0, n);
+        const unit = per0 || 1;
+        const hi = Math.floor(14 * unit / unit);
+        const A = labels.map(() => rng.int(2, hi) * unit), B = labels.map(() => rng.int(2, hi) * unit);
+        if (A.every((x, i) => x === B[i])) continue;
+        return { pr, th, labels, A, B };
+      }
+      return null;
+    }
+    // 2つの 図を よこに ならべる
+    function sideBySide(a, b, gap = 8) {
+      const dx = a.w + gap;
+      const sh = (it) => {
+        const o = { ...it };
+        if ("x" in o) o.x += dx;
+        if ("x1" in o) { o.x1 += dx; o.x2 += dx; }
+        if (o.pts) o.pts = o.pts.map(([x, y]) => [x + dx, y]);
+        if (o.bar !== void 0) o.sid = 1;
+        return o;
+      };
+      return { type: "draw", w: dx + b.w, h: Math.max(a.h, b.h), items: [...a.items, ...b.items.map(sh)], meta: { a: a.meta, b: { ...b.meta, x0: b.meta.x0 + dx } } };
+    }
+    function readSide(fig, sid) {
+      const m = sid ? fig.meta.b : fig.meta.a, out = [];
+      for (const it of fig.items) if (it.t === "poly" && it.bar !== void 0 && (it.sid || 0) === sid) out[it.bar] = Math.round((m.yBase - it.pts[1][1]) / m.tick * 2) / 2 * m.per;
+      return out;
+    }
+    const bgTwo = {
+      id: "g3.bgTwo",
+      grade: 3,
+      instruction: null,
+      defaults: { pers: [[1, 2]], n: 3 },
+      levels: {
+        basic: { pers: [[1, 2], [2, 1]], n: 3 },
+        normal: { pers: [[1, 2], [2, 1], [2, 5], [5, 2]], n: 3 },
+        challenge: { pers: [[1, 2], [2, 5], [5, 2], [5, 10], [10, 5]], n: 4 }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const [pa, pb] = rng.pick(p.pers);
+          const d = pairData(rng, p, 1);
+          if (!d) continue;
+          const { pr, th, labels } = d;
+          // それぞれの 目もりに のる 数に する
+          const A = labels.map(() => rng.int(2, 9) * pa), B = labels.map(() => rng.int(2, 9) * pb);
+          // 目もりの 数は どちらも 10(ぼうの 長さは くらべられる。数の 書きかたは 1目もりに あわせる)
+          const ta = 10, tb = 10;
+          // ぼうの 長さだけ 見ると まちがえる 項目が ある(目もりの ちがいに 気づく)
+          const trap = labels.map((_, i) => i).filter((i) => (A[i] / pa - B[i] / pb) * (A[i] - B[i]) < 0);
+          if (!trap.length) continue;
+          const nmA = pr.names[0], nmB = pr.names[1];
+          const ca = barChart({ labels, series: [{ v: A }], per: pa, ticks: ta, every: EVERY[pa] || 5, unit: th.unit, title: nmA, maxW: 72, colMax: 14, tick: 7 });
+          const cb = barChart({ labels, series: [{ v: B }], per: pb, ticks: tb, every: EVERY[pb] || 5, unit: th.unit, title: nmB, maxW: 72, colMax: 14, tick: 7 });
+          const fig = sideBySide(ca, cb, 10);
+          const k = rng.pick(trap), k2 = rng.pick(labels.map((_, i) => i).filter((i) => i !== k && A[i] !== B[i]));
+          const nm = (i) => nameOf(th, i, labels);
+          const all = [
+            { q: `${nmA}と${nmB}のグラフの1{目|め}もりは、それぞれ${th.q}ですか。`, a: `${nmA}${val(th, pa)}、${nmB}${val(th, pb)}` },
+            { q: `${nm(k)}は、${nmA}と${nmB}のどちらが${th.q}{多|おお}いですか。`, a: `${A[k] > B[k] ? nmA : nmB}が${val(th, Math.abs(A[k] - B[k]))}` },
+            { q: `${nmA}の${nm(k2)}は${th.q}ですか。`, a: val(th, A[k2]) },
+            { q: `${nmB}の${nm(k2)}は${th.q}ですか。`, a: val(th, B[k2]) }
+          ].slice(0, p.n);
+          return {
+            key: `bg2:${th.id}:${pa},${pb}:${labels.join("/")}:${A.join(",")}:${B.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}の2つのぼうグラフは、${nmA}と${nmB}の${th.short}を{調|しら}べたものです。{目|め}もりに{気|き}をつけて{答|こた}えましょう。[[br]]${numberQs(all.map((x) => x.q)).join("[[br]]")}`,
+            figure: fig,
+            answer: { display: all.map((x, i) => `(${i + 1}) ${x.a}`).join("　"), value: { A, B, pa, pb } },
+            workspace: linesWs(all.length),
+            meta: { theme: th.id, labels, A, B, pa, pb, k, k2, names: pr.names }
+          };
+        }
+        throw new Error("2つのぼうグラフの問題が作れない");
+      },
+      verify(pr) {
+        const { A, B, pa, pb, k } = pr.meta;
+        if (readSide(pr.figure, 0).join() !== A.join() || readSide(pr.figure, 1).join() !== B.join()) return "図のぼうと値が合わない";
+        if (pa === pb) return "目もりが同じ";
+        if (!((A[k] / pa - B[k] / pb) * (A[k] - B[k]) < 0)) return "目もりに気をつける問題になっていない";
+        if (A.some((x) => x % pa) || B.some((x) => x % pb)) return "ぼうが目もりに合わない";
+        return null;
+      }
+    };
+    // ならべた ぼうグラフ(2つの 組を 1つの グラフに)
+    const bgGroup = {
+      id: "g3.bgGroup",
+      grade: 3,
+      instruction: null,
+      defaults: { pers: [1], pool: ["value", "cmp", "sum"], n: 3 },
+      levels: {
+        basic: { pers: [1], pool: ["value", "cmp", "sum"], n: 3 },
+        normal: { pers: [1, 2], pool: ["value", "cmp", "sum", "gap"], n: 3 },
+        challenge: { pers: [2, 5], pool: ["value", "cmp", "sum", "gap", "maxSum"], n: 4 }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const per = rng.pick(p.pers);
+          const pr = rng.pick(PAIR), th = themeOf(rng.pick(pr.themes));
+          const n = th.order === "natural" ? th.items.length : 4;
+          const labels = th.order === "natural" ? th.items.slice(0, n) : rng.shuffle(th.items).slice(0, n);
+          const A = labels.map(() => rng.int(2, 12) * per), B = labels.map(() => rng.int(2, 12) * per);
+          const nm = (i) => nameOf(th, i, labels), [nA, nB] = pr.names;
+          const gaps = A.map((a, i) => Math.abs(a - B[i])), sums = A.map((a, i) => a + B[i]);
+          const can = {
+            value: () => {
+              const k = rng.int(0, n - 1), s = rng.int(0, 1);
+              return { q: `${[nA, nB][s]}で${nm(k)}は${th.q}ですか。`, a: val(th, [A, B][s][k]), m: { kind: "value", k, s } };
+            },
+            cmp: () => {
+              const ks = labels.map((_, i) => i).filter((i) => A[i] !== B[i]);
+              if (!ks.length) return null;
+              const k = rng.pick(ks);
+              return { q: `${nm(k)}は、${nA}と${nB}のどちらが{多|おお}いですか。`, a: A[k] > B[k] ? nA : nB, m: { kind: "cmp", k } };
+            },
+            sum: () => {
+              const k = rng.int(0, n - 1);
+              return { q: `${nm(k)}は、${nA}と${nB}をあわせると${th.q}ですか。`, a: val(th, sums[k]), m: { kind: "sum", k } };
+            },
+            gap: () => {
+              const mx = Math.max(...gaps), k = uniqueIdx(gaps, mx);
+              if (k < 0 || !mx) return null;
+              return { q: `${nA}と${nB}のちがいがいちばん{大|おお}きいのはどれですか。また、${th.q}ちがいますか。`, a: `${nm(k)}で${val(th, mx)}`, m: { kind: "gap", k } };
+            },
+            maxSum: () => {
+              const mx = Math.max(...sums), k = uniqueIdx(sums, mx);
+              if (k < 0) return null;
+              return { q: `${nA}と${nB}をあわせて、いちばん{多|おお}いのはどれですか。`, a: nm(k), m: { kind: "maxSum", k } };
+            }
+          };
+          const asks = [];
+          for (const k of ["value", ...rng.shuffle(p.pool.filter((x) => x !== "value"))]) {
+            if (asks.length >= p.n) break;
+            const a = can[k]();
+            if (a && !asks.some((x) => x.q === a.q)) asks.push(a);
+          }
+          if (asks.length < p.n) continue;
+          const ticks = Math.ceil((Math.max(...A, ...B) / per + 1) / 5) * 5;
+          const fig = barChart({ labels, series: [{ v: A, name: nA, fill: "gray" }, { v: B, name: nB, fill: "white" }], per, ticks, every: 5, unit: th.unit, legend: true });
+          return {
+            key: `bgg:${th.id}:${per}:${labels.join("/")}:${A.join(",")}:${B.join(",")}:${asks.map((a) => JSON.stringify(a.m)).join("|")}`,
+            softKey: th.id,
+            text: `{下|した}のぼうグラフは、${nA}と${nB}の${th.short}を、1つのグラフにならべて{表|あらわ}したものです。[[br]]${numberQs(asks.map((a) => a.q)).join("[[br]]")}`,
+            figure: fig,
+            answer: { display: asks.map((a, i) => `(${i + 1}) ${a.a}`).join("　"), value: { A, B } },
+            workspace: linesWs(asks.length),
+            side: true,
+            meta: { theme: th.id, labels, A, B, per, names: pr.names, asks: asks.map((a) => a.m) }
+          };
+        }
+        throw new Error("ならべたぼうグラフの問題が作れない");
+      },
+      verify(pr) {
+        const { A, B, labels, names, asks } = pr.meta, th = themeOf(pr.meta.theme);
+        if (readBars(pr.figure, 0).join() !== A.join() || readBars(pr.figure, 1).join() !== B.join()) return "図のぼうと値が合わない";
+        const nm = (i) => nameOf(th, i, labels), parts = pr.answer.display.split("　").map((s) => s.replace(/^\(\d+\) /, ""));
+        for (const [i, m] of asks.entries()) {
+          const want = m.kind === "value" ? val(th, [A, B][m.s][m.k]) : m.kind === "cmp" ? (A[m.k] > B[m.k] ? names[0] : names[1]) : m.kind === "sum" ? val(th, A[m.k] + B[m.k]) : m.kind === "gap" ? `${nm(m.k)}で${val(th, Math.abs(A[m.k] - B[m.k]))}` : nm(m.k);
+          if (parts[i] !== want) return `答えが合わない(${m.kind})`;
+        }
+        if (!pr.figure.items.some((it) => it.t === "text" && it.s === names[1])) return "はんれいがない";
+        return null;
+      }
+    };
+    // ぼうグラフを 読んで 表に する
+    const bgToTable = {
+      id: "g3.bgToTable",
+      grade: 3,
+      instruction: null,
+      defaults: { themes: "all", pers: [1, 2], total: false },
+      levels: {
+        basic: { pers: [1, 2], total: false },
+        normal: { pers: [2, 5, 10], total: true },
+        challenge: { pers: [5, 10, 20, 50, 100], total: true }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = rng.pick(pickThemes(p));
+          const per = perOf(rng, th, p);
+          if (!per) continue;
+          const d = makeData(rng, th, per, { ticksMax: 16 });
+          if (!d) continue;
+          const blankT = tableOf(th, d.labels, d.values.map(() => null), p.total);
+          const ansT = tableOf(th, d.labels, d.values, p.total);
+          return {
+            key: `bgt:${th.id}:${per}:${d.labels.join("/")}:${d.values.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}のぼうグラフは、${th.title}を{調|しら}べたものです。グラフを{読|よ}んで、{表|ひょう}に{数|かず}を{書|か}きましょう。${p.total ? "{合計|ごうけい}も{書|か}きましょう。" : ""}`,
+            figure: { type: "multi", items: [chartOf(th, d), blankT] },
+            answer: { display: "{下|した}の{表|ひょう}", value: d.values, figure: { type: "multi", items: [chartOf(th, d), ansT] } },
+            workspace: { type: "none" },
+            meta: { theme: th.id, labels: d.labels, v: d.values, per }
+          };
+        }
+        throw new Error("グラフから表にする問題が作れない");
+      },
+      verify(pr) {
+        const fig = pr.figure.items.find((it) => it.type === "draw"), v = readBars(fig);
+        const row = pr.answer.figure.items.find((it) => it.type === "table").rows[0].slice(1, 1 + v.length).map(Number);
+        if (v.join() !== row.join() || v.join() !== pr.meta.v.join()) return "表とグラフが合わない";
+        const blank = pr.figure.items.find((it) => it.type === "table");
+        if (blank.rows[0].slice(1).some((x) => x !== "")) return "問題の表に数が書いてある";
+        return null;
+      }
+    };
+
+    return [bgRead, bgAxis, bgCompare, bgSide, bgDraw, bgDrawScale, bgScale, bgTwo, bgGroup, bgToTable];
+  })();
+
   // add/g3MergeTables
   // 3年「ぼうグラフと表」:組(月・曜日)ごとの3〜4つの表を、1つの表(二次元表)にまとめる
   // 図は draw(mm)。上に元の表、矢印、下にまとめる表(左上にななめの線)。答えの図は、空らんにオレンジの数を書きこむ
@@ -53518,7 +54357,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g2TapeLen, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu2, ...chu3, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -55417,8 +56256,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     }
     for (const kf of page.querySelectorAll(".fig-wrap > .key-fig")) {
-      const q = kf.parentElement.querySelector(":scope > .figure"), f = kf.querySelector(":scope > .figure");
-      const w = (q || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
+      // 問題の 図が 2つ いじょう(表+グラフ など)の ときは、ぜんぶを あわせた 大きさに 入れる(まえは 1つめの 表に あわせて とても 小さく なっていた)
+      const qs = [...kf.parentElement.querySelectorAll(":scope > .figure")], f = kf.querySelector(":scope > .figure");
+      const w = qs.length > 1 ? kf.parentElement.getBoundingClientRect() : (qs[0] || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
       const z = Math.min(1, (w.width + 1) / Math.max(1, r.width), (w.height + 1) / Math.max(1, r.height));
       if (z < 0.999) kf.style.zoom = String(Math.floor(z * 100) / 100);
     }
@@ -57120,8 +57960,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         ],
         topics: [
           {"label": "正の字で数えて表に", "generator": "g3.tallyTable", "kinds": ["figure", "test"]},
-          {"label": "ぼうグラフを読む", "generator": "g3.barRead", "kinds": ["figure", "test"]},
-          {"label": "ぼうグラフに表す", "generator": "g3.barDraw", "kinds": ["figure", "test"]},
+          {"label": "ぼうグラフを読む", "generator": "g3.bgRead", "kinds": ["figure", "test"]},
+          {"label": "目もりとじく", "generator": "g3.bgAxis", "kinds": ["figure", "test"]},
+          {"label": "ぼうグラフでくらべる", "generator": "g3.bgCompare", "kinds": ["figure", "test"]},
+          {"label": "よこ向きのぼうグラフ", "generator": "g3.bgSide", "kinds": ["figure", "test"]},
+          {"label": "ぼうグラフに表す", "generator": "g3.bgDraw", "kinds": ["figure", "test"]},
+          {"label": "目もりを決めてかく", "generator": "g3.bgDrawScale", "kinds": ["figure", "test"]},
+          {"label": "1目もりをいくつにするか", "generator": "g3.bgScale", "kinds": ["figure", "test"]},
+          {"label": "グラフを読んで表に", "generator": "g3.bgToTable", "kinds": ["figure", "test"]},
+          {"label": "目もりのちがう2つのグラフ", "generator": "g3.bgTwo", "kinds": ["figure", "test"]},
+          {"label": "ならべたぼうグラフ", "generator": "g3.bgGroup", "kinds": ["figure", "test"]},
           {"label": "組ごとの表", "generator": "g3.crossTable", "kinds": ["figure", "test"]},
           {"label": "1つの表にまとめよう", "generator": "g3.mergeTables", "kinds": ["figure"]}
         ],
@@ -61123,6 +61971,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "3年「ぼうグラフと表」を ふやしました(4年の 折れ線グラフと おなじ つくり):目もりとじく・ぼうグラフでくらべる・よこ向きのぼうグラフ・目もりを決めてかく・1目もりをいくつにするか・グラフを読んで表に・目もりのちがう2つのグラフ・ならべたぼうグラフ" },
     { d: "26/12/02", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
     { d: "26/12/02", t: "キャラクター:メガネの ロボットの 新しい 絵に かえました" },
     { d: "26/12/02", t: "新しい プリント:特別支援の お金に「おかねの しゅるい(せんで むすぶ)」。わくの 中の お金の 絵と、右の「10えん」などを せんで むすびます。出す お金は チェックで えらべます。わくを からっぽに して、お金の カードを はる ことも できます" },

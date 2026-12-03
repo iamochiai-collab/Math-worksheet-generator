@@ -189,3 +189,9 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
     - タブレットで とく・solve では かくす。印刷では かくす。スマホは 下に バー。
   - おしらせ(NOTICE)を「宿題作り」(hw-2612、12/22 まで)に かえた。見本の 画像は assets/ui/how_hw1〜3.webp(この アプリの 画面を とった もの)。
 - 12/03 あさ(先生「宿題モード じゃなくて「まとめて宿題」に」):画面の 名前を ぜんぶ「宿題作り」→「まとめて宿題」(つまみ・バー・ダイアログ・やめる ボタン・おしらせ・あたらしく なったこと)。how_hw1〜3.webp も とりなおし。中の 名前(hw-…、store "hw")は そのまま。
+- 12/03(先生「折れ線グラフの やつが めちゃくちゃ いいので、棒グラフも 同じように」):src/generators/g3BarGraph(4年 g4LineGraph と おなじ つくり)。
+  - part1:題材 THEMES(14。order size=多い順+その他 / natural=曜日・月・組・学年)、barChart(たて・よこ、目もりの数・単位・項目の 出し入れ、表題らん、うすい たて線、2つの 系列+はんれい)、readBars(検算)、makeData(1目もりに のる 数。half で はんぱ)。
+  - part2:問いの 部品 askOf/answerOf(value・offValue・per・max・min・diff・which・range・total・order・times・yWhat・xWhat・otherWhat)。生成器 bgRead・bgAxis・bgCompare・bgSide。
+  - part3:bgDraw(表→ 目もりの数つき 方眼。ふつう から 多い順に ならべかえ)・bgDrawScale(表題・目もりの数・単位・項目も 書く)・bgScale(1目もりを えらぶ)・bgTwo(目もりの ちがう 2つの グラフ。ぼうの 長さだけ だと まちがえる 項目を かならず 入れる)・bgGroup(ならべた ぼう)・bgToTable(グラフ→表)。
+  - g3-06 の topics は g3BarGraph/topics.json(13こ。正の字・組ごとの表・1つの表にまとめよう は もとの まま)。g3MergeTables/topics.json は けした。
+  - ついでに なおした バグ:表+グラフ(multi)の 問題で、答えの ページの グラフが とても 小さく なっていた(key-fig の 大きさを 1つめの 図=表 に あわせていた)。4年の 折れ線グラフを かく も おなじ だった。fig-wrap ぜんたいに あわせる。

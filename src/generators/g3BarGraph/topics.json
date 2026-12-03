@@ -1,0 +1,15 @@
+{"g3-06": [
+ {"label": "正の字で数えて表に", "generator": "g3.tallyTable", "kinds": ["figure", "test"]},
+ {"label": "ぼうグラフを読む", "generator": "g3.bgRead", "kinds": ["figure", "test"]},
+ {"label": "目もりとじく", "generator": "g3.bgAxis", "kinds": ["figure", "test"]},
+ {"label": "ぼうグラフでくらべる", "generator": "g3.bgCompare", "kinds": ["figure", "test"]},
+ {"label": "よこ向きのぼうグラフ", "generator": "g3.bgSide", "kinds": ["figure", "test"]},
+ {"label": "ぼうグラフに表す", "generator": "g3.bgDraw", "kinds": ["figure", "test"]},
+ {"label": "目もりを決めてかく", "generator": "g3.bgDrawScale", "kinds": ["figure", "test"]},
+ {"label": "1目もりをいくつにするか", "generator": "g3.bgScale", "kinds": ["figure", "test"]},
+ {"label": "グラフを読んで表に", "generator": "g3.bgToTable", "kinds": ["figure", "test"]},
+ {"label": "目もりのちがう2つのグラフ", "generator": "g3.bgTwo", "kinds": ["figure", "test"]},
+ {"label": "ならべたぼうグラフ", "generator": "g3.bgGroup", "kinds": ["figure", "test"]},
+ {"label": "組ごとの表", "generator": "g3.crossTable", "kinds": ["figure", "test"]},
+ {"label": "1つの表にまとめよう", "generator": "g3.mergeTables", "kinds": ["figure"]}
+]}
