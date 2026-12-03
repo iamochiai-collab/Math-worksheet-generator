@@ -1,0 +1,12 @@
+{"g4-11": [
+ {"label": "表を見てきまりを見つける", "generator": "g4.chRule", "kinds": ["figure", "test"]},
+ {"label": "表に表して式に", "generator": "g4.changeTable", "kinds": ["figure", "test"]},
+ {"label": "□と○の式の文章題", "generator": "g4.changeWord", "kinds": ["word", "test"]},
+ {"label": "変わり方をグラフに表す", "generator": "g4.chGraph", "kinds": ["figure", "test"]},
+ {"label": "場面に合う式をえらぶ", "generator": "g4.chExprPick", "kinds": ["figure", "test"]}
+],
+"g5-16": [
+ {"label": "図と表で考える", "generator": "pattern.figure", "kinds": ["figure", "test"]},
+ {"label": "ともなって変わる量の文章題", "generator": "pattern.word", "kinds": ["word", "test"]},
+ {"label": "場面に合う式をえらぶ", "generator": "g4.chExprPick", "kinds": ["figure", "test"], "levels": {"basic": {"forms": ["lin", "dec", "mul"], "n": 3, "decoy": 0}, "normal": {"forms": ["lin", "dec", "sum", "mul"], "n": 4, "decoy": 1}, "challenge": {"forms": ["lin", "dec", "diff", "mul"], "n": 5, "decoy": 1}}}
+]}
