@@ -1,0 +1,7 @@
+{"g1-06": [
+ {"label": "えグラフに あらわす", "generator": "g1.graphMake", "kinds": ["figure", "test"]},
+ {"label": "えグラフの かずを かく", "generator": "g1.pgCount", "kinds": ["figure", "test"]},
+ {"label": "えグラフを よむ", "generator": "g1.graphRead", "kinds": ["figure", "test"]},
+ {"label": "えグラフで くらべる", "generator": "g1.pgCompare", "kinds": ["figure", "test"]},
+ {"label": "よこむきの えグラフ", "generator": "g1.pgSide", "kinds": ["figure", "test"]}
+]}

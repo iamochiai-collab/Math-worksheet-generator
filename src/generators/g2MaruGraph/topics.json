@@ -1,0 +1,11 @@
+{"g2-01": [
+ {"label": "表とグラフに表す", "generator": "g2.dataGraph", "kinds": ["figure", "test"]},
+ {"label": "えをかぞえて表とグラフに", "generator": "g2.mgPicCount", "kinds": ["figure", "test"]},
+ {"label": "グラフを読む", "generator": "g2.graphRead2", "kinds": ["figure", "test"]},
+ {"label": "○のグラフを読む", "generator": "g2.mgRead", "kinds": ["figure", "test"]},
+ {"label": "グラフでくらべる", "generator": "g2.mgCompare", "kinds": ["figure", "test"]},
+ {"label": "よこ向きのグラフ", "generator": "g2.mgSide", "kinds": ["figure", "test"]},
+ {"label": "表を見てグラフにかく", "generator": "g2.mgDraw", "kinds": ["figure", "test"]},
+ {"label": "グラフを見て表に", "generator": "g2.mgToTable", "kinds": ["figure", "test"]},
+ {"label": "2つのグラフをくらべる", "generator": "g2.mgTwo", "kinds": ["figure", "test"]}
+]}

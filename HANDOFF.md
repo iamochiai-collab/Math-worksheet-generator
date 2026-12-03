@@ -195,3 +195,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - part3:bgDraw(表→ 目もりの数つき 方眼。ふつう から 多い順に ならべかえ)・bgDrawScale(表題・目もりの数・単位・項目も 書く)・bgScale(1目もりを えらぶ)・bgTwo(目もりの ちがう 2つの グラフ。ぼうの 長さだけ だと まちがえる 項目を かならず 入れる)・bgGroup(ならべた ぼう)・bgToTable(グラフ→表)。
   - g3-06 の topics は g3BarGraph/topics.json(13こ。正の字・組ごとの表・1つの表にまとめよう は もとの まま)。g3MergeTables/topics.json は けした。
   - ついでに なおした バグ:表+グラフ(multi)の 問題で、答えの ページの グラフが とても 小さく なっていた(key-fig の 大きさを 1つめの 図=表 に あわせていた)。4年の 折れ線グラフを かく も おなじ だった。fig-wrap ぜんたいに あわせる。
+- 12/03 ごご(先生「ほかに 応用できる やつ ない?」→「お願い!」。じゅんばん:①2年 グラフとひょう+1年 えグラフ ②6年 データの調べ方 ③4・5年 変わり方 ④中2 箱ひげ図+5年 帯グラフ):
+  - ① src/generators/g2MaruGraph(2年 g2-01):THEMES 9(fruit/play/animal/color/veg/car/book・ball=natural/weather)、maruChart(たて・よこ、values:null で からの マス、itemsShown:false で 点線の わく、labelColor、ながい 名前は マスを ひろげる 14〜20)、countMaru(検算)。生成器 mgRead・mgCompare・mgSide・mgDraw(ふつう=表→からの マス、むずかしい=多いじゅんに ならべて 名前も 書く。答えの 名前は 赤)・mgToTable・mgTwo(1組/2組・男の子/女の子)・mgPicCount(ばらばらの え → 表+○グラフ)。topics は g2MaruGraph/topics.json。
+  - ① src/generators/g1PicGraph(1年 g1-06。小学部2・3段階の えグラフも ここを つかう):pgCount(えグラフ → かずを かく)・pgCompare(ちがい・あわせて・おなじ かず・○こより おおい)・pgSide(よこむきの えグラフ。sideGraph/countSide)。テンプレートの picGraph/qLines/icon/KINDS6 を つかう。
+  - ついでに:g1.graphMake・g1.graphRead に いらない「こたえ」の わくが 出ていた(qLines の 四角は 正方形で ないので figBox が 見つけない)→ OWN_ANSWER に 足した(pg* も)。

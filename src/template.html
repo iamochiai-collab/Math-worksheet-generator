@@ -34966,7 +34966,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   };
   var calcHtml = (mm, policy, label, extra = "") => mm ? `<div class="calc${label ? " box" : ""}" style="height:${mm}mm">${label ? `<span class="calc-label">${t(label, policy)}</span>` : ""}${extra}</div>` : "";
   // 答えの欄を自分で持っている(図にかく・○をつける・筆算)問題
-  var OWN_ANSWER = new Set(["g1.areaTiles", "g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
+  var OWN_ANSWER = new Set(["g1.areaTiles", "g1.graphMake", "g1.graphRead", "g1.pgCount", "g1.pgCompare", "g1.pgSide", "g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
   function ansify(p, inst) {
     let s = String(p.text ?? "");
     const display = p.answer?.display ?? "";
@@ -41487,6 +41487,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "2年「グラフとひょう」を ふやしました:えをかぞえてひょうとグラフに・○のグラフを読む・グラフでくらべる・よこ向きのグラフ・ひょうを見てグラフにかく・グラフを見てひょうに・2つのグラフをくらべる" },
+    { d: "26/12/03", t: "1年「えグラフ」を ふやしました(特別支援の えグラフも):えグラフの かずを かく・えグラフで くらべる・よこむきの えグラフ" },
     { d: "26/12/03", t: "3年「ぼうグラフと表」を ふやしました(4年の 折れ線グラフと おなじ つくり):目もりとじく・ぼうグラフでくらべる・よこ向きのぼうグラフ・目もりを決めてかく・1目もりをいくつにするか・グラフを読んで表に・目もりのちがう2つのグラフ・ならべたぼうグラフ" },
     { d: "26/12/02", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
     { d: "26/12/02", t: "キャラクター:メガネの ロボットの 新しい 絵に かえました" },

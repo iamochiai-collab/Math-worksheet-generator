@@ -39489,6 +39489,682 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
   })();
 
+  // add/g1PicGraph
+  // 1年「わかりやすく せいりしよう」(えグラフ)を ふやした 生成器。
+  // 2年 g2MaruGraph と おなじ かんがえで、1年むけに ひらがな・10までの 数・えの グラフに している。
+  // テンプレートの picGraph / countGraph / qLines / icon / ICONS / KINDS6 / BOX / WBOX を つかう。
+  var g1PicGraph = (() => {
+    const nmq = (k) => `「${ICONS[k].name}」`;
+    // いちばん おおい・すくないが 1つずつに きまる 数を つくる
+    function makeCounts(rng, n, min, max, { distinct = false, same = false } = {}) {
+      for (let t = 0; t < 500; t++) {
+        const c = Array.from({ length: n }, () => rng.int(min, max));
+        const mx = Math.max(...c), mn = Math.min(...c);
+        if (c.filter((x) => x === mx).length !== 1 || c.filter((x) => x === mn).length !== 1) continue;
+        if (distinct && new Set(c).size !== n) continue;
+        // same: おなじ 数の ペアが ちょうど 1くみ
+        if (same) {
+          const pairs = c.filter((x, i) => c.indexOf(x) !== i);
+          if (pairs.length !== 1 || c.filter((x) => x === pairs[0]).length !== 2) continue;
+        }
+        if (!same && !distinct && new Set(c).size < n - 1) continue;
+        return c;
+      }
+      return null;
+    }
+    const lineAns = (lines) => lines.map((l, i) => `(${i + 1}) ${l}`);
+
+    // ===== よこむきの えグラフ =====
+    const SC = 10.5, SR = 10;
+    function sideGraph(x, y, kinds, counts, cols) {
+      const items = [], labW = 12 + Math.max(...kinds.map((k) => [...ICONS[k].name].length)) * 3.6, gx = x + labW;
+      for (let r = 0; r <= kinds.length; r++) items.push({ t: "line", x1: gx, y1: y + r * SR, x2: gx + cols * SC, y2: y + r * SR, w: 0.2, lead: true });
+      for (let c = 0; c <= cols; c++) items.push({ t: "line", x1: gx + c * SC, y1: y, x2: gx + c * SC, y2: y + kinds.length * SR, w: c === 0 ? 0.6 : 0.2, lead: true });
+      kinds.forEach((k, r) => {
+        const cy = y + r * SR + SR / 2;
+        items.push(...icon(k, x + 5, cy, 7.2));
+        items.push({ t: "text", x: x + 10, y: cy + 1.4, s: ICONS[k].name, size: 3.6, anchor: "start", halo: false });
+        for (let c = 0; c < counts[r]; c++) items.push(...icon(k, gx + c * SC + SC / 2, cy, 7.8));
+      });
+      return { items, w: labW + cols * SC, h: kinds.length * SR, gx, y };
+    }
+    // よこむきの えグラフを 数える(えの まん中が どの 行に あるか)
+    function countSide(items, gx, y, n) {
+      const out = Array(n).fill(0);
+      for (const it of items) {
+        let px, py;
+        if (it.t === "image" && it.illust) { px = it.x + it.w / 2; py = it.y + it.h / 2; }
+        else if (it.t === "path" && it.w > 0) { const m = /^M(-?[\d.]+) (-?[\d.]+)/.exec(it.d); if (!m) continue; px = +m[1]; py = +m[2]; }
+        else continue;
+        if (px <= gx) continue;
+        const r = Math.floor((py - y) / SR);
+        if (r >= 0 && r < n && it.t === "image") out[r]++;
+      }
+      return out;
+    }
+
+    // ===== 問いの 部品 =====
+    // m: { kind, i, j, n } → [ 問いの 行(qLines の 部品), 答えの もじ ]
+    function askOf(m, kinds, c) {
+      const nm = (i) => nmq(kinds[i]), name = (i) => ICONS[kinds[i]].name;
+      switch (m.kind) {
+        case "count": return [[`${nm(m.i)}は`, BOX, "こ"], `${c[m.i]}こ`];
+        case "most": return [["いちばん　おおいのは", WBOX], name(c.indexOf(Math.max(...c)))];
+        case "least": return [["いちばん　すくないのは", WBOX], name(c.indexOf(Math.min(...c)))];
+        case "more": return [[`${nm(m.i)}は　${nm(m.j)}より`, BOX, "こ　おおい"], `${c[m.i] - c[m.j]}こ`];
+        case "fewer": return [[`${nm(m.j)}は　${nm(m.i)}より`, BOX, "こ　すくない"], `${c[m.i] - c[m.j]}こ`];
+        case "sum2": return [[`${nm(m.i)}と　${nm(m.j)}を　あわせると`, BOX, "こ"], `${c[m.i] + c[m.j]}こ`];
+        case "maxmin": return [["いちばん　おおいのと　すくないのの　ちがいは", BOX, "こ"], `${Math.max(...c) - Math.min(...c)}こ`];
+        case "same": {
+          const v = c.find((x, i) => c.indexOf(x) !== i), [a, b] = c.map((x, i) => x === v ? i : -1).filter((i) => i >= 0);
+          return [["おなじ　かずなのは", WBOX, "と", WBOX], `${name(a)}と ${name(b)}`];
+        }
+        case "over": return [[`${m.n}こより　おおいのは`, BOX, "しゅるい"], `${c.filter((x) => x > m.n).length}しゅるい`];
+      }
+      throw new Error(`しらない 問い ${m.kind}`);
+    }
+    // つかえる 問いを えらぶ
+    function pickAsk(rng, kind, c, used) {
+      const n = c.length, ij = () => {
+        for (let t = 0; t < 50; t++) {
+          let [i, j] = rng.shuffle([...Array(n).keys()]).slice(0, 2);
+          if (c[i] === c[j]) continue;
+          if (c[i] < c[j]) [i, j] = [j, i];
+          const k = `${i}${j}`;
+          if (used.has(k)) continue;
+          used.add(k);
+          return { i, j };
+        }
+        return null;
+      };
+      if (kind === "count") return { kind, i: rng.int(0, n - 1) };
+      if (kind === "more" || kind === "fewer") { const p = ij(); return p && { kind, ...p }; }
+      if (kind === "sum2") {
+        for (let t = 0; t < 50; t++) {
+          const [i, j] = rng.shuffle([...Array(n).keys()]).slice(0, 2);
+          if (c[i] + c[j] <= 10 || c[i] + c[j] <= 18 && rng.chance(0.3)) return { kind, i: Math.min(i, j), j: Math.max(i, j) };
+        }
+        return null;
+      }
+      if (kind === "over") {
+        const opts = [3, 4, 5, 6].filter((x) => { const k = c.filter((y) => y > x).length; return k >= 1 && k < n; });
+        return opts.length ? { kind, n: rng.pick(opts) } : null;
+      }
+      return { kind };
+    }
+    function makeAsks(rng, kinds, c, list) {
+      const used = new Set(), out = [];
+      for (const k of list) {
+        const m = typeof k === "object" ? k : pickAsk(rng, k, c, used);
+        if (!m) return null;
+        out.push(m);
+      }
+      return out;
+    }
+    function verifyAsks(pr, c) {
+      const { kinds, asks } = pr.meta;
+      const want = asks.map((m) => askOf(m, kinds, c)[1]);
+      if (pr.answer.display !== lineAns(want).join("　")) return "答えが えグラフと あわない";
+      for (const m of asks) {
+        if ((m.kind === "more" || m.kind === "fewer") && c[m.i] <= c[m.j]) return "ちがいが 0より 小さい";
+        if (m.kind === "sum2" && c[m.i] + c[m.j] > 18) return "たし算が 大きすぎる";
+        if (m.kind === "over" && !(c.some((x) => x > m.n) && c.some((x) => x <= m.n))) return "○こより おおいが きまらない";
+      }
+      return null;
+    }
+    // ===== 生成器 =====
+    // たての えグラフ + 問いの 行
+    function tateProblem(rng, p, id, title, asksOf) {
+      for (let t = 0; t < 300; t++) {
+        const kinds = rng.shuffle(KINDS6).slice(0, p.n);
+        const c = makeCounts(rng, p.n, p.min, p.max, { same: !!p.same });
+        if (!c) continue;
+        const list = asksOf(kinds, c);
+        const asks = list && makeAsks(rng, kinds, c, list);
+        if (!asks) continue;
+        const rows = Math.max(...c) + 1;
+        const g = picGraph(4, 1, kinds, c, rows, { mode: "icon", icon, names: kinds.map((k) => ICONS[k].name) });
+        const parts = asks.map((m) => askOf(m, kinds, c));
+        const q = qLines(3, g.h + 10, parts.map(([l], i) => [`(${i + 1}) ${l[0]}`, ...l.slice(1)]));
+        return {
+          key: `${id}:${kinds.join(",")}:${c.join(",")}:${asks.map((m) => JSON.stringify(m)).join("|")}`,
+          softKey: kinds[0],
+          text: title,
+          figure: { type: "draw", w: Math.max(g.w + 6, q.w + 5), h: g.h + 10 + q.h, items: [...g.items, ...q.items] },
+          answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c } },
+          workspace: { type: "none" },
+          meta: { kinds, c, asks }
+        };
+      }
+      throw new Error(`${id}: 問題が作れない`);
+    }
+    function tateVerify(pr, p) {
+      const { kinds, c } = pr.meta;
+      if (kinds.length !== p.n) return "しゅるいの数が違う";
+      const re = countGraph(pr.figure.items, 4, p.n, "icon");
+      if (!re || re.join() !== c.join()) return `えの 数が あわない ${re}`;
+      if (re.some((x) => x < p.min || x > p.max)) return "数が はんいの そと";
+      return verifyAsks(pr, re);
+    }
+
+    const pgCount = {
+      id: "g1.pgCount",
+      grade: 1,
+      instruction: null,
+      defaults: { n: 3, min: 1, max: 5 },
+      levels: {
+        basic: { n: 3, min: 1, max: 5 },
+        normal: { n: 4, min: 1, max: 7 },
+        challenge: { n: 5, min: 2, max: 9 }
+      },
+      generate(rng, p) {
+        return tateProblem(rng, p, "pgc", "えグラフを　みて、かずを　かきましょう。", (kinds) => kinds.map((_, i) => ({ kind: "count", i })));
+      },
+      verify(pr, p) {
+        if (pr.meta.asks.some((m, i) => m.kind !== "count" || m.i !== i)) return "ぜんぶの しゅるいを きいていない";
+        return tateVerify(pr, p);
+      }
+    };
+
+    const pgCompare = {
+      id: "g1.pgCompare",
+      grade: 1,
+      instruction: null,
+      defaults: { n: 3, min: 1, max: 7, asks: ["more", "sum2"] },
+      levels: {
+        basic: { n: 3, min: 1, max: 7, asks: ["more", "sum2"] },
+        normal: { n: 4, min: 1, max: 8, asks: ["more", "fewer", "maxmin"] },
+        challenge: { n: 5, min: 2, max: 9, same: true, asks: ["same", "over", "maxmin"] }
+      },
+      generate(rng, p) {
+        return tateProblem(rng, p, "pgk", "えの　かずを　えグラフに　あらわしました。", () => p.asks);
+      },
+      verify: tateVerify
+    };
+
+    const pgSide = {
+      id: "g1.pgSide",
+      grade: 1,
+      instruction: null,
+      defaults: { n: 3, min: 1, max: 7, asks: ["count", "most"] },
+      levels: {
+        basic: { n: 3, min: 1, max: 7, asks: ["count", "most"] },
+        normal: { n: 4, min: 1, max: 8, asks: ["count", "least", "more"] },
+        challenge: { n: 5, min: 2, max: 9, asks: ["most", "more", "sum2"] }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const kinds = rng.shuffle(KINDS6).slice(0, p.n);
+          const c = makeCounts(rng, p.n, p.min, p.max);
+          if (!c) continue;
+          const asks = makeAsks(rng, kinds, c, p.asks);
+          if (!asks) continue;
+          const cols = Math.max(...c) + 1;
+          const g = sideGraph(3, 2, kinds, c, cols);
+          const parts = asks.map((m) => askOf(m, kinds, c));
+          const q = qLines(3, g.h + 13, parts.map(([l], i) => [`(${i + 1}) ${l[0]}`, ...l.slice(1)]));
+          return {
+            key: `pgs:${kinds.join(",")}:${c.join(",")}:${asks.map((m) => JSON.stringify(m)).join("|")}`,
+            softKey: kinds[0],
+            text: "えの　かずを　よこむきの　えグラフに　あらわしました。",
+            figure: { type: "draw", w: Math.max(g.w + 6, q.w + 5), h: g.h + 13 + q.h, items: [...g.items, ...q.items] },
+            answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c } },
+            workspace: { type: "none" },
+            meta: { kinds, c, asks, gx: g.gx, gy: g.y }
+          };
+        }
+        throw new Error("g1.pgSide: 問題が作れない");
+      },
+      verify(pr, p) {
+        const { kinds, c, gx, gy } = pr.meta;
+        if (kinds.length !== p.n) return "しゅるいの数が違う";
+        const re = countSide(pr.figure.items, gx, gy, p.n);
+        if (re.join() !== c.join()) return `えの 数が あわない ${re}`;
+        if (re.some((x) => x < p.min || x > p.max)) return "数が はんいの そと";
+        return verifyAsks(pr, re);
+      }
+    };
+
+    return [pgCount, pgCompare, pgSide];
+  })();
+
+  // add/g2MaruGraph
+  // 2年「グラフとひょう」をふやした生成器(3年 g3BarGraph・4年 g4LineGraph と おなじ つくり)。
+  // ○の グラフ(1つの ○が 1つ・1人)。題材・図(maruChart)・よみかえし・問いの部品・生成器。
+  var g2MaruGraph = (() => {
+    const plainW = (s) => String(s).replace(/\{([^{}|]+)\|([^{}]*)\}/g, (_, k, kana) => kana);
+    const textW = (s, fs) => [...plainW(s)].reduce((a, ch) => a + (ch.charCodeAt(0) < 8192 ? 0.58 : 1), 0) * fs;
+    // ===== 題材 =====
+    // order: free=しゅるいの じゅんばんは じゆう / natural=曜日・組など きまった じゅん
+    const THEMES = [
+      { id: "fruit", title: "すきなくだもの", col: "くだもの", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", items: ["りんご", "みかん", "いちご", "バナナ", "ぶどう", "メロン"] },
+      { id: "play", title: "すきなあそび", col: "あそび", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", items: ["おにごっこ", "ドッジボール", "なわとび", "てつぼう", "すなあそび"] },
+      { id: "animal", title: "すきな{生|い}きもの", col: "{生|い}きもの", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", items: ["いぬ", "ねこ", "うさぎ", "ハムスター", "インコ"] },
+      { id: "color", title: "すきな{色|いろ}", col: "{色|いろ}", what: "すきな{人|ひと}", unit: "{人|にん}", q: "{何人|なんにん}", items: ["{赤|あか}", "{青|あお}", "{黄色|きいろ}", "みどり", "ピンク"] },
+      { id: "veg", title: "はたけでとれたやさい", col: "やさい", what: "とれた{数|かず}", unit: "こ", q: "{何|なん}こ", items: ["トマト", "なす", "きゅうり", "ピーマン", "オクラ"] },
+      { id: "car", title: "{校門|こうもん}の{前|まえ}を{通|とお}った{車|くるま}", col: "{車|くるま}", what: "{通|とお}った{数|かず}", unit: "{台|だい}", q: "{何台|なんだい}", items: ["{乗用車|じょうようしゃ}", "トラック", "バス", "バイク"] },
+      { id: "book", title: "1{週間|しゅうかん}に{読|よ}んだ{本|ほん}", col: "{曜日|ようび}", what: "{読|よ}んだ{本|ほん}", unit: "さつ", q: "{何|なん}さつ", order: "natural", items: ["{月|げつ}", "{火|か}", "{水|すい}", "{木|もく}", "{金|きん}"], names: ["{月曜日|げつようび}", "{火曜日|かようび}", "{水曜日|すいようび}", "{木曜日|もくようび}", "{金曜日|きんようび}"] },
+      { id: "ball", title: "{玉入|たまい}れで{入|はい}った{玉|たま}", col: "{組|くみ}", what: "{入|はい}った{玉|たま}", unit: "こ", q: "{何|なん}こ", order: "natural", items: ["1{組|くみ}", "2{組|くみ}", "3{組|くみ}", "4{組|くみ}"] },
+      { id: "weather", title: "6{月|がつ}の{天気|てんき}", col: "{天気|てんき}", what: "{日|ひ}", unit: "{日|にち}", q: "{何日|なんにち}", items: ["はれ", "くもり", "{雨|あめ}"], k: 3, hi: 12, lo: 3 }
+    ];
+    const ROWS = 10;
+    const nameOf = (th, i, labels) => th.names ? th.names[th.items.indexOf(labels[i])] : labels[i];
+    const whatQ = (th) => th.col === "{曜日|ようび}" ? "{何曜日|なんようび}" : th.col === "{組|くみ}" ? "{何組|なんくみ}" : "どれ";
+    const val = (th, x) => `${x}${th.unit}`;
+    const pickThemes = (p, f = () => true) => THEMES.filter((t) => f(t));
+    // 数を つくる(1〜10。いちばん 多い・少ないは 1つ)
+    function makeData(rng, th, { k, lo = 1, hi = 9, uniqMax = true, uniqMin = true, distinct = false, ok = () => true } = {}) {
+      for (let t = 0; t < 400; t++) {
+        const n = th.k || (th.order === "natural" ? th.items.length : k || rng.int(4, Math.min(5, th.items.length)));
+        const labels = th.order === "natural" ? th.items.slice(0, n) : rng.shuffle(th.items).slice(0, n);
+        const lo2 = th.lo ?? lo, hi2 = Math.min(th.hi ?? hi, ROWS);
+        const values = labels.map(() => rng.int(lo2, hi2));
+        const mx = Math.max(...values), mn = Math.min(...values);
+        if (uniqMax && values.filter((x) => x === mx).length !== 1) continue;
+        if (uniqMin && values.filter((x) => x === mn).length !== 1) continue;
+        if (distinct && new Set(values).size !== values.length) continue;
+        const d = { labels, values };
+        if (ok(d)) return d;
+      }
+      return null;
+    }
+
+    // ===== ○の グラフ =====
+    // o: labels, values(null なら ○を かかない・からの マス), rows, horizontal, itemsShown, title, cell
+    function maruChart(o) {
+      const n = o.labels.length, rows = o.rows || ROWS, items = [];
+      const filled = !!o.values, top = o.title ? 7 : 0;
+      if (!o.horizontal) {
+        // ながい なまえは マスを ひろげて、となりと くっつかないように する
+        const lw = Math.max(...o.labels.map((l) => textW(l, 3)));
+        const cw = o.cw || Math.max(14, Math.min(20, lw + 2)), ch = o.ch || 6.6, x0 = 2, y0 = 2 + top, base = y0 + rows * ch;
+        const lfs = Math.max(2.4, Math.min(3.4, ...o.labels.map((l) => (cw - 1.6) / Math.max(1, textW(l, 1)))));
+        if (o.title) items.push({ t: "text", x: x0 + n * cw / 2, y: 5, s: o.title, size: 3.6, bold: true, halo: false });
+        for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
+          const x = x0 + i * cw, y = y0 + (rows - 1 - r) * ch;
+          items.push({ t: "poly", pts: [[x, y], [x + cw, y], [x + cw, y + ch], [x, y + ch]], w: 0.22, lead: true });
+          if (filled && r < o.values[i]) items.push({ t: "circle", cx: x + cw / 2, cy: y + ch / 2, r: Math.min(ch, cw) * 0.36, w: 0.45, maru: i, sid: o.sid || 0 });
+        }
+        items.push({ t: "line", x1: x0, y1: base, x2: x0 + n * cw, y2: base, w: 0.6, lead: true });
+        if (o.itemsShown !== false) o.labels.forEach((l, i) => items.push({ t: "text", x: x0 + i * cw + cw / 2, y: base + 4.4, s: l, size: lfs, halo: false, ...o.labelColor ? { color: o.labelColor, bold: true } : {} }));
+        else o.labels.forEach((_, i) => items.push({ t: "poly", pts: [[x0 + i * cw + 1, base + 1.2], [x0 + (i + 1) * cw - 1, base + 1.2], [x0 + (i + 1) * cw - 1, base + 7], [x0 + i * cw + 1, base + 7]], w: 0.25, lead: true, dash: "dot" }));
+        return { type: "draw", w: x0 * 2 + n * cw, h: base + 8, items, meta: { horizontal: false, n, rows } };
+      }
+      const rh = o.rh || 9, cw = o.cw || 7, lfs = 3.4;
+      const labW = o.itemsShown !== false ? Math.max(...o.labels.map((l) => textW(l, lfs))) + 3 : 18;
+      const x0 = labW + 1, y0 = 2 + top;
+      if (o.title) items.push({ t: "text", x: x0 + rows * cw / 2, y: 5, s: o.title, size: 3.6, bold: true, halo: false });
+      for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
+        const x = x0 + r * cw, y = y0 + i * rh;
+        items.push({ t: "poly", pts: [[x, y], [x + cw, y], [x + cw, y + rh], [x, y + rh]], w: 0.22, lead: true });
+        if (filled && r < o.values[i]) items.push({ t: "circle", cx: x + cw / 2, cy: y + rh / 2, r: Math.min(cw, rh) * 0.36, w: 0.45, maru: i, sid: o.sid || 0 });
+      }
+      items.push({ t: "line", x1: x0, y1: y0, x2: x0, y2: y0 + n * rh, w: 0.6, lead: true });
+      if (o.itemsShown !== false) o.labels.forEach((l, i) => items.push({ t: "text", x: x0 - 1.6, y: y0 + i * rh + rh / 2 + 1.2, s: l, size: lfs, anchor: "end", halo: false, ...o.labelColor ? { color: o.labelColor, bold: true } : {} }));
+      return { type: "draw", w: x0 + rows * cw + 3, h: y0 + n * rh + 3, items, meta: { horizontal: true, n, rows } };
+    }
+    const countMaru = (fig, n, sid = 0) => Array.from({ length: n }, (_, i) => fig.items.filter((it) => it.t === "circle" && it.maru === i && (it.sid || 0) === sid).length);
+    const tableOf = (th, labels, values) => ({
+      type: "table",
+      head: [th.col, ...labels],
+      rows: [[`${th.unit === "{人|にん}" ? "{人数|にんずう}" : "{数|かず}"}(${th.unit})`, ...values.map((x) => x === null ? "" : String(x))]]
+    });
+    const numberQs = (qs) => qs.map((q, i) => `(${i + 1}) ${q}`);
+    const linesWs = (n) => ({ type: "lines", labels: Array.from({ length: n }, (_, i) => `(${i + 1})`) });
+
+    // ===== 問い =====
+    function answerOf(m, th, labels, v) {
+      const nm = (i) => nameOf(th, i, labels);
+      const mx = Math.max(...v), mn = Math.min(...v);
+      switch (m.kind) {
+        case "value": return val(th, v[m.k]);
+        case "max": return v.filter((x) => x === mx).length === 1 ? nm(v.indexOf(mx)) : "×";
+        case "min": return v.filter((x) => x === mn).length === 1 ? nm(v.indexOf(mn)) : "×";
+        case "diff": return v[m.a] > v[m.b] ? val(th, v[m.a] - v[m.b]) : "×";
+        case "which": return v.filter((x) => x === m.x).length === 1 ? nm(v.indexOf(m.x)) : "×";
+        case "total": return val(th, v.reduce((s, x) => s + x, 0));
+        case "range": return val(th, mx - mn);
+        case "sum2": return val(th, v[m.a] + v[m.b]);
+        case "order": {
+          const o = v.map((_, i) => i).sort((a, b) => v[b] - v[a]);
+          return new Set(v).size === v.length ? o.map(nm).join("→") : "×";
+        }
+        case "same": {
+          const ps = [];
+          for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) if (v[a] === v[b]) ps.push([a, b]);
+          return ps.length === 1 ? `${nm(ps[0][0])}と${nm(ps[0][1])}` : "×";
+        }
+        case "more": return `${v.filter((x) => x > m.x).length}つ`;
+      }
+      return "×";
+    }
+    function askOf(kind, th, d, rng) {
+      const v = d.values, labels = d.labels, nm = (i) => nameOf(th, i, labels), idx = v.map((_, i) => i);
+      let q, m;
+      switch (kind) {
+        case "value": { const k = rng.pick(idx); q = `${nm(k)}は${th.q}ですか。`; m = { kind, k }; break; }
+        case "max": q = `${th.what}がいちばん{多|おお}いのは${whatQ(th)}ですか。`; m = { kind }; break;
+        case "min": q = `${th.what}がいちばん{少|すく}ないのは${whatQ(th)}ですか。`; m = { kind }; break;
+        case "diff": {
+          const [a, b] = rng.shuffle(idx).slice(0, 2).sort((x, y) => v[y] - v[x]);
+          if (v[a] === v[b]) return null;
+          q = `${nm(a)}は${nm(b)}より${th.q}{多|おお}いですか。`; m = { kind, a, b }; break;
+        }
+        case "which": {
+          const ks = idx.filter((i) => v.filter((x) => x === v[i]).length === 1);
+          if (!ks.length) return null;
+          const k = rng.pick(ks);
+          q = `${th.what}が${val(th, v[k])}なのは${whatQ(th)}ですか。`; m = { kind, x: v[k] }; break;
+        }
+        case "total": q = `{全部|ぜんぶ}で${th.q}ですか。`; m = { kind }; break;
+        case "range": q = `いちばん{多|おお}いものと、いちばん{少|すく}ないもののちがいは${th.q}ですか。`; m = { kind }; break;
+        case "sum2": {
+          const [a, b] = rng.shuffle(idx).slice(0, 2).sort((x, y) => x - y);
+          q = `${nm(a)}と${nm(b)}をあわせると${th.q}ですか。`; m = { kind, a, b }; break;
+        }
+        case "order": q = `${th.what}が{多|おお}いじゅんに{書|か}きましょう。`; m = { kind }; break;
+        case "same": q = `${th.what}が{同|おな}じ{数|かず}なのは、どれとどれですか。`; m = { kind }; break;
+        case "more": {
+          const x = rng.int(Math.min(...v), Math.max(...v) - 1);
+          q = `${th.what}が${val(th, x)}より{多|おお}いのは、いくつありますか。`; m = { kind, x }; break;
+        }
+        default: return null;
+      }
+      const a = answerOf(m, th, labels, v);
+      if (a === "×") return null;
+      return { q, a, m };
+    }
+    function collect(rng, th, d, must, pool, n) {
+      const asks = [], used = new Set();
+      for (const k of [...must, ...rng.shuffle(pool)]) {
+        if (asks.length >= n) break;
+        if (used.has(k) && !["value", "diff"].includes(k)) continue;
+        const a = askOf(k, th, d, rng);
+        if (!a || asks.some((x) => x.q === a.q)) continue;
+        used.add(k);
+        asks.push(a);
+      }
+      return asks.length >= n ? asks : null;
+    }
+    const themeOf = (id) => THEMES.find((t) => t.id === id);
+    function verifyAsks(pr, fig) {
+      const th = themeOf(pr.meta.theme), v = countMaru(fig || pr.figure, pr.meta.labels.length);
+      if (v.join() !== pr.meta.v.join()) return `○の数が合わない ${v}`;
+      if (Math.max(...v) > ROWS) return "マスに入らない";
+      const parts = pr.answer.display.split("　").map((s) => s.replace(/^\(\d+\) /, ""));
+      for (const [i, m] of pr.meta.asks.entries()) if (parts[i] !== answerOf(m, th, pr.meta.labels, v)) return `答えが合わない(${m.kind})`;
+      return null;
+    }
+    function askProblem(rng, p, id, side) {
+      for (let t = 0; t < 400; t++) {
+        const th = rng.pick(pickThemes(p));
+        const d = makeData(rng, th, { uniqMax: !p.allowSame, uniqMin: !p.allowSame, distinct: p.must.includes("order") || p.pool.includes("order") && rng.chance(0.4) });
+        if (!d) continue;
+        const asks = collect(rng, th, d, p.must, p.pool, p.n);
+        if (!asks) continue;
+        return {
+          key: `${id}:${th.id}:${d.labels.join("/")}:${d.values.join(",")}:${asks.map((a) => JSON.stringify(a.m)).join("|")}`,
+          softKey: th.id,
+          text: `{下|した}の${side ? "よこ{向|む}きの" : ""}グラフは、${th.title}を{調|しら}べて、○を{使|つか}って{表|あらわ}したものです。[[br]]${numberQs(asks.map((a) => a.q)).join("[[br]]")}`,
+          figure: maruChart({ labels: d.labels, values: d.values, horizontal: side }),
+          answer: { display: asks.map((a, i) => `(${i + 1}) ${a.a}`).join("　"), value: d.values },
+          workspace: linesWs(asks.length),
+          side: !side,
+          meta: { theme: th.id, labels: d.labels, v: d.values, asks: asks.map((a) => a.m) }
+        };
+      }
+      throw new Error(`${id}: 問題が作れない`);
+    }
+    // ===== 生成器 =====
+    const mgRead = {
+      id: "g2.mgRead",
+      grade: 2,
+      instruction: null,
+      defaults: { must: ["value"], pool: ["max", "min"], n: 3 },
+      levels: {
+        basic: { must: ["value"], pool: ["max", "min"], n: 3 },
+        normal: { must: ["value"], pool: ["max", "min", "diff", "which"], n: 3 },
+        challenge: { must: ["value"], pool: ["max", "min", "diff", "which", "total", "more"], n: 4 }
+      },
+      generate(rng, p) { return askProblem(rng, p, "mgr", false); },
+      verify(pr) { return verifyAsks(pr); }
+    };
+    const mgCompare = {
+      id: "g2.mgCompare",
+      grade: 2,
+      instruction: null,
+      defaults: { must: ["diff"], pool: ["diff", "sum2", "range"], n: 3 },
+      levels: {
+        basic: { must: ["diff"], pool: ["diff", "sum2"], n: 3 },
+        normal: { must: ["diff"], pool: ["diff", "sum2", "range", "order"], n: 3 },
+        challenge: { must: ["diff"], pool: ["range", "order", "total", "same", "more"], n: 4, allowSame: true }
+      },
+      generate(rng, p) { return askProblem(rng, p, "mgc", false); },
+      verify(pr) { return verifyAsks(pr); }
+    };
+    const mgSide = {
+      id: "g2.mgSide",
+      grade: 2,
+      instruction: null,
+      defaults: { must: ["value"], pool: ["max", "min", "diff"], n: 3 },
+      levels: {
+        basic: { must: ["value"], pool: ["max", "min"], n: 3 },
+        normal: { must: ["value"], pool: ["max", "min", "diff", "which"], n: 3 },
+        challenge: { must: ["value"], pool: ["diff", "which", "total", "range", "order"], n: 4 }
+      },
+      generate(rng, p) { return askProblem(rng, p, "mgs", true); },
+      verify(pr) {
+        if (!pr.figure.meta.horizontal) return "よこ向きでない";
+        return verifyAsks(pr);
+      }
+    };
+    // 表を 見て ○の グラフに かく(★3 は 多い じゅんに ならべて 名前も かく)
+    const mgDraw = {
+      id: "g2.mgDraw",
+      grade: 2,
+      instruction: null,
+      defaults: { sort: false, side: 0 },
+      levels: {
+        basic: { sort: false, side: 0 },
+        normal: { sort: false, side: 0.3 },
+        challenge: { sort: true, side: 0 }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = rng.pick(THEMES.filter((x) => !p.sort || x.order !== "natural"));
+          const d = makeData(rng, th, { distinct: p.sort });
+          if (!d) continue;
+          const side = rng.chance(p.side);
+          let al = d.labels, av = d.values;
+          if (p.sort) {
+            const o = av.map((_, i) => i).sort((a, b) => av[b] - av[a]);
+            if (o.every((x, i) => x === i)) continue;
+            al = o.map((i) => d.labels[i]); av = o.map((i) => d.values[i]);
+          }
+          const blank = maruChart({ labels: al, values: null, horizontal: side, itemsShown: !p.sort });
+          return {
+            key: `mgd:${th.id}:${d.labels.join("/")}:${d.values.join(",")}:${side ? 1 : 0}`,
+            softKey: th.id,
+            text: `{下|した}の{表|ひょう}は、${th.title}を{調|しら}べたものです。○を{使|つか}って、グラフに{表|あらわ}しましょう。${p.sort ? "{数|かず}の{多|おお}いじゅんにならべて、{下|した}の{点線|てんせん}のわくに{名前|なまえ}も{書|か}きましょう。" : side ? "○は{左|ひだり}からかきます。" : "○は{下|した}からかきます。"}`,
+            figure: { type: "multi", items: [tableOf(th, d.labels, d.values), blank] },
+            answer: { display: "{下|した}のグラフ", value: av, figure: maruChart({ labels: al, values: av, horizontal: side, ...p.sort ? { labelColor: "#d7263d" } : {} }) },
+            workspace: { type: "none" },
+            meta: { theme: th.id, labels: d.labels, v: d.values, al, av }
+          };
+        }
+        throw new Error("○のグラフをかく問題が作れない");
+      },
+      verify(pr) {
+        const { labels, v, al, av } = pr.meta;
+        const got = countMaru(pr.answer.figure, al.length);
+        if (got.join() !== av.join()) return "答えのグラフの○の数が違う";
+        for (const [i, l] of al.entries()) if (v[labels.indexOf(l)] !== av[i]) return "表とグラフが合わない";
+        const blank = pr.figure.items.find((it) => it.type === "draw");
+        if (blank.items.some((it) => it.t === "circle")) return "問題のグラフに○がある";
+        if (Math.max(...v) > ROWS) return "マスに入らない";
+        return null;
+      }
+    };
+    const mgToTable = {
+      id: "g2.mgToTable",
+      grade: 2,
+      instruction: null,
+      defaults: { total: false },
+      levels: {
+        basic: { total: false },
+        normal: { total: false },
+        challenge: { total: true }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = rng.pick(THEMES);
+          const d = makeData(rng, th, {});
+          if (!d) continue;
+          const fig = maruChart({ labels: d.labels, values: d.values });
+          const qs = [`グラフを{見|み}て、{表|ひょう}に{数|かず}を{書|か}きましょう。`];
+          const ans = ["{下|した}の{表|ひょう}"];
+          if (p.total) { qs.push(`{全部|ぜんぶ}で${th.q}ですか。`); ans.push(val(th, d.values.reduce((s, x) => s + x, 0))); }
+          return {
+            key: `mgt:${th.id}:${d.labels.join("/")}:${d.values.join(",")}`,
+            softKey: th.id,
+            text: `{下|した}のグラフは、${th.title}を{調|しら}べたものです。[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: { type: "multi", items: [fig, tableOf(th, d.labels, d.values.map(() => null))] },
+            answer: { display: ans.map((a, i) => `(${i + 1}) ${a}`).join("　"), value: d.values, figure: { type: "multi", items: [fig, tableOf(th, d.labels, d.values)] } },
+            workspace: p.total ? { type: "lines", labels: ["(2)"] } : { type: "none" },
+            meta: { theme: th.id, labels: d.labels, v: d.values }
+          };
+        }
+        throw new Error("グラフから表の問題が作れない");
+      },
+      verify(pr) {
+        const fig = pr.figure.items.find((it) => it.type === "draw"), v = countMaru(fig, pr.meta.labels.length);
+        const row = pr.answer.figure.items.find((it) => it.type === "table").rows[0].slice(1).map(Number);
+        if (v.join() !== row.join() || v.join() !== pr.meta.v.join()) return "表とグラフが合わない";
+        if (pr.figure.items.find((it) => it.type === "table").rows[0].slice(1).some((x) => x !== "")) return "問題の表に数が書いてある";
+        return null;
+      }
+    };
+    // 2つの ○の グラフ(1組と 2組)を くらべる
+    const mgTwo = {
+      id: "g2.mgTwo",
+      grade: 2,
+      instruction: null,
+      defaults: { n: 3, pool: ["cmp", "value", "both"] },
+      levels: {
+        basic: { n: 3, pool: ["cmp", "value", "both"] },
+        normal: { n: 3, pool: ["cmp", "value", "both", "diff"] },
+        challenge: { n: 4, pool: ["cmp", "both", "diff", "totalCmp", "bothMax"] }
+      },
+      generate(rng, p) {
+        const PAIRS = [["1{組|くみ}", "2{組|くみ}"], ["{男|おとこ}の{子|こ}", "{女|おんな}の{子|こ}"]];
+        for (let t = 0; t < 400; t++) {
+          const th = rng.pick(THEMES.filter((x) => x.order !== "natural" && x.unit === "{人|にん}"));
+          const [nA, nB] = rng.pick(PAIRS);
+          const k = 4;
+          const labels = rng.shuffle(th.items).slice(0, k);
+          const A = labels.map(() => rng.int(1, 9)), B = labels.map(() => rng.int(1, 9));
+          if (A.every((x, i) => x === B[i])) continue;
+          const nm = (i) => labels[i], idx = labels.map((_, i) => i);
+          const can = {
+            cmp: () => { const ks = idx.filter((i) => A[i] !== B[i]); if (!ks.length) return null; const i = rng.pick(ks); return { q: `${nm(i)}は、${nA}と${nB}のどちらが{多|おお}いですか。`, a: A[i] > B[i] ? nA : nB, m: { kind: "cmp", i } }; },
+            value: () => { const i = rng.pick(idx), s = rng.int(0, 1); return { q: `${[nA, nB][s]}で、${nm(i)}がすきな{人|ひと}は{何人|なんにん}ですか。`, a: val(th, [A, B][s][i]), m: { kind: "value", i, s } }; },
+            both: () => { const i = rng.pick(idx); return { q: `${nm(i)}がすきな{人|ひと}は、${nA}と${nB}をあわせると{何人|なんにん}ですか。`, a: val(th, A[i] + B[i]), m: { kind: "both", i } }; },
+            diff: () => { const ks = idx.filter((i) => A[i] !== B[i]); if (!ks.length) return null; const i = rng.pick(ks); return { q: `${nm(i)}がすきな{人|ひと}は、${A[i] > B[i] ? nA : nB}のほうが{何人|なんにん}{多|おお}いですか。`, a: val(th, Math.abs(A[i] - B[i])), m: { kind: "diff", i } }; },
+            totalCmp: () => { const sa = A.reduce((s, x) => s + x, 0), sb = B.reduce((s, x) => s + x, 0); if (sa === sb) return null; return { q: `{調|しら}べた{人|ひと}は、${nA}と${nB}のどちらが{何人|なんにん}{多|おお}いですか。`, a: `${sa > sb ? nA : nB}が${val(th, Math.abs(sa - sb))}`, m: { kind: "totalCmp" } }; },
+            bothMax: () => { const s = A.map((x, i) => x + B[i]), mx = Math.max(...s); if (s.filter((x) => x === mx).length !== 1) return null; return { q: `${nA}と${nB}をあわせて、いちばん{多|おお}いのはどれですか。`, a: nm(s.indexOf(mx)), m: { kind: "bothMax" } }; }
+          };
+          const asks = [];
+          for (const kk of rng.shuffle(p.pool)) {
+            if (asks.length >= p.n) break;
+            const a = can[kk]();
+            if (a && !asks.some((x) => x.q === a.q)) asks.push(a);
+          }
+          if (asks.length < p.n) continue;
+          const ca = maruChart({ labels, values: A, title: nA, cw: 13, ch: 6 });
+          const cb = maruChart({ labels, values: B, title: nB, cw: 13, ch: 6, sid: 1 });
+          const dx = ca.w + 8;
+          const sh = (it) => ({ ...it, ...("x" in it ? { x: it.x + dx } : {}), ...("cx" in it ? { cx: it.cx + dx } : {}), ...("x1" in it ? { x1: it.x1 + dx, x2: it.x2 + dx } : {}), ...(it.pts ? { pts: it.pts.map(([x, y]) => [x + dx, y]) } : {}) });
+          const fig = { type: "draw", w: dx + cb.w, h: Math.max(ca.h, cb.h), items: [...ca.items, ...cb.items.map(sh)] };
+          return {
+            key: `mg2:${th.id}:${labels.join("/")}:${A.join(",")}:${B.join(",")}:${asks.map((a) => JSON.stringify(a.m)).join("|")}`,
+            softKey: th.id,
+            text: `{下|した}のグラフは、${nA}と${nB}の${th.title}を{調|しら}べたものです。[[br]]${numberQs(asks.map((a) => a.q)).join("[[br]]")}`,
+            figure: fig,
+            answer: { display: asks.map((a, i) => `(${i + 1}) ${a.a}`).join("　"), value: { A, B } },
+            workspace: linesWs(asks.length),
+            meta: { theme: th.id, labels, A, B, names: [nA, nB], asks: asks.map((a) => a.m) }
+          };
+        }
+        throw new Error("2つのグラフの問題が作れない");
+      },
+      verify(pr) {
+        const { labels, A, B, names, asks } = pr.meta, th = themeOf(pr.meta.theme);
+        if (countMaru(pr.figure, labels.length, 0).join() !== A.join() || countMaru(pr.figure, labels.length, 1).join() !== B.join()) return "○の数が合わない";
+        const parts = pr.answer.display.split("　").map((s) => s.replace(/^\(\d+\) /, ""));
+        const sa = A.reduce((s, x) => s + x, 0), sb = B.reduce((s, x) => s + x, 0), S = A.map((x, i) => x + B[i]);
+        for (const [j, m] of asks.entries()) {
+          const want = m.kind === "cmp" ? (A[m.i] > B[m.i] ? names[0] : names[1]) : m.kind === "value" ? val(th, [A, B][m.s][m.i]) : m.kind === "both" ? val(th, A[m.i] + B[m.i]) : m.kind === "diff" ? val(th, Math.abs(A[m.i] - B[m.i])) : m.kind === "totalCmp" ? `${sa > sb ? names[0] : names[1]}が${val(th, Math.abs(sa - sb))}` : labels[S.indexOf(Math.max(...S))];
+          if (parts[j] !== want) return `答えが合わない(${m.kind})`;
+        }
+        return null;
+      }
+    };
+    // えを かぞえて、表と ○の グラフに(ばらばらの え)
+    const KINDS = ["apple", "mikan", "strawberry", "star", "balloon", "acorn", "candy"];
+    const mgPicCount = {
+      id: "g2.mgPicCount",
+      grade: 2,
+      instruction: null,
+      defaults: { k: 4, max: 7 },
+      levels: {
+        basic: { k: 3, max: 6 },
+        normal: { k: 4, max: 8 },
+        challenge: { k: 5, max: 9 }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const kinds = rng.shuffle(KINDS).slice(0, p.k);
+          const counts = kinds.map(() => rng.int(2, p.max));
+          const mx = Math.max(...counts);
+          if (counts.filter((c) => c === mx).length !== 1) continue;
+          const names = kinds.map((k) => ICONS[k].name);
+          const P = 12, COLS = 9, total = counts.reduce((a, b) => a + b, 0), ROWS2 = Math.ceil(total / COLS) + 1;
+          const slots = [];
+          for (let r = 0; r < ROWS2; r++) for (let c = 0; c < COLS; c++) slots.push([3 + P / 2 + c * P + (r % 2) * (P / 2), 3 + P / 2 + r * P]);
+          const all = kinds.flatMap((k, i) => Array(counts[i]).fill(k));
+          const pos = rng.shuffle(slots).slice(0, all.length), order = rng.shuffle(all);
+          const fw = COLS * P + P / 2 + 5;
+          const pic = [{ t: "path", d: `M1 1 H${fw} V${ROWS2 * P + 5} H1 Z`, w: 0.35, lead: true }];
+          order.forEach((k, i) => pic.push(...icon(k, pos[i][0], pos[i][1], 9.5)));
+          const th = { col: "しゅるい", unit: "こ" };
+          const qs = ["しゅるいごとに{数|かず}をかぞえて、{表|ひょう}に{書|か}きましょう。", "○を{使|つか}って、グラフに{表|あらわ}しましょう。", "いちばん{多|おお}いのはどれですか。"];
+          return {
+            key: `mgp:${kinds.join(",")}:${order.join(",")}`,
+            softKey: kinds[0],
+            text: `{下|した}のえを{見|み}て{答|こた}えましょう。[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: { type: "multi", items: [{ type: "draw", w: fw + 2, h: ROWS2 * P + 7, items: pic }, tableOf(th, names, counts.map(() => null)), maruChart({ labels: names, values: null, rows: Math.max(8, p.max), ch: 5.6 })] },
+            answer: { display: `(1)(2) {下|した}の{表|ひょう}とグラフ　(3) ${names[counts.indexOf(mx)]}`, value: counts, figure: { type: "multi", items: [tableOf(th, names, counts), maruChart({ labels: names, values: counts, rows: Math.max(8, p.max), ch: 5.6 })] } },
+            workspace: { type: "lines", labels: ["(3)"] },
+            meta: { kinds, order, counts }
+          };
+        }
+        throw new Error("えをかぞえる問題が作れない");
+      },
+      verify(pr) {
+        const { kinds, order, counts } = pr.meta;
+        const re = kinds.map((k) => order.filter((o) => o === k).length);
+        if (re.join() !== counts.join()) return "数が合わない";
+        const g = pr.answer.figure.items.find((it) => it.type === "draw");
+        if (countMaru(g, kinds.length).join() !== counts.join()) return "答えのグラフが合わない";
+        const mx = Math.max(...re);
+        if (re.filter((c) => c === mx).length !== 1 || !pr.answer.display.endsWith(ICONS[kinds[re.indexOf(mx)]].name)) return "いちばん多いが違う";
+        return null;
+      }
+    };
+
+    return [mgRead, mgCompare, mgSide, mgDraw, mgToTable, mgTwo, mgPicCount];
+  })();
+
   // add/g2TapeLen
   // 2年「長さのたんい」:テープの長さをものさしではかる(何cm何mm/何cm)。
   // テープは灰色のおびで、ものさしのふちにぴったりのせる。はしから点線を目もりまでおろして、どこからどこまでかを見やすくする。
@@ -54357,7 +55033,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4LineGraph, ...g5PieRead, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -55502,7 +56178,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   };
   var calcHtml = (mm, policy, label, extra = "") => mm ? `<div class="calc${label ? " box" : ""}" style="height:${mm}mm">${label ? `<span class="calc-label">${t(label, policy)}</span>` : ""}${extra}</div>` : "";
   // 答えの欄を自分で持っている(図にかく・○をつける・筆算)問題
-  var OWN_ANSWER = new Set(["g1.areaTiles", "g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
+  var OWN_ANSWER = new Set(["g1.areaTiles", "g1.graphMake", "g1.graphRead", "g1.pgCount", "g1.pgCompare", "g1.pgSide", "g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
   function ansify(p, inst) {
     let s = String(p.text ?? "");
     const display = p.answer?.display ?? "";
@@ -56887,8 +57563,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           "絵や図を用いた数量の表現と読み取り（グラフの素地）"
         ],
         topics: [
-          { label: "えグラフに あらわす", generator: "g1.graphMake", kinds: ["figure", "test"] },
-          { label: "えグラフを よむ", generator: "g1.graphRead", kinds: ["figure", "test"] }
+          {"label": "えグラフに あらわす", "generator": "g1.graphMake", "kinds": ["figure", "test"]},
+          {"label": "えグラフの かずを かく", "generator": "g1.pgCount", "kinds": ["figure", "test"]},
+          {"label": "えグラフを よむ", "generator": "g1.graphRead", "kinds": ["figure", "test"]},
+          {"label": "えグラフで くらべる", "generator": "g1.pgCompare", "kinds": ["figure", "test"]},
+          {"label": "よこむきの えグラフ", "generator": "g1.pgSide", "kinds": ["figure", "test"]}
         ],
         prerequisites: "細案 第1時: しゅるいごとに 数を せいりし、えの 大きさと はしを そろえて あらわす(ばらばらの えを 数えて、えグラフの ○に いろを ぬる)。第2〜3時: えグラフを 見て 多い・少ない・いくつ・ちがいを 読む。数は 10まで。教科書の つりゲームの 魚の しゅるいは アイコンが ないので、くだもの・ほし・ふうせん などで かわりに している",
         testPlan: { figure: [2, 50] }
@@ -57212,8 +57891,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         ],
         testPlan: { figure: [4, 25] },
         topics: [
-          { label: "表とグラフに表す", generator: "g2.dataGraph", kinds: ["figure", "test"] },
-          { label: "グラフを読む", generator: "g2.graphRead2", kinds: ["figure", "test"] }
+          {"label": "表とグラフに表す", "generator": "g2.dataGraph", "kinds": ["figure", "test"]},
+          {"label": "えをかぞえて表とグラフに", "generator": "g2.mgPicCount", "kinds": ["figure", "test"]},
+          {"label": "グラフを読む", "generator": "g2.graphRead2", "kinds": ["figure", "test"]},
+          {"label": "○のグラフを読む", "generator": "g2.mgRead", "kinds": ["figure", "test"]},
+          {"label": "グラフでくらべる", "generator": "g2.mgCompare", "kinds": ["figure", "test"]},
+          {"label": "よこ向きのグラフ", "generator": "g2.mgSide", "kinds": ["figure", "test"]},
+          {"label": "表を見てグラフにかく", "generator": "g2.mgDraw", "kinds": ["figure", "test"]},
+          {"label": "グラフを見て表に", "generator": "g2.mgToTable", "kinds": ["figure", "test"]},
+          {"label": "2つのグラフをくらべる", "generator": "g2.mgTwo", "kinds": ["figure", "test"]}
         ]
       },
       {
@@ -61971,6 +62657,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "2年「グラフとひょう」を ふやしました:えをかぞえてひょうとグラフに・○のグラフを読む・グラフでくらべる・よこ向きのグラフ・ひょうを見てグラフにかく・グラフを見てひょうに・2つのグラフをくらべる" },
+    { d: "26/12/03", t: "1年「えグラフ」を ふやしました(特別支援の えグラフも):えグラフの かずを かく・えグラフで くらべる・よこむきの えグラフ" },
     { d: "26/12/03", t: "3年「ぼうグラフと表」を ふやしました(4年の 折れ線グラフと おなじ つくり):目もりとじく・ぼうグラフでくらべる・よこ向きのぼうグラフ・目もりを決めてかく・1目もりをいくつにするか・グラフを読んで表に・目もりのちがう2つのグラフ・ならべたぼうグラフ" },
     { d: "26/12/02", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)" },
     { d: "26/12/02", t: "キャラクター:メガネの ロボットの 新しい 絵に かえました" },
