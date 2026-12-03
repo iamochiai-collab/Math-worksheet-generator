@@ -205,3 +205,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - ④ 5年 g5-15:src/generators/g5BandGraph の g5.bandCalc(帯・円グラフで top/sum2/times/count/sum2Count/frac/whole/diffCount。whole が ある ときは 全体を 問題文に 書かない)。topics は g5PieRead/topics.json に 足した(g5-15 の topics.json は g5PieRead が もっている)。graph.draw の 答えに 図(表に 百分率+赤で 区切った グラフ)。svgBand/svgPie に color(答えの 赤)と pad(帯グラフの 下に 名前の ぶんの すきまを いつも とる。問題と 答えの 高さを そろえる)。
   - ④ 中2 c2-06:chu2/part4.js に c2.boxHist(ヒストグラム 3つ(histRow)と 箱ひげ図 ア〜ウを 対応。形は low/high/mid/wide)・c2.boxTruth(箱ひげ図から ○×△)。chu の 単元は 小単元を えらべないので、しらべる ときは scratchpad/probe/find.js(seed を かえて 文字で さがす)。
   - けんさ:overlap 5,8 の space 2 は まえの ばんでも 出る(いままで どおり)。
+- 12/03 よる(先生が ワークブックの しゃしん 4まい「こんな プリントを いれて ほしい」:もしゃ・じゅんばんめいろ):src/generators/tokushi/part8c.js(形は ぜんぶ ここで つくった もの。本の 絵は つかわない)。
+  - t.copyShape(おなじ かたちを かこう:2×2の わく、上が おてほん・下に かく。COPY の basic/normal/challenge に 形の 部品)・t.copyRow(左の おてほん+右に 3つ。3×3の 点を むすぶ 線)・t.seqRow(AB/ABC/AAB/ABB/ABCD の ならび。かく マス・うすい なぞり)・t.seqMaze(○●/○△□ の じゅんに となりへ。★★★は はしで つながった めいろ。道は 1つに きまる ものだけ(countWays)。○● は 道どうしが くっつくと ちかみちに なるので induced な 道)。
+  - なぞり せん(guide):★は あり。小単元の えらべる 設定で かえられる。どれも 1まいに 1問(onePage。autoFillOn も onePage は ふやさない)、紙だけ(paper)、wide。
+  - 入れた ところ:小学部1段階(C 図形)・小学部2段階(B 図形)に「おなじ かたちを かこう(もしゃ)」「かたちの じゅんばん・めいろ」、計算・パズル(puzzleStage)に「みる・うつす・じゅんばん」。
