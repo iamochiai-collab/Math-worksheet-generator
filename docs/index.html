@@ -4445,12 +4445,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
                   ["{百分率|ひゃくぶんりつ}(%)", ...segs.map(() => ""), "100"]
                 ]
               },
-              { type: graph, segments: [] }
+              { type: graph, segments: [], pad: true }
             ]
           },
           answer: {
-            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) ${kind}は(1)の{割合|わりあい}で{区切|くぎ}る`,
-            value: { pcts: segs.map((s) => s.pct) }
+            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) {下|した}の${kind}`,
+            value: { pcts: segs.map((s) => s.pct) },
+            // 答えの ページ:表に 百分率、グラフは 赤で 区切る
+            figure: {
+              type: "multi",
+              items: [
+                { type: "table", head: ["{種類|しゅるい}", ...segs.map((s) => s.label), "{合計|ごうけい}"], rows: [[`{数|かず}(${th.unit})`, ...counts.map(String), String(N3)], ["{百分率|ひゃくぶんりつ}(%)", ...segs.map((s) => String(s.pct)), "100"]] },
+                { type: graph, segments: segs, color: "#d7263d", pad: true }
+              ]
+            }
           },
           workspace: { type: "none" },
           meta: { graph, N: N3, segs, counts }
@@ -37782,6 +37790,134 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
     Object.assign(RUBY, { 組: "くみ", 学年: "がくねん", 数学: "すうがく", 得点: "とくてん", いちばん: "いちばん", 生徒: "せいと", 半数: "はんすう", いえる: "いえる" });
 
+    // ヒストグラムと 箱ひげ図の 対応(2026/12 ふやした)
+    const SHAPES = { low: 0.27, high: 0.73, mid: 0.5, wide: null };
+    const KANA3 = ["ア", "イ", "ウ"];
+    function shapeVals(rng, shape, n, lo, hi) {
+      const span = hi - lo, out = [];
+      while (out.length < n) {
+        let v;
+        if (SHAPES[shape] === null) v = rng.int(lo, hi - 1);
+        else {
+          const c = lo + span * SHAPES[shape], s = span * (shape === "mid" ? 0.12 : 0.16);
+          v = Math.round(c + (rng.int(-100, 100) + rng.int(-100, 100) + rng.int(-100, 100)) / 300 * s * 2.2);
+        }
+        if (v >= lo && v < hi) out.push(v);
+      }
+      return out;
+    }
+    // ヒストグラム 3つを 横に ならべた 1つの 図
+    function histRow(datas, lo, w, k) {
+      const C = datas.map((vals) => { const c = Array(k).fill(0); for (const v of vals) c[Math.floor((v - lo) / w)]++; return c; });
+      const top = Math.ceil((Math.max(...C.flat()) + 1) / 2) * 2, bw = 4.4, uy = 30 / top, PW = k * bw + 14, y0 = 40;
+      const items = [];
+      C.forEach((c, j) => {
+        const x0 = 9 + j * PW;
+        items.push(T_(x0 + k * bw / 2, 4.5, `(${j + 1})`, 3.8, { bold: true, halo: false }));
+        for (let i = 0; i <= top; i += 2) {
+          items.push(L_(x0, y0 - i * uy, x0 + k * bw, y0 - i * uy, { w: 0.12, lead: true }));
+          items.push(T_(x0 - 1.2, y0 - i * uy + 1.1, String(i), 2.7, { anchor: "end", halo: false }));
+        }
+        items.push(T_(x0 - 1.2, y0 - top * uy - 3, "(人)", 2.6, { anchor: "middle", halo: false }));
+        c.forEach((n, i) => { if (n) items.push({ t: "poly", pts: [[x0 + i * bw, y0], [x0 + i * bw, y0 - n * uy], [x0 + (i + 1) * bw, y0 - n * uy], [x0 + (i + 1) * bw, y0]], fill: "gray", w: 0.3 }); });
+        items.push(L_(x0, y0, x0 + k * bw, y0, { w: 0.45 }));
+        for (let i = 0; i <= k; i += 2) items.push(T_(x0 + i * bw, y0 + 4.2, String(lo + i * w), 2.7, { halo: false }));
+        items.push(T_(x0 + k * bw + 1, y0 + 4.2, "(分)", 2.6, { anchor: "start", halo: false }));
+      });
+      return draw(9 + 3 * PW, y0 + 7, items);
+    }
+    const boxHist = {
+      id: "c2.boxHist",
+      instruction: null,
+      defaults: { n: 30 },
+      levels: lv({ n: 30 }, { n: 30 }, { n: 35 }),
+      generate(rng, p) {
+        const lo = 0, hi = 50, w = 5, k = 10;
+        for (let t = 0; t < 300; t++) {
+          const shapes = rng.shuffle(Object.keys(SHAPES)).slice(0, 3);
+          const data = shapes.map((sh) => shapeVals(rng, sh, p.n, lo, hi));
+          const S = data.map(quart);
+          // 箱ひげ図が はっきり ちがう(中央値か 四分位範囲が 4いじょう ちがう)
+          let ok = true;
+          for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.abs(S[i].q2 - S[j].q2) < 4 && Math.abs((S[i].q3 - S[i].q1) - (S[j].q3 - S[j].q1)) < 4) ok = false;
+          if (!ok) continue;
+          const order = rng.shuffle([0, 1, 2]);   // 箱ひげ図 ア・イ・ウ が どの データか
+          const ax = axisOf(lo, hi), A = axisItems(ax, 52, R("分"));
+          const items = [...A.items];
+          order.forEach((d, r) => items.push(...boxItems(A.X, S[d], 10 + r * 14), T_(3, 10 + r * 14 + 1.2, KANA3[r], 3.8, { anchor: "end", halo: false })));
+          const ans = data.map((_, i) => KANA3[order.indexOf(i)]);
+          return {
+            key: `bh:${shapes}:${S.map((s) => Object.values(s))}:${order}`,
+            text: `${R("下の(1)〜(3)のヒストグラムは、3つのクラスの通学時間を表したものです。それぞれのヒストグラムに合う箱ひげ図を、ア〜ウから選びましょう。")}`,
+            figure: { type: "multi", items: [histRow(data, lo, w, k), draw(150, 60, items.map((it) => shiftItem(it, 6, 0)))] },
+            answer: { display: ans.map((a, i) => `(${i + 1}) ${a}`).join("　") },
+            workspace: { type: "lines", labels: ["(1)", "(2)", "(3)"] },
+            meta: { data, order }
+          };
+        }
+        throw new Error("ヒストグラムと箱ひげ図の問題が作れない");
+      },
+      verify(pr) {
+        const { data, order } = pr.meta;
+        const want = data.map((_, i) => `(${i + 1}) ${KANA3[order.indexOf(i)]}`).join("　");
+        if (want !== pr.answer.display) return "答えが ちがう";
+        if (data.some((v) => v.some((x) => x < 0 || x >= 50))) return "データが はんいの そと";
+        return null;
+      }
+    };
+    Object.assign(RUBY, { 通学時間: "{通学時間|つうがくじかん}", 選びましょう: "{選|えら}びましょう", 分: "{分|ふん}" });
+
+    // 箱ひげ図から いえる こと(○・×・△)
+    const boxTruth = {
+      id: "c2.boxTruth",
+      instruction: null,
+      defaults: { kinds: ["med", "range", "iqr", "half"] },
+      levels: lv({ kinds: ["med", "range", "iqr", "max"] }, { kinds: ["med", "iqr", "half", "quarter"] }, { kinds: ["half", "quarter", "mean", "exist"] }),
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const th = { unit: "点" };
+          const s = randSummary(rng, 30, 100);
+          const iqr = s.q3 - s.q1, rg = s.max - s.min;
+          if (iqr === rg - iqr || s.q2 - 5 <= s.q1 || s.q3 + 5 >= s.max) continue;
+          const st = [];
+          for (const k of rng.shuffle(p.kinds)) {
+            const tr = rng.chance(0.5);
+            if (k === "med") st.push([`中央値は${tr ? s.q2 : s.q2 + rng.pick([-5, 5])}点である。`, tr ? "○" : "×"]);
+            else if (k === "range") st.push([`範囲は${tr ? rg : iqr}点である。`, tr ? "○" : "×"]);
+            else if (k === "iqr") st.push([`四分位範囲は${tr ? iqr : rg}点である。`, tr ? "○" : "×"]);
+            else if (k === "max") st.push([`最高点は${tr ? s.max : s.q3}点である。`, tr ? "○" : "×"]);
+            else if (k === "half") st.push(tr ? [`${s.q2 - 5}点以上の生徒は、全体の半数以上いる。`, "○"] : [`${s.q3 + 5}点以上の生徒は、全体の半数以上いる。`, "×"]);
+            else if (k === "quarter") st.push(tr ? [`${s.q3}点以上の生徒は、全体のおよそ25%である。`, "○"] : [`${s.q1}点以下の生徒は、全体のおよそ50%である。`, "×"]);
+            else if (k === "mean") st.push([`平均値は${s.q2}点である。`, "△"]);
+            else if (k === "exist") { const v = rng.int(s.q1 + 1, s.q3 - 1); if (v === s.q2) continue; st.push([`${v}点の生徒がいる。`, "△"]); }
+          }
+          if (st.length !== p.kinds.length) continue;
+          const A = axisItems(axisOf(30, 100), 24, R("点"));
+          return {
+            key: `bt:${Object.values(s)}:${st.map((x) => x[0]).join("|")}`,
+            text: `${R("下の箱ひげ図は、あるクラスの数学のテストの得点を表したものです。次のことがらが、正しいときは○、正しくないときは×、この図からはわからないときは△を書きましょう。")}[[br]]${st.map((x, i) => `(${i + 1}) ${R(x[0])}`).join("[[br]]")}`,
+            figure: draw(150, 32, [...A.items, ...boxItems(A.X, s, 12)]),
+            answer: { display: st.map((x, i) => `(${i + 1}) ${x[1]}`).join("　") },
+            workspace: { type: "lines", labels: st.map((_, i) => `(${i + 1})`) },
+            meta: { s, st }
+          };
+        }
+        throw new Error("箱ひげ図から いえる ことの 問題が 作れない");
+      },
+      verify(pr) {
+        const { s, st } = pr.meta;
+        if (!(s.min < s.q1 && s.q1 < s.q2 && s.q2 < s.q3 && s.q3 < s.max)) return "じゅんが おかしい";
+        for (const [q, a] of st) {
+          const m = /^(\d+)点以上の生徒は、全体の半数以上/.exec(q);
+          if (m && (Number(m[1]) <= s.q2) !== (a === "○")) return "半数の ○×が ちがう";
+          const md = /^中央値は(\d+)点/.exec(q);
+          if (md && (Number(md[1]) === s.q2) !== (a === "○")) return "中央値の ○×が ちがう";
+        }
+        return null;
+      }
+    };
+    Object.assign(RUBY, { 正しい: "{正|ただ}しい", 正しくない: "{正|ただ}しくない", わからない: "わからない", 最高点: "{最高点|さいこうてん}", 平均値: "{平均値|へいきんち}", 以上: "{以上|いじょう}", 以下: "{以下|いか}", 全体: "{全体|ぜんたい}", ことがら: "ことがら", 次の: "{次|つぎ}の", 書きましょう: "{書|か}きましょう", 図: "{図|ず}" });
+
     // ============================================================
     // 7 確率
     // ============================================================
@@ -37930,7 +38066,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const [k, v] of Object.entries(H)) chuLib.hints[k] = R(v);
 
     Object.assign(chuLib, { nz2, lcm, clean, pAdd, pScale, pMul, keyOrder, lettersTex, monoTex, polyTex, degOf, mono, mTex, mMul, mDiv, LET2, polyOf, lin2, sys, vTex, lineTex, segOf, ptTex, nrm, angMark, rightMark, ticks, seg, vLabel, sideLabel, centroid, fitDraw, rayX, XL, deg, aoLabel, probTex, range, med, fnum });
-    return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, probDice, probPick];
+    return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick];
   })();
   var chu2Grade = (() => {
     const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -37941,7 +38077,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ["c2-03", "一次関数", "{一次関数|いちじかんすう}", "関数", [T("一次関数の式", "c2.linFormula", D), T("変化の割合", "c2.rateChange", D), T("2直線の交点", "c2.intersection", D), T("方程式とグラフ", "c2.eqLine", D), T("一次関数のグラフ", "c2.linGraph", F), T("一次関数の利用", "c2.linWord", W)], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
       ["c2-04", "平行と合同", "{平行|へいこう}と{合同|ごうどう}", "図形", [T("平行線と角", "c2.parallelAngle", F), T("多角形の角", "c2.polygonAngle", D), T("三角形の角", "c2.triAngle", F), T("合同な図形の対応", "c2.congCorr", D), T("三角形の合同条件", "c2.congCond", F), T("仮定と結論", "c2.hypothesis", W), T("証明", "c2.proofFill", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
       ["c2-05", "三角形と四角形", "{三角形|さんかくけい}と{四角形|しかくけい}", "図形", [T("二等辺三角形", "c2.isosceles", F), T("平行四辺形の性質", "c2.paraProps", F), T("平行四辺形になる条件", "c2.quadCond", W), T("平行線と面積", "c2.equalArea", F)], { word: [3, 10], figure: [5, 14] }],
-      ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F)], { word: [4, 10], figure: [3, 20] }],
+      ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F), T("ヒストグラムと箱ひげ図", "c2.boxHist", F), T("箱ひげ図から読み取る", "c2.boxTruth", F)], { word: [4, 10], figure: [3, 20] }],
       ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D)], { drill: [10, 10] }]
     ];
     return {
@@ -43079,6 +43215,113 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
 
     return [lgRead, lgChange, lgAxis, lgSlope, lgEstimate, lgDraw, lgDrawScale, lgTwo, lgCombo, lgWhich, lgShape, crossFill, crossRead, crossTally, classifyMore];
+  })();
+
+  // add/g5BandGraph
+  // 5年「帯グラフと円グラフ」を ふやした 生成器。
+  // テンプレートの THEMES(graph.themes)・makePercents・OTHER・divText を つかう。
+  var g5BandGraph = (() => {
+    const numberQs = (qs) => qs.map((q, i) => `(${i + 1}) ${q}`);
+    const ansJoin = (a) => a.map((x, i) => `(${i + 1}) ${x}`).join("　");
+    const linesWs = (n) => ({ type: "lines", labels: Array.from({ length: n }, (_, i) => `(${i + 1})`) });
+    const FRAC = { 50: 2, 25: 4, 20: 5, 10: 10 };
+    const NS = [50, 80, 120, 150, 200, 250, 300, 400, 500, 600];
+
+    // 割合の グラフで いろいろ 求める
+    // 問い: top(いちばん多い)/sum2(あわせて何%)/times(何倍)/count(何人)/sum2Count(あわせて何人)/frac(およそ何分の1)/whole(全体の数)/diffCount(ちがいは何人)
+    const bandCalc = {
+      id: "g5.bandCalc",
+      grade: 5,
+      instruction: null,
+      defaults: { step: 5, min: 10, asks: ["top", "sum2", "times"] },
+      levels: {
+        basic: { step: 5, min: 10, asks: ["top", "sum2", "times"] },
+        normal: { step: 5, min: 10, asks: ["count", "sum2Count", "frac"] },
+        challenge: { step: 1, min: 6, asks: ["whole", "count", "diffCount"] }
+      },
+      generate(rng, p) {
+        for (let t = 0; t < 600; t++) {
+          const graph = rng.pick(["band", "pie"]), th = rng.pick(THEMES);
+          const k = rng.int(3, Math.min(5, th.items.length));
+          const made = makePercents(rng, { k, step: p.step, min: p.min });
+          if (!made) continue;
+          const names = rng.shuffle(th.items).slice(0, k);
+          const segs = names.map((n, i) => ({ label: n, pct: made.vals[i] })).concat([{ label: OTHER, pct: made.other }]);
+          const u = th.unit, needN = p.asks.some((a) => ["count", "sum2Count", "diffCount", "whole"].includes(a)), hasWhole = p.asks.includes("whole");
+          const Ns = NS.filter((N) => segs.every((s) => N * s.pct % 100 === 0));
+          if (needN && !Ns.length) continue;
+          const N = needN ? rng.pick(Ns) : null;
+          const qs = [], ans = [], asks = [];
+          const pairs = [];
+          for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) pairs.push([i, j]);
+          let ok = true;
+          for (const a of p.asks) {
+            if (a === "top") {
+              qs.push("いちばん{多|おお}いのは{何|なん}ですか。また、それは{全体|ぜんたい}の{何|なん}%ですか。"); ans.push(`${segs[0].label}、${segs[0].pct}%`); asks.push({ a });
+            } else if (a === "sum2") {
+              const [i, j] = rng.pick(pairs);
+              qs.push(`${segs[i].label}と${segs[j].label}をあわせると、{全体|ぜんたい}の{何|なん}%ですか。`); ans.push(`${segs[i].pct + segs[j].pct}%`); asks.push({ a, i, j });
+            } else if (a === "times") {
+              const c = pairs.filter(([i, j]) => segs[i].pct % segs[j].pct === 0 && segs[i].pct > segs[j].pct);
+              if (!c.length) { ok = false; break; }
+              const [i, j] = rng.pick(c);
+              qs.push(`${segs[i].label}は、${segs[j].label}の{何倍|なんばい}ですか。`); ans.push(`${segs[i].pct / segs[j].pct}{倍|ばい}`); asks.push({ a, i, j });
+            } else if (a === "count") {
+              const wi = asks.find((q) => q.a === "whole")?.i, i = rng.pick([...Array(k).keys()].filter((x) => x !== wi)), c = N * segs[i].pct / 100;
+              qs.push(`${segs[i].label}は{何|なん}${u}ですか。`); ans.push(`${N}×${divText(String(segs[i].pct), "100", 2)}＝${c}　${c}${u}`); asks.push({ a, i, c });
+            } else if (a === "sum2Count") {
+              const [i, j] = rng.pick(pairs), c = N * (segs[i].pct + segs[j].pct) / 100;
+              qs.push(`${segs[i].label}と${segs[j].label}をあわせると{何|なん}${u}ですか。`); ans.push(`${c}${u}`); asks.push({ a, i, j, c });
+            } else if (a === "diffCount") {
+              const [i, j] = rng.pick(pairs), c = N * (segs[i].pct - segs[j].pct) / 100;
+              qs.push(`${segs[i].label}は${segs[j].label}より{何|なん}${u}{多|おお}いですか。`); ans.push(`${c}${u}`); asks.push({ a, i, j, c });
+            } else if (a === "frac") {
+              const c = segs.map((s, i) => [s, i]).filter(([s, i]) => i < k && FRAC[s.pct]);
+              if (!c.length) { ok = false; break; }
+              const [s, i] = rng.pick(c);
+              qs.push(`${s.label}は、{全体|ぜんたい}の{何分|なんぶん}の1ですか。`); ans.push(`${FRAC[s.pct]}{分|ぶん}の1`); asks.push({ a, i });
+            } else if (a === "whole") {
+              // 全体は 問題文に 書かない(ここで 求めた 全体を あとの 問いで つかう)
+              const i = rng.int(0, k - 1), W = N, c = W * segs[i].pct / 100;
+              qs.push(`${segs[i].label}は${c}${u}でした。{調|しら}べた{数|かず}は{全部|ぜんぶ}で{何|なん}${u}ですか。`); ans.push(`${c}÷${divText(String(segs[i].pct), "100", 2)}＝${W}　${W}${u}`); asks.push({ a, i, c, W });
+            }
+          }
+          if (!ok) continue;
+          const kind = graph === "band" ? "{帯|おび}グラフ" : "{円|えん}グラフ";
+          const lead = `{下|した}の${kind}は、${th.title}を{調|しら}べて、その{割合|わりあい}を{表|あらわ}したものです。${N && !hasWhole ? `{調|しら}べた{数|かず}は{全部|ぜんぶ}で${N}${u}です。` : ""}`;
+          return {
+            key: `bdc:${graph}:${THEMES.indexOf(th)}:${segs.map((s) => s.label + s.pct).join(",")}:${N}:${JSON.stringify(asks)}`,
+            softKey: `t${THEMES.indexOf(th)}`,
+            text: `${lead}[[br]]${numberQs(qs).join("[[br]]")}`,
+            figure: { type: graph, segments: segs },
+            answer: { display: ansJoin(ans), value: { pcts: segs.map((s) => s.pct) } },
+            workspace: linesWs(qs.length),
+            meta: { graph, segs, N, asks, th: THEMES.indexOf(th) }
+          };
+        }
+        throw new Error("割合の グラフの 問題が 作れない");
+      },
+      verify(pr, p) {
+        const m = pr.meta, segs = pr.figure.segments;
+        if (segs.reduce((a, s) => a + s.pct, 0) !== 100) return "合計が 100%で ない";
+        if (segs.some((s) => s.pct % p.step)) return "きざみが ちがう";
+        const named = segs.slice(0, -1).map((s) => s.pct);
+        if (named.some((x, i) => i && x >= named[i - 1])) return "大きい じゅんで ない";
+        for (const q of m.asks) {
+          const P = (i) => segs[i].pct;
+          if (q.a === "count" && q.c * 100 !== m.N * P(q.i)) return "人数が ちがう";
+          if (q.a === "sum2Count" && q.c * 100 !== m.N * (P(q.i) + P(q.j))) return "あわせた 人数が ちがう";
+          if (q.a === "diffCount" && (q.c * 100 !== m.N * (P(q.i) - P(q.j)) || q.c <= 0)) return "ちがいが ちがう";
+          if (q.a === "times" && P(q.i) % P(q.j)) return "倍が 整数で ない";
+          if (q.a === "frac" && !FRAC[P(q.i)]) return "分数に ならない";
+          if (q.a === "whole" && (q.c * 100 !== q.W * P(q.i) || q.W !== m.N)) return "全体が ちがう";
+          if (["count", "sum2Count", "diffCount"].includes(q.a) && !Number.isInteger(q.c)) return "人数が 整数で ない";
+        }
+        return null;
+      }
+    };
+
+    return [bandCalc];
   })();
 
   // add/g5PieRead
@@ -55709,7 +55952,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5BandGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -56221,7 +56464,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var textWidth = (t2, fs) => [...stripRubyKana(String(t2))].reduce((a, ch) => a + (ch.charCodeAt(0) < 8192 ? 0.6 : 1), 0) * fs;
   var txt = (x, y, t2, fs, anchor = "middle", extra = "") => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" text-anchor="${anchor}" ${extra}>${t2}</text>`;
-  function svgBand({ segments, caption }) {
+  function svgBand({ segments, caption, color, pad }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const x0 = 4, BW2 = 150, FS9 = 3.8;
     let y = caption ? 7 : 1;
     const ys = y + 6;
@@ -56238,24 +56482,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let acc = 0, belowRow = 0, maxRow = -1;
     for (const s of segments) {
       const xa = x0 + BW2 * acc / 100, xb = x0 + BW2 * (acc + s.pct) / 100;
-      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="#000" stroke-width="0.4"/>`;
+      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       const mid2 = (xa + xb) / 2;
       if (textWidth(s.label, FS9) <= xb - xa - 1.5) {
-        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9);
+        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9, "middle", SF);
         belowRow = 0;
       } else {
         const ly = ys + BH + 5 + belowRow * 5;
         maxRow = Math.max(maxRow, belowRow);
-        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(mid2, ly, s.label, FS9);
+        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(mid2, ly, s.label, FS9, "middle", SF);
         belowRow = belowRow ? 0 : 1;
       }
       acc += s.pct;
     }
-    const H6 = ys + BH + (maxRow < 0 ? 2 : maxRow === 0 ? 8 : 13);
+    const H6 = ys + BH + (pad || maxRow > 0 ? 13 : maxRow === 0 ? 8 : 2);
     return `<svg class="band" viewBox="0 0 ${x0 + BW2 + 14} ${H6}" width="${x0 + BW2 + 14}mm" height="${H6}mm" font-family="inherit">${out}</svg>`;
   }
-  function svgPie({ segments }) {
+  function svgPie({ segments, color }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const r = 32, cx = 70, cy = 47, FS9 = 3.8;
     const W3 = 140, H6 = 95;
     const pt3 = (pct, rad3) => {
@@ -56277,19 +56522,19 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const s of segments) {
       if (segments.length > 1) {
         const [x, y] = pt3(acc, r);
-        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#000" stroke-width="0.4"/>`;
+        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       }
       const midPct = acc + s.pct / 2;
       const theta = s.pct / 100 * 2 * Math.PI;
       const chord = 2 * (r * 0.6) * Math.sin(Math.min(theta, Math.PI) / 2);
       if (textWidth(s.label, FS9) <= chord - 1 && s.pct >= 7) {
         const [lx, ly] = pt3(midPct, r * 0.6);
-        out += txt(lx, ly + 1.3, s.label, FS9);
+        out += txt(lx, ly + 1.3, s.label, FS9, "middle", SF);
       } else {
         const [ax, ay] = pt3(midPct, r * 0.85), [bx, by] = pt3(midPct, r + 9);
         const [lx, ly] = pt3(midPct, r + 11);
-        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end");
+        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end", SF);
       }
       acc += s.pct;
     }
@@ -56763,8 +57008,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (fig.type === "multi") return fig.items.map((f13) => figureHtml(f13, policy)).join("");
     if (fig.type === "draw") return `<div class="figure">${svgDraw(fig, (s) => renderText(s, policy))}</div>`;
     const segs = (f13) => (f13.segments || []).map((sg) => ({ label: esc2(renderText(sg.label, policy)), pct: sg.pct }));
-    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null })}</div>`;
-    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig) })}</div>`;
+    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null, color: fig.color, pad: fig.pad })}</div>`;
+    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig), color: fig.color })}</div>`;
     if (fig.type === "dots") return `<div class="figure">${svgDots(fig)}</div>`;
     if (fig.type === "abacus") return `<div class="figure">${svgAbacus(fig, fig.unitLabel ? esc2(renderText(fig.unitLabel, policy)) : "")}</div>`;
     if (fig.type === "tri") return `<div class="figure">${svgTri(fig, (fig.vlabels || []).map((l) => esc2(renderText(l, policy))), (fig.edges || []).map((e) => esc2(renderText(e.text, policy))))}</div>`;
@@ -61136,6 +61381,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           {"label": "割合から数を求める", "generator": "rate.quantity", "kinds": ["drill", "test"], "params": {"types": ["compare"]}},
           {"label": "円グラフとは", "generator": "g5.pieRead", "kinds": ["figure"]},
           {"label": "グラフを読む", "generator": "graph.read", "kinds": ["figure", "test"]},
+          {"label": "グラフでいろいろ求める", "generator": "g5.bandCalc", "kinds": ["figure", "test"]},
           {"label": "グラフに表す", "generator": "graph.draw", "kinds": ["figure", "test"]},
           {"label": "2つのグラフを比べる", "generator": "graph.compare", "kinds": ["figure", "test"]}
         ],
@@ -63306,6 +63552,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "5年「帯グラフと円グラフ」に グラフでいろいろ求める を ふやし、グラフに表す の 答えに 赤い グラフを つけました。中2「データの分布」に ヒストグラムと箱ひげ図・箱ひげ図から読み取る を ふやしました" },
     { d: "26/12/03", t: "4年「変わり方調べ」を ふやしました:表を見てきまりを見つける・変わり方をグラフに表す・場面に合う式をえらぶ(5年「変わり方調べ」にも 場面に合う式をえらぶ)" },
     { d: "26/12/03", t: "6年「データの調べ方」を ふやしました:2つの組をドットプロットでくらべる・度数分布表を読む・ヒストグラムをかく・いろいろなグラフ(中1「データの活用」にも ヒストグラムをかく・2つのデータをくらべる)" },
     { d: "26/12/03", t: "2年「グラフとひょう」を ふやしました:えをかぞえてひょうとグラフに・○のグラフを読む・グラフでくらべる・よこ向きのグラフ・ひょうを見てグラフにかく・グラフを見てひょうに・2つのグラフをくらべる" },

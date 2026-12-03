@@ -147,6 +147,134 @@
   };
   Object.assign(RUBY, { 組: "くみ", 学年: "がくねん", 数学: "すうがく", 得点: "とくてん", いちばん: "いちばん", 生徒: "せいと", 半数: "はんすう", いえる: "いえる" });
 
+  // ヒストグラムと 箱ひげ図の 対応(2026/12 ふやした)
+  const SHAPES = { low: 0.27, high: 0.73, mid: 0.5, wide: null };
+  const KANA3 = ["ア", "イ", "ウ"];
+  function shapeVals(rng, shape, n, lo, hi) {
+    const span = hi - lo, out = [];
+    while (out.length < n) {
+      let v;
+      if (SHAPES[shape] === null) v = rng.int(lo, hi - 1);
+      else {
+        const c = lo + span * SHAPES[shape], s = span * (shape === "mid" ? 0.12 : 0.16);
+        v = Math.round(c + (rng.int(-100, 100) + rng.int(-100, 100) + rng.int(-100, 100)) / 300 * s * 2.2);
+      }
+      if (v >= lo && v < hi) out.push(v);
+    }
+    return out;
+  }
+  // ヒストグラム 3つを 横に ならべた 1つの 図
+  function histRow(datas, lo, w, k) {
+    const C = datas.map((vals) => { const c = Array(k).fill(0); for (const v of vals) c[Math.floor((v - lo) / w)]++; return c; });
+    const top = Math.ceil((Math.max(...C.flat()) + 1) / 2) * 2, bw = 4.4, uy = 30 / top, PW = k * bw + 14, y0 = 40;
+    const items = [];
+    C.forEach((c, j) => {
+      const x0 = 9 + j * PW;
+      items.push(T_(x0 + k * bw / 2, 4.5, `(${j + 1})`, 3.8, { bold: true, halo: false }));
+      for (let i = 0; i <= top; i += 2) {
+        items.push(L_(x0, y0 - i * uy, x0 + k * bw, y0 - i * uy, { w: 0.12, lead: true }));
+        items.push(T_(x0 - 1.2, y0 - i * uy + 1.1, String(i), 2.7, { anchor: "end", halo: false }));
+      }
+      items.push(T_(x0 - 1.2, y0 - top * uy - 3, "(人)", 2.6, { anchor: "middle", halo: false }));
+      c.forEach((n, i) => { if (n) items.push({ t: "poly", pts: [[x0 + i * bw, y0], [x0 + i * bw, y0 - n * uy], [x0 + (i + 1) * bw, y0 - n * uy], [x0 + (i + 1) * bw, y0]], fill: "gray", w: 0.3 }); });
+      items.push(L_(x0, y0, x0 + k * bw, y0, { w: 0.45 }));
+      for (let i = 0; i <= k; i += 2) items.push(T_(x0 + i * bw, y0 + 4.2, String(lo + i * w), 2.7, { halo: false }));
+      items.push(T_(x0 + k * bw + 1, y0 + 4.2, "(分)", 2.6, { anchor: "start", halo: false }));
+    });
+    return draw(9 + 3 * PW, y0 + 7, items);
+  }
+  const boxHist = {
+    id: "c2.boxHist",
+    instruction: null,
+    defaults: { n: 30 },
+    levels: lv({ n: 30 }, { n: 30 }, { n: 35 }),
+    generate(rng, p) {
+      const lo = 0, hi = 50, w = 5, k = 10;
+      for (let t = 0; t < 300; t++) {
+        const shapes = rng.shuffle(Object.keys(SHAPES)).slice(0, 3);
+        const data = shapes.map((sh) => shapeVals(rng, sh, p.n, lo, hi));
+        const S = data.map(quart);
+        // 箱ひげ図が はっきり ちがう(中央値か 四分位範囲が 4いじょう ちがう)
+        let ok = true;
+        for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.abs(S[i].q2 - S[j].q2) < 4 && Math.abs((S[i].q3 - S[i].q1) - (S[j].q3 - S[j].q1)) < 4) ok = false;
+        if (!ok) continue;
+        const order = rng.shuffle([0, 1, 2]);   // 箱ひげ図 ア・イ・ウ が どの データか
+        const ax = axisOf(lo, hi), A = axisItems(ax, 52, R("分"));
+        const items = [...A.items];
+        order.forEach((d, r) => items.push(...boxItems(A.X, S[d], 10 + r * 14), T_(3, 10 + r * 14 + 1.2, KANA3[r], 3.8, { anchor: "end", halo: false })));
+        const ans = data.map((_, i) => KANA3[order.indexOf(i)]);
+        return {
+          key: `bh:${shapes}:${S.map((s) => Object.values(s))}:${order}`,
+          text: `${R("下の(1)〜(3)のヒストグラムは、3つのクラスの通学時間を表したものです。それぞれのヒストグラムに合う箱ひげ図を、ア〜ウから選びましょう。")}`,
+          figure: { type: "multi", items: [histRow(data, lo, w, k), draw(150, 60, items.map((it) => shiftItem(it, 6, 0)))] },
+          answer: { display: ans.map((a, i) => `(${i + 1}) ${a}`).join("　") },
+          workspace: { type: "lines", labels: ["(1)", "(2)", "(3)"] },
+          meta: { data, order }
+        };
+      }
+      throw new Error("ヒストグラムと箱ひげ図の問題が作れない");
+    },
+    verify(pr) {
+      const { data, order } = pr.meta;
+      const want = data.map((_, i) => `(${i + 1}) ${KANA3[order.indexOf(i)]}`).join("　");
+      if (want !== pr.answer.display) return "答えが ちがう";
+      if (data.some((v) => v.some((x) => x < 0 || x >= 50))) return "データが はんいの そと";
+      return null;
+    }
+  };
+  Object.assign(RUBY, { 通学時間: "{通学時間|つうがくじかん}", 選びましょう: "{選|えら}びましょう", 分: "{分|ふん}" });
+
+  // 箱ひげ図から いえる こと(○・×・△)
+  const boxTruth = {
+    id: "c2.boxTruth",
+    instruction: null,
+    defaults: { kinds: ["med", "range", "iqr", "half"] },
+    levels: lv({ kinds: ["med", "range", "iqr", "max"] }, { kinds: ["med", "iqr", "half", "quarter"] }, { kinds: ["half", "quarter", "mean", "exist"] }),
+    generate(rng, p) {
+      for (let t = 0; t < 300; t++) {
+        const th = { unit: "点" };
+        const s = randSummary(rng, 30, 100);
+        const iqr = s.q3 - s.q1, rg = s.max - s.min;
+        if (iqr === rg - iqr || s.q2 - 5 <= s.q1 || s.q3 + 5 >= s.max) continue;
+        const st = [];
+        for (const k of rng.shuffle(p.kinds)) {
+          const tr = rng.chance(0.5);
+          if (k === "med") st.push([`中央値は${tr ? s.q2 : s.q2 + rng.pick([-5, 5])}点である。`, tr ? "○" : "×"]);
+          else if (k === "range") st.push([`範囲は${tr ? rg : iqr}点である。`, tr ? "○" : "×"]);
+          else if (k === "iqr") st.push([`四分位範囲は${tr ? iqr : rg}点である。`, tr ? "○" : "×"]);
+          else if (k === "max") st.push([`最高点は${tr ? s.max : s.q3}点である。`, tr ? "○" : "×"]);
+          else if (k === "half") st.push(tr ? [`${s.q2 - 5}点以上の生徒は、全体の半数以上いる。`, "○"] : [`${s.q3 + 5}点以上の生徒は、全体の半数以上いる。`, "×"]);
+          else if (k === "quarter") st.push(tr ? [`${s.q3}点以上の生徒は、全体のおよそ25%である。`, "○"] : [`${s.q1}点以下の生徒は、全体のおよそ50%である。`, "×"]);
+          else if (k === "mean") st.push([`平均値は${s.q2}点である。`, "△"]);
+          else if (k === "exist") { const v = rng.int(s.q1 + 1, s.q3 - 1); if (v === s.q2) continue; st.push([`${v}点の生徒がいる。`, "△"]); }
+        }
+        if (st.length !== p.kinds.length) continue;
+        const A = axisItems(axisOf(30, 100), 24, R("点"));
+        return {
+          key: `bt:${Object.values(s)}:${st.map((x) => x[0]).join("|")}`,
+          text: `${R("下の箱ひげ図は、あるクラスの数学のテストの得点を表したものです。次のことがらが、正しいときは○、正しくないときは×、この図からはわからないときは△を書きましょう。")}[[br]]${st.map((x, i) => `(${i + 1}) ${R(x[0])}`).join("[[br]]")}`,
+          figure: draw(150, 32, [...A.items, ...boxItems(A.X, s, 12)]),
+          answer: { display: st.map((x, i) => `(${i + 1}) ${x[1]}`).join("　") },
+          workspace: { type: "lines", labels: st.map((_, i) => `(${i + 1})`) },
+          meta: { s, st }
+        };
+      }
+      throw new Error("箱ひげ図から いえる ことの 問題が 作れない");
+    },
+    verify(pr) {
+      const { s, st } = pr.meta;
+      if (!(s.min < s.q1 && s.q1 < s.q2 && s.q2 < s.q3 && s.q3 < s.max)) return "じゅんが おかしい";
+      for (const [q, a] of st) {
+        const m = /^(\d+)点以上の生徒は、全体の半数以上/.exec(q);
+        if (m && (Number(m[1]) <= s.q2) !== (a === "○")) return "半数の ○×が ちがう";
+        const md = /^中央値は(\d+)点/.exec(q);
+        if (md && (Number(md[1]) === s.q2) !== (a === "○")) return "中央値の ○×が ちがう";
+      }
+      return null;
+    }
+  };
+  Object.assign(RUBY, { 正しい: "{正|ただ}しい", 正しくない: "{正|ただ}しくない", わからない: "わからない", 最高点: "{最高点|さいこうてん}", 平均値: "{平均値|へいきんち}", 以上: "{以上|いじょう}", 以下: "{以下|いか}", 全体: "{全体|ぜんたい}", ことがら: "ことがら", 次の: "{次|つぎ}の", 書きましょう: "{書|か}きましょう", 図: "{図|ず}" });
+
   // ============================================================
   // 7 確率
   // ============================================================
@@ -295,7 +423,7 @@
   for (const [k, v] of Object.entries(H)) chuLib.hints[k] = R(v);
 
   Object.assign(chuLib, { nz2, lcm, clean, pAdd, pScale, pMul, keyOrder, lettersTex, monoTex, polyTex, degOf, mono, mTex, mMul, mDiv, LET2, polyOf, lin2, sys, vTex, lineTex, segOf, ptTex, nrm, angMark, rightMark, ticks, seg, vLabel, sideLabel, centroid, fitDraw, rayX, XL, deg, aoLabel, probTex, range, med, fnum });
-  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, probDice, probPick];
+  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick];
 })();
 var chu2Grade = (() => {
   const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -306,7 +434,7 @@ var chu2Grade = (() => {
     ["c2-03", "一次関数", "{一次関数|いちじかんすう}", "関数", [T("一次関数の式", "c2.linFormula", D), T("変化の割合", "c2.rateChange", D), T("2直線の交点", "c2.intersection", D), T("方程式とグラフ", "c2.eqLine", D), T("一次関数のグラフ", "c2.linGraph", F), T("一次関数の利用", "c2.linWord", W)], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
     ["c2-04", "平行と合同", "{平行|へいこう}と{合同|ごうどう}", "図形", [T("平行線と角", "c2.parallelAngle", F), T("多角形の角", "c2.polygonAngle", D), T("三角形の角", "c2.triAngle", F), T("合同な図形の対応", "c2.congCorr", D), T("三角形の合同条件", "c2.congCond", F), T("仮定と結論", "c2.hypothesis", W), T("証明", "c2.proofFill", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
     ["c2-05", "三角形と四角形", "{三角形|さんかくけい}と{四角形|しかくけい}", "図形", [T("二等辺三角形", "c2.isosceles", F), T("平行四辺形の性質", "c2.paraProps", F), T("平行四辺形になる条件", "c2.quadCond", W), T("平行線と面積", "c2.equalArea", F)], { word: [3, 10], figure: [5, 14] }],
-    ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F)], { word: [4, 10], figure: [3, 20] }],
+    ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F), T("ヒストグラムと箱ひげ図", "c2.boxHist", F), T("箱ひげ図から読み取る", "c2.boxTruth", F)], { word: [4, 10], figure: [3, 20] }],
     ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D)], { drill: [10, 10] }]
   ];
   return {

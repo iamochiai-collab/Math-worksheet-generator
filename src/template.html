@@ -4445,12 +4445,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
                   ["{百分率|ひゃくぶんりつ}(%)", ...segs.map(() => ""), "100"]
                 ]
               },
-              { type: graph, segments: [] }
+              { type: graph, segments: [], pad: true }
             ]
           },
           answer: {
-            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) ${kind}は(1)の{割合|わりあい}で{区切|くぎ}る`,
-            value: { pcts: segs.map((s) => s.pct) }
+            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) {下|した}の${kind}`,
+            value: { pcts: segs.map((s) => s.pct) },
+            // 答えの ページ:表に 百分率、グラフは 赤で 区切る
+            figure: {
+              type: "multi",
+              items: [
+                { type: "table", head: ["{種類|しゅるい}", ...segs.map((s) => s.label), "{合計|ごうけい}"], rows: [[`{数|かず}(${th.unit})`, ...counts.map(String), String(N3)], ["{百分率|ひゃくぶんりつ}(%)", ...segs.map((s) => String(s.pct)), "100"]] },
+                { type: graph, segments: segs, color: "#d7263d", pad: true }
+              ]
+            }
           },
           workspace: { type: "none" },
           meta: { graph, N: N3, segs, counts }
@@ -34333,7 +34341,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var textWidth = (t2, fs) => [...stripRubyKana(String(t2))].reduce((a, ch) => a + (ch.charCodeAt(0) < 8192 ? 0.6 : 1), 0) * fs;
   var txt = (x, y, t2, fs, anchor = "middle", extra = "") => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" text-anchor="${anchor}" ${extra}>${t2}</text>`;
-  function svgBand({ segments, caption }) {
+  function svgBand({ segments, caption, color, pad }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const x0 = 4, BW2 = 150, FS9 = 3.8;
     let y = caption ? 7 : 1;
     const ys = y + 6;
@@ -34350,24 +34359,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let acc = 0, belowRow = 0, maxRow = -1;
     for (const s of segments) {
       const xa = x0 + BW2 * acc / 100, xb = x0 + BW2 * (acc + s.pct) / 100;
-      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="#000" stroke-width="0.4"/>`;
+      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       const mid2 = (xa + xb) / 2;
       if (textWidth(s.label, FS9) <= xb - xa - 1.5) {
-        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9);
+        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9, "middle", SF);
         belowRow = 0;
       } else {
         const ly = ys + BH + 5 + belowRow * 5;
         maxRow = Math.max(maxRow, belowRow);
-        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(mid2, ly, s.label, FS9);
+        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(mid2, ly, s.label, FS9, "middle", SF);
         belowRow = belowRow ? 0 : 1;
       }
       acc += s.pct;
     }
-    const H6 = ys + BH + (maxRow < 0 ? 2 : maxRow === 0 ? 8 : 13);
+    const H6 = ys + BH + (pad || maxRow > 0 ? 13 : maxRow === 0 ? 8 : 2);
     return `<svg class="band" viewBox="0 0 ${x0 + BW2 + 14} ${H6}" width="${x0 + BW2 + 14}mm" height="${H6}mm" font-family="inherit">${out}</svg>`;
   }
-  function svgPie({ segments }) {
+  function svgPie({ segments, color }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const r = 32, cx = 70, cy = 47, FS9 = 3.8;
     const W3 = 140, H6 = 95;
     const pt3 = (pct, rad3) => {
@@ -34389,19 +34399,19 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const s of segments) {
       if (segments.length > 1) {
         const [x, y] = pt3(acc, r);
-        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#000" stroke-width="0.4"/>`;
+        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       }
       const midPct = acc + s.pct / 2;
       const theta = s.pct / 100 * 2 * Math.PI;
       const chord = 2 * (r * 0.6) * Math.sin(Math.min(theta, Math.PI) / 2);
       if (textWidth(s.label, FS9) <= chord - 1 && s.pct >= 7) {
         const [lx, ly] = pt3(midPct, r * 0.6);
-        out += txt(lx, ly + 1.3, s.label, FS9);
+        out += txt(lx, ly + 1.3, s.label, FS9, "middle", SF);
       } else {
         const [ax, ay] = pt3(midPct, r * 0.85), [bx, by] = pt3(midPct, r + 9);
         const [lx, ly] = pt3(midPct, r + 11);
-        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end");
+        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end", SF);
       }
       acc += s.pct;
     }
@@ -34875,8 +34885,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (fig.type === "multi") return fig.items.map((f13) => figureHtml(f13, policy)).join("");
     if (fig.type === "draw") return `<div class="figure">${svgDraw(fig, (s) => renderText(s, policy))}</div>`;
     const segs = (f13) => (f13.segments || []).map((sg) => ({ label: esc2(renderText(sg.label, policy)), pct: sg.pct }));
-    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null })}</div>`;
-    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig) })}</div>`;
+    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null, color: fig.color, pad: fig.pad })}</div>`;
+    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig), color: fig.color })}</div>`;
     if (fig.type === "dots") return `<div class="figure">${svgDots(fig)}</div>`;
     if (fig.type === "abacus") return `<div class="figure">${svgAbacus(fig, fig.unitLabel ? esc2(renderText(fig.unitLabel, policy)) : "")}</div>`;
     if (fig.type === "tri") return `<div class="figure">${svgTri(fig, (fig.vlabels || []).map((l) => esc2(renderText(l, policy))), (fig.edges || []).map((e) => esc2(renderText(e.text, policy))))}</div>`;
@@ -41487,6 +41497,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/03", t: "5年「帯グラフと円グラフ」に グラフでいろいろ求める を ふやし、グラフに表す の 答えに 赤い グラフを つけました。中2「データの分布」に ヒストグラムと箱ひげ図・箱ひげ図から読み取る を ふやしました" },
     { d: "26/12/03", t: "4年「変わり方調べ」を ふやしました:表を見てきまりを見つける・変わり方をグラフに表す・場面に合う式をえらぶ(5年「変わり方調べ」にも 場面に合う式をえらぶ)" },
     { d: "26/12/03", t: "6年「データの調べ方」を ふやしました:2つの組をドットプロットでくらべる・度数分布表を読む・ヒストグラムをかく・いろいろなグラフ(中1「データの活用」にも ヒストグラムをかく・2つのデータをくらべる)" },
     { d: "26/12/03", t: "2年「グラフとひょう」を ふやしました:えをかぞえてひょうとグラフに・○のグラフを読む・グラフでくらべる・よこ向きのグラフ・ひょうを見てグラフにかく・グラフを見てひょうに・2つのグラフをくらべる" },
