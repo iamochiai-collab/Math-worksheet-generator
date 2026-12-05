@@ -1,0 +1,12 @@
+{"g1-12": [
+ {"label": "かたちの なかま", "generator": "g1.solidSort", "kinds": ["figure", "test"]},
+ {"label": "かたちを うつす", "generator": "g1.solidTrace", "kinds": ["figure", "test"]},
+ {"label": "かたちを かぞえる", "generator": "g1.solidCount", "kinds": ["figure", "test"]},
+ {"label": "かたちあて", "generator": "g1.solidGuess", "kinds": ["figure", "test"]}
+],
+"g1-15": [
+ {"label": "じんとりあそび", "generator": "g1.areaJintori", "kinds": ["figure", "test"]},
+ {"label": "タイルの まいすうで くらべる", "generator": "g1.areaTiles", "kinds": ["figure", "test"]},
+ {"label": "かさねて くらべる", "generator": "g1.areaOverlap", "kinds": ["figure", "test"]},
+ {"label": "ますの かずで 3つを くらべる", "generator": "g1.areaGrid3", "kinds": ["figure", "test"]}
+]}
