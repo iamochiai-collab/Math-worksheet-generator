@@ -38027,6 +38027,81 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const probDice = probGen("c2.probDice", DICE, lv({ types: ["one", "coin"] }, { types: ["one", "two", "coin"] }, { types: ["two", "two", "coin"] }));
     const probPick = probGen("c2.probPick", PICK, lv({ types: ["card1", "people"] }, { types: ["card1", "card2", "balls", "people"] }, { types: ["card2", "balls", "lots", "people"] }));
 
+    // 場合の数(樹形図・表で 数える)。2026/12 ふやした
+    const fact = (n) => n <= 1 ? 1 : n * fact(n - 1);
+    const CASES = {
+      line: (rng) => { const n = rng.int(3, 4); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人が1列に並ぶとき、並び方は全部で何通りありますか。`, c: fact(n) }; },
+      pick2: (rng) => { const n = rng.int(4, 7); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、2人の当番を選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) / 2 }; },
+      role2: (rng) => { const n = rng.int(3, 5); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、委員長と副委員長を1人ずつ選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) }; },
+      coins: (rng) => { const n = rng.int(2, 4); return { t: `${n}枚の硬貨を同時に投げるとき、${OMOTE}と${URA}の出方は全部で何通りありますか。`, c: 2 ** n }; },
+      num2: (rng) => { const n = rng.int(3, 5); return { t: `${range(1, n).join("，")}の${n}枚のカードから2枚を選んで並べ、2けたの整数をつくるとき、整数は全部で何通りできますか。`, c: n * (n - 1) }; },
+      sum: (rng) => {
+        const k = rng.int(4, 10);
+        let c = 0;
+        for (const a of range(1, 6)) for (const b of range(1, 6)) if (a + b === k) c++;
+        return { t: `大小2個のさいころを同時に投げるとき、出る目の和が${k}になる場合は何通りありますか。`, c };
+      },
+      pick3: (rng) => { const n = rng.int(4, 6); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、3人の代表を選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) * (n - 2) / 6 }; },
+      num3: (rng) => { const n = rng.int(3, 5); return { t: `${range(1, n).join("，")}の${n}枚のカードから3枚を選んで並べ、3けたの整数をつくるとき、整数は全部で何通りできますか。`, c: n * (n - 1) * (n - 2) }; },
+      food: (rng) => { const a = rng.int(2, 4), b = rng.int(2, 3); return { t: `主食が${a}種類、飲み物が${b}種類あります。主食と飲み物を1種類ずつ選ぶとき、組み合わせは全部で何通りありますか。`, c: a * b }; }
+    };
+    Object.assign(RUBY, { 並ぶ: "{並|なら}ぶ", 並び方: "{並|なら}び{方|かた}", 並べ: "{並|なら}べ", 通り: "{通|とお}り", 何通り: "{何通|なんとお}り", 当番: "とうばん", 代表: "だいひょう", 選び方: "{選|えら}び{方|かた}", 委員長: "いいんちょう", 副委員長: "ふくいいんちょう", 出方: "{出|で}{方|かた}", 整数: "せいすう", 場合: "ばあい", 主食: "しゅしょく", 種類: "しゅるい", 飲み物: "{飲|の}み{物|もの}", 組み合わせ: "{組|く}み{合|あ}わせ", 同時に: "どうじに", 和: "わ" });
+    const caseCount = {
+      id: "c2.caseCount",
+      instruction: R("次の問いに答えましょう。樹形図や表をかいて考えましょう。"),
+      defaults: { types: ["coins", "food", "line"] },
+      levels: lv({ types: ["coins", "food", "line", "sum"] }, { types: ["line", "pick2", "role2", "num2", "sum"] }, { types: ["pick2", "role2", "pick3", "num3", "num2"] }),
+      generate(rng, p, ctx) {
+        const type = typeOf(rng, p, ctx), r = CASES[type](rng);
+        const text = R(r.t).replace("2{人|にん}の", "{2人|ふたり}の");
+        return { key: `cc:${type}:${r.t}`, softKey: type, text, wide: true, answer: { display: `${r.c}${R("通り")}` }, workspace: { type: "none" }, meta: { c: r.c } };
+      },
+      verify(pr) { return pr.meta.c > 0 ? null : "0通り"; }
+    };
+
+    // 起こらない確率・少なくとも
+    const NOTS = {
+      comp: (rng) => {
+        const n = rng.pick([5, 6, 7, 8, 9, 10, 12]), k = rng.int(1, n - 1);
+        return { t: `当たりくじを引く確率が[[f:${Q(k, n)[0]}/${Q(k, n)[1]}]]のくじがあります。このくじを1本引くとき、当たりくじを引かない確率を求めましょう。`, c: n - k, n };
+      },
+      coinAtLeast: (rng) => { const m = rng.int(2, 4); return { t: `${m}枚の硬貨を同時に投げるとき、少なくとも1枚は${OMOTE}が出る確率を求めましょう。`, c: 2 ** m - 1, n: 2 ** m }; },
+      diceAtLeast: (rng) => {
+        const v = rng.int(1, 6);
+        return { t: `大小2個のさいころを同時に投げるとき、少なくとも1個は${v}の目が出る確率を求めましょう。`, c: 11, n: 36 };
+      },
+      diceNot: (rng) => {
+        const k = rng.int(5, 9);
+        let c = 0;
+        for (const a of range(1, 6)) for (const b of range(1, 6)) if (a + b !== k) c++;
+        return { t: `大小2個のさいころを同時に投げるとき、出る目の和が${k}にならない確率を求めましょう。`, c, n: 36 };
+      },
+      ballsNot: (rng) => {
+        const r = rng.int(2, 4), w = rng.int(2, 3), N = r + w;
+        let c = 0, n = 0;
+        for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { n++; if ((i < r) + (j < r) < 2) c++; }
+        return { t: `赤玉${r}個と白玉${w}個が入っている袋から、同時に2個の玉を取り出すとき、少なくとも1個は白玉である確率を求めましょう。`, c, n };
+      }
+    };
+    Object.assign(RUBY, { 引かない: "{引|ひ}かない", 少なくとも: "{少|すく}なくとも", ならない: "ならない", 求めましょう: "{求|もと}めましょう", 袋: "ふくろ" });
+    const probNot = {
+      id: "c2.probNot",
+      instruction: null,
+      defaults: { types: ["comp", "coinAtLeast"] },
+      levels: lv({ types: ["comp", "coinAtLeast", "diceNot"] }, { types: ["comp", "coinAtLeast", "diceNot", "diceAtLeast"] }, { types: ["diceAtLeast", "diceNot", "ballsNot", "coinAtLeast"] }),
+      generate(rng, p, ctx) {
+        const type = typeOf(rng, p, ctx), r = NOTS[type](rng);
+        const text = R(r.t);
+        return { key: `pn:${type}:${r.t}`, softKey: type, text, wide: true, answer: { display: probTex(r.c, r.n) }, workspace: { type: "none" }, meta: { c: r.c, n: r.n, type } };
+      },
+      verify(pr) {
+        const { c, n } = pr.meta;
+        return c > 0 && c < n ? null : "確率が 0か 1";
+      }
+    };
+    Object.assign(RUBY, { 求めましょう: "{求|もと}めましょう" });
+
+
     // ===== ヒント =====
     Object.assign(RUBY, { 分配法則: "ぶんぱいほうそく", 項: "こう", 同類項: "どうるいこう", 符号: "ふごう", 代入: "だいにゅう", 加減法: "かげんほう", 代入法: "だいにゅうほう", 消去: "しょうきょ", 両辺: "りょうへん", 移項: "いこう", 左辺: "さへん", 求め: "{求|もと}め", 未知数: "みちすう", 確かめ: "{確|たし}かめ", 単位: "たんい", 決めて: "{決|き}めて", 対応: "たいおう", 順に: "{順|じゅん}に", 書き: "{書|か}き", 書きます: "{書|か}きます", 調べ: "{調|しら}べ", 起こり: "{起|お}こり", 場合: "ばあい", 全部で: "{全部|ぜんぶ}で", 同様に確からしい: "{同様|どうよう}に{確|たし}からしい", 半分: "はんぶん", 箱: "はこ", 長い: "{長|なが}い", 部分: "ぶぶん", 散らばり: "{散|ち}らばり", 大きい: "{大|おお}きい", 等しく: "{等|ひと}しく", 外側: "そとがわ", 合わせる: "{合|あ}わせる", 使います: "{使|つか}います", 底角: "ていかく", 頂角: "ちょうかく", 平行線: "へいこうせん", 底辺: "ていへん", 共通な: "{共通|きょうつう}な", 等しい: "{等|ひと}しい", 樹形図: "じゅけいず", 表や: "{表|ひょう}や", 表: "ひょう", 数え: "{数|かぞ}え", 起こらない: "{起|お}こらない", 交わる: "{交|まじ}わる", 変わります: "{変|か}わります", 変えて: "{変|か}えて", 逆数: "ぎゃくすう", 一定: "いってい", 速さ: "{速|はや}さ", 道のり: "{道|みち}のり", 時間: "じかん", 増える: "{増|ふ}える", 読み: "{読|よ}み" });
     const H = {
@@ -38066,7 +38141,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const [k, v] of Object.entries(H)) chuLib.hints[k] = R(v);
 
     Object.assign(chuLib, { nz2, lcm, clean, pAdd, pScale, pMul, keyOrder, lettersTex, monoTex, polyTex, degOf, mono, mTex, mMul, mDiv, LET2, polyOf, lin2, sys, vTex, lineTex, segOf, ptTex, nrm, angMark, rightMark, ticks, seg, vLabel, sideLabel, centroid, fitDraw, rayX, XL, deg, aoLabel, probTex, range, med, fnum });
-    return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick];
+    return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick, caseCount, probNot];
   })();
   var chu2Grade = (() => {
     const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -38078,7 +38153,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ["c2-04", "平行と合同", "{平行|へいこう}と{合同|ごうどう}", "図形", [T("平行線と角", "c2.parallelAngle", F), T("多角形の角", "c2.polygonAngle", D), T("三角形の角", "c2.triAngle", F), T("合同な図形の対応", "c2.congCorr", D), T("三角形の合同条件", "c2.congCond", F), T("仮定と結論", "c2.hypothesis", W), T("証明", "c2.proofFill", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
       ["c2-05", "三角形と四角形", "{三角形|さんかくけい}と{四角形|しかくけい}", "図形", [T("二等辺三角形", "c2.isosceles", F), T("平行四辺形の性質", "c2.paraProps", F), T("平行四辺形になる条件", "c2.quadCond", W), T("平行線と面積", "c2.equalArea", F)], { word: [3, 10], figure: [5, 14] }],
       ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F), T("ヒストグラムと箱ひげ図", "c2.boxHist", F), T("箱ひげ図から読み取る", "c2.boxTruth", F)], { word: [4, 10], figure: [3, 20] }],
-      ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D)], { drill: [10, 10] }]
+      ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D), T("場合の数", "c2.caseCount", D), T("起こらない確率・少なくとも", "c2.probNot", D)], { drill: [10, 10] }]
     ];
     return {
       grade: 8,
@@ -39320,6 +39395,58 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
     Object.assign(RUBY, { 向かい合う: "{向|む}かい{合|あ}う", 何倍: "なんばい", 倍: "ばい", 円周: "えんしゅう", 間: "あいだ", 個: "こ", 対する: "{対|たい}する" });
 
+    // 2つの 角を 求める(直径・二等辺三角形 と 円周角)。2026/12 ふやした
+    const YL = V("y");
+    const inscribed2 = {
+      id: "c3.inscribed2",
+      instruction: null,
+      defaults: { types: ["diam2", "iso"] },
+      levels: lv({ types: ["diam2", "iso"] }, { types: ["diam2", "iso"] }, { types: ["diam2", "iso"] }),
+      generate(rng, p, ctx) {
+        const type = typeOf(rng, p, ctx), base = rng.int(0, 359), items = circleBase();
+        const dotO = [{ t: "dot", x: OC[0], y: OC[1], r: 0.8 }, T_(OC[0] + 2.4, OC[1] + 4.2, "O", 3.4, { bold: true })];
+        if (type === "diam2") {
+          const a = rng.int(4, 13) * 5, s = rng.chance(0.5) ? 1 : -1, k = rng.int(40, 140);
+          const A = onC(base), B = onC(base + 180), C = onC(base + 180 + 2 * a * s), D = onC(base + 180 - s * k);
+          items.push(seg(A, B), seg(A, C), seg(B, C), seg(A, D), seg(D, C), cLabel(A, "A"), cLabel(B, "B"), cLabel(C, "C"), cLabel(D, "D"), ...dotO);
+          items.push(...angMark(A, B, C, deg(a), { r: 7 }), ...angMark(C, A, B, XL, { r: 5 }), ...angMark(D, A, C, YL, { r: 6 }));
+          return { key: `i2:d:${base}:${a}:${s}:${k}`, softKey: type, text: `${R("下の図で、線分ABは円Oの直径です。")}∠${XL}${R("と")}∠${YL}${R("の大きさを求めましょう。")}`, figure: fitDraw(items), answer: { display: `∠${XL}＝90°　∠${YL}＝${90 - a}°` }, workspace: { type: "none" }, meta: { type, a } };
+        }
+        const a = rng.int(4, 14) * 5, cen = 180 - 2 * a;
+        const A = onC(base), B = onC(base + cen), C = onC(base + cen + (360 - cen) * (0.35 + 0.3 * rng.next()));
+        items.push(seg(OC, A), seg(OC, B), seg(A, B), seg(C, A), seg(C, B), cLabel(A, "A"), cLabel(B, "B"), cLabel(C, "C"), ...dotO);
+        items.push(...angMark(A, OC, B, deg(a), { r: 6 }), ...angMark(OC, A, B, XL, { r: 4.5 }), ...angMark(C, A, B, YL, { r: 6 }));
+        return { key: `i2:i:${base}:${a}`, softKey: type, text: `${R("下の図で、点Oは円の中心です。")}∠${XL}${R("と")}∠${YL}${R("の大きさを求めましょう。")}`, figure: fitDraw(items), answer: { display: `∠${XL}＝${cen}°　∠${YL}＝${cen / 2}°` }, workspace: { type: "none" }, meta: { type, a } };
+      },
+      verify(pr) {
+        const { type, a } = pr.meta;
+        if (type === "diam2" && !(a > 0 && a < 90)) return "角が おかしい";
+        if (type === "iso" && !(a > 0 && a < 90)) return "角が おかしい";
+        return null;
+      }
+    };
+    // 円周角の定理の逆:4点が 1つの円周上に あるか
+    const concyclic = {
+      id: "c3.concyclic",
+      instruction: R("点C，Dが直線ABについて同じ側にあります。次の問いに答えましょう。"),
+      defaults: { types: ["judge", "find"] },
+      levels: lv({ types: ["judge"] }, { types: ["judge", "find"] }, { types: ["judge", "find", "find"] }),
+      generate(rng, p, ctx) {
+        const type = typeOf(rng, p, ctx), a = rng.int(5, 16) * 5;
+        if (type === "judge") {
+          const same = rng.chance(0.5), b = same ? a : a + rng.pick([-10, -5, 5, 10]);
+          return { key: `cy:j:${a}:${b}`, text: R(`∠ACB＝${a}°，∠ADB＝${b}°のとき、4点A，B，C，Dは1つの円周上にありますか。`), wide: true, answer: { display: R(same ? "ある" : "ない") }, workspace: { type: "none" }, meta: { a, b, type } };
+        }
+        return { key: `cy:f:${a}`, text: R(`∠ACB＝${a}°です。4点A，B，C，Dが1つの円周上にあるとき、∠ADBの大きさを求めましょう。`), wide: true, answer: { display: `${a}°` }, workspace: { type: "none" }, meta: { a, type } };
+      },
+      verify(pr) {
+        const { a, b, type } = pr.meta;
+        if (type === "judge" && (pr.answer.display.includes("ある") !== (a === b))) return "判定が ちがう";
+        return null;
+      }
+    };
+    Object.assign(RUBY, { 同じ側: "{同|おな}じ{側|がわ}", 直線: "ちょくせん", 円周上: "えんしゅうじょう", ありますか: "ありますか", 点: "てん" });
+
     // ============================================================
     // 7 三平方の定理
     // ============================================================
@@ -39568,6 +39695,80 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     };
 
+    // 標本の 平均値から 全体を 見つもる。2026/12 ふやした
+    const MEANS = [
+      { thing: "畑でとれたじゃがいも", unit: "g", lo: 120, hi: 200, N: [2000, 3000, 5000], big: "kg" },
+      { thing: "木になっているみかん", unit: "g", lo: 80, hi: 120, N: [1000, 2000, 3000], big: "kg" },
+      { thing: "養殖場の魚", unit: "g", lo: 250, hi: 400, N: [1000, 2000, 4000], big: "kg" }
+    ];
+    Object.assign(RUBY, { 畑: "はたけ", 木: "き", 養殖場: "ようしょくじょう", 重さ: "{重|おも}さ", はかる: "はかる", 平均値: "へいきんち", 重さの合計: "{重|おも}さの{合計|ごうけい}", およそ: "およそ", 何kg: "{何|なん}kg", 個: "こ", 匹: "ひき" });
+    const sampleMean = {
+      id: "c3.sampleMean",
+      instruction: null,
+      defaults: {},
+      levels: lv({ n: 5 }, { n: 8 }, { n: 10 }),
+      generate(rng, p) {
+        for (let t = 0; t < 500; t++) {
+          const m = rng.pick(MEANS), n = p.n || 8;
+          const vals = Array.from({ length: n }, () => rng.int(m.lo, m.hi));
+          const sum = vals.reduce((a, b) => a + b, 0);
+          if (sum % n) continue;
+          const mean = sum / n, N = rng.pick(m.N), tot = mean * N / 1000;
+          if (!Number.isInteger(tot)) continue;
+          const cnt = m.thing.endsWith("魚") ? "匹" : "個";
+          return {
+            key: `sm:${m.thing}:${vals.join(",")}:${N}`,
+            softKey: m.thing,
+            text: R(`${m.thing}から、無作為に${n}${cnt}を選んで重さをはかると、次のようでした(単位は${m.unit})。`) + `[[br]]${vals.join("，")}[[br]]` + R(`(1) 標本の平均値を求めましょう。[[br]](2) ${m.thing}が全部で${N}${cnt}あるとき、重さの合計はおよそ何kgと考えられますか。`),
+            answer: { display: `(1) ${mean}${m.unit}　(2) ${R("およそ")}${tot}kg`, value: [mean, tot] },
+            workspace: { type: "lines", labels: ["(1)", "(2)"] },
+            meta: { vals, N }
+          };
+        }
+        throw new Error("標本平均の 問題が つくれない");
+      },
+      verify(pr) {
+        const { vals, N } = pr.meta, mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        if (mean !== pr.answer.value[0] || mean * N / 1000 !== pr.answer.value[1]) return "答えが ちがう";
+        return null;
+      }
+    };
+    // 標本の 取り出し方として 正しい もの
+    const GOODS = [
+      { t: "ある中学校の生徒全員の1日の睡眠時間を調べる", ok: "生徒全員の名簿から、くじで40人を選ぶ", ng: ["3年1組の生徒全員を選ぶ", "朝早く登校した生徒40人を選ぶ", "運動部の生徒40人を選ぶ"] },
+      { t: "ある市の有権者が、新しい図書館に賛成かどうかを調べる", ok: "有権者の名簿から、乱数を使って500人を選ぶ", ng: ["図書館の利用者500人を選ぶ", "駅前を通った人500人に聞く", "インターネットで答えてくれた人500人を選ぶ"] },
+      { t: "工場で1日に作った製品の不良品の割合を調べる", ok: "1日に作った製品に番号をつけ、乱数で選んだ番号の製品を調べる", ng: ["最初に作った100個を調べる", "仕事が終わる直前に作った100個を調べる", "見た目があやしい製品だけを調べる"] },
+      { t: "ある中学校の生徒が好きなスポーツを調べる", ok: "全校生徒の出席番号から、くじで50人を選ぶ", ng: ["サッカー部の生徒50人に聞く", "体育館にいた生徒50人に聞く", "自分の友だち50人に聞く"] }
+    ];
+    Object.assign(RUBY, { 名簿: "めいぼ", 登校した: "{登校|とうこう}した", 運動部: "うんどうぶ", 有権者: "ゆうけんしゃ", 図書館: "としょかん", 賛成: "さんせい", 乱数: "らんすう", 利用者: "りようしゃ", 駅前: "えきまえ", 通った: "{通|とお}った", 聞く: "{聞|き}く", 答えて: "{答|こた}えて", 番号: "ばんごう", 最初: "さいしょ", 仕事: "しごと", 終わる: "{終|お}わる", 直前: "ちょくぜん", 見た目: "{見|み}た{目|め}", 製品だけ: "{製品|せいひん}だけ", 好きな: "{好|す}きな", 全校生徒: "ぜんこうせいと", 出席番号: "しゅっせきばんごう", 体育館: "たいいくかん", 自分: "じぶん", 友だち: "{友|とも}だち", 適切な: "{適切|てきせつ}な", 記号: "きごう", 取り出し方: "{取|と}り{出|だ}し{方|かた}", 行います: "{行|おこな}います", 選ぶ: "{選|えら}ぶ", 選び: "{選|えら}び", 選んだ: "{選|えら}んだ", 年: "ねん", 朝早く: "{朝早|あさはや}く", 市: "し", 新しい: "{新|あたら}しい" });
+    const KANA3 = ["ア", "イ", "ウ", "エ"];
+    const sampleGood = {
+      id: "c3.sampleGood",
+      instruction: null,
+      defaults: { n: 3 },
+      levels: lv({ n: 3 }, { n: 4 }, { n: 4 }),
+      generate(rng, p, ctx) {
+        const i = ctx && Number.isInteger(ctx.index) ? ctx.index % GOODS.length : rng.int(0, GOODS.length - 1), g = GOODS[i];
+        const opts = rng.shuffle([g.ok, ...rng.shuffle(g.ng).slice(0, p.n - 1)]);
+        const k = opts.indexOf(g.ok);
+        return {
+          key: `sg:${i}:${opts.join("|")}`,
+          softKey: String(i),
+          text: R(`${g.t}ために、標本調査を行います。標本の取り出し方として最も適切なものを、次のア〜${KANA3[p.n - 1]}から選び、記号で答えましょう。`) + "[[br]]" + opts.map((o, j) => `${KANA3[j]}　${R(o)}`).join("[[br]]"),
+          wide: true,
+          answer: { display: KANA3[k] },
+          workspace: { type: "none" },
+          meta: { i, opts }
+        };
+      },
+      verify(pr) {
+        const { i, opts } = pr.meta;
+        if (KANA3[opts.indexOf(GOODS[i].ok)] !== pr.answer.display) return "記号が ちがう";
+        return null;
+      }
+    };
+
+
     // ===== ヒント =====
     const H = {
       "c3.sqrtBasic": "正の数の平方根は＋と－の2つあります。√{a²}＝a(aは正の数)、(√{a})²＝aです。",
@@ -39603,7 +39804,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     Object.assign(RUBY, { くくり出し: "くくり{出|だ}し", 使う: "{使|つか}う", 等しければ: "{等|ひと}しければ", 正の数: "{正|せい}の{数|すう}", 比べます: "{比|くら}べます", 比べやすく: "{比|くら}べやすく", 素因数分解: "そいんすうぶんかい", 外: "そと", 出します: "{出|だ}します", 分子: "ぶんし", 公式: "こうしき", 共通な: "{共通|きょうつう}な", 因数: "いんすう", 乗法公式: "じょうほうこうしき", 逆に: "{逆|ぎゃく}に", 分けて: "{分|わ}けて", 楽に: "{楽|らく}に", 説明したい: "{説明|せつめい}したい", 作ります: "{作|つく}ります", 解の公式: "{解|かい}の{公式|こうしき}", 代入して: "{代入|だいにゅう}して", 代入します: "{代入|だいにゅう}します", 求める: "{求|もと}める", 数量: "すうりょう", 確かめます: "{確|たし}かめます", 使える: "{使|つか}える", 一定: "いってい", 増加量: "ぞうかりょう", 注意します: "{注意|ちゅうい}します", 通る: "{通|とお}る", 見つけて: "{見|み}つけて", 対応する: "{対応|たいおう}する", 比例式: "ひれいしき", 結んだ: "{結|むす}んだ", 半分: "はんぶん", 相似条件: "そうじじょうけん", 斜辺: "しゃへん", 直角二等辺三角形: "ちょっかくにとうへんさんかくけい", 三平方の定理: "{三平方|さんへいほう}の{定理|ていり}", 必要: "ひつよう", 調べる: "{調|しら}べる", 費用: "ひよう", 割合: "わりあい", 等しい: "{等|ひと}しい", 等しく: "{等|ひと}しく", 長い: "{長|なが}い", 使います: "{使|つか}います", 使えます: "{使|つか}えます", 考えて: "{考|かんが}えて", 考えます: "{考|かんが}えます", 全部: "ぜんぶ", 時間: "じかん", 変化の割合: "{変化|へんか}の{割合|わりあい}", 根号: "こんごう", 分母: "ぶんぼ", 同じ: "{同|おな}じ", 形: "かたち", 数: "かず", 展開: "てんかい", 因数分解: "いんすうぶんかい", 弧: "こ", 中心角: "ちゅうしんかく", 円周角: "えんしゅうかく", 長さ: "{長|なが}さ", 比例します: "{比例|ひれい}します", 大きさ: "{大|おお}きさ", 相似比: "そうじひ", 面積比: "めんせきひ", 体積比: "たいせきひ", 変域: "へんいき", 方程式: "ほうていしき" });
     for (const [k, v] of Object.entries(H)) L.hints[k] = R(v);
 
-    return [sqrtBasic, sqrtCompare, sqrtSimplify, rationalize, sqrtCalc, sqrtProps, expand, factor, exprUse, proofFactor, quadSolve, quadCoef, quadWord, sqFormula, sqRate, sqGraph, sqWord, simRatio, simLines, areaVolRatio, simProof, inscribed, inscribedCalc, pythag, specialTri, pythagApply, pythagCheck, sampleTerms, sampleEst];
+    return [sqrtBasic, sqrtCompare, sqrtSimplify, rationalize, sqrtCalc, sqrtProps, expand, factor, exprUse, proofFactor, quadSolve, quadCoef, quadWord, sqFormula, sqRate, sqGraph, sqWord, simRatio, simLines, areaVolRatio, simProof, inscribed, inscribedCalc, inscribed2, concyclic, pythag, specialTri, pythagApply, pythagCheck, sampleTerms, sampleEst, sampleMean, sampleGood];
   })();
   var chu3Grade = (() => {
     const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -39614,9 +39815,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ["c3-03", "二次方程式", "{二次方程式|にじほうていしき}", "数と式", [T("二次方程式を解く", "c3.quadSolve", D, { weight: 3 }), T("解から係数を求める", "c3.quadCoef", D), T("二次方程式の文章題", "c3.quadWord", W)], { drill: [12, 5], word: [4, 10] }],
       ["c3-04", "関数 y＝ax²", "{関数|かんすう} [[v:y]]＝[[v:a]][[v:x]]²", "関数", [T("y＝ax²の式", "c3.sqFormula", D), T("変化の割合と変域", "c3.sqRate", D), T("y＝ax²のグラフ", "c3.sqGraph", F), T("y＝ax²の利用", "c3.sqWord", W)], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
       ["c3-05", "相似な図形", "{相似|そうじ}な{図形|ずけい}", "図形", [T("相似な図形と相似比", "c3.simRatio", F), T("平行線と線分の比", "c3.simLines", F), T("面積比と体積比", "c3.areaVolRatio", D), T("相似の証明", "c3.simProof", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
-      ["c3-06", "円", "{円|えん}", "図形", [T("円周角の定理", "c3.inscribed", F, { weight: 2 }), T("円周角と中心角", "c3.inscribedCalc", D)], { drill: [6, 5], figure: [7, 10] }],
+      ["c3-06", "円", "{円|えん}", "図形", [T("円周角の定理", "c3.inscribed", F, { weight: 2 }), T("円周角と中心角", "c3.inscribedCalc", D), T("円周角を使って2つの角を求める", "c3.inscribed2", F), T("円周角の定理の逆", "c3.concyclic", D)], { drill: [6, 5], figure: [7, 10] }],
       ["c3-07", "三平方の定理", "{三平方|さんへいほう}の{定理|ていり}", "図形", [T("三平方の定理", "c3.pythag", F), T("特別な直角三角形", "c3.specialTri", F), T("三平方の定理の利用", "c3.pythagApply", D, { weight: 2 }), T("直角三角形かどうか", "c3.pythagCheck", D)], { drill: [10, 5], figure: [5, 10] }],
-      ["c3-08", "標本調査", "{標本調査|ひょうほんちょうさ}", "データの活用", [T("全数調査と標本調査", "c3.sampleTerms", D), T("標本調査の利用", "c3.sampleEst", W)], { drill: [6, 5], word: [7, 10] }]
+      ["c3-08", "標本調査", "{標本調査|ひょうほんちょうさ}", "データの活用", [T("全数調査と標本調査", "c3.sampleTerms", D), T("標本調査の利用", "c3.sampleEst", W), T("標本の平均値から推定する", "c3.sampleMean", W), T("標本の取り出し方", "c3.sampleGood", D)], { drill: [6, 5], word: [7, 10] }]
     ];
     return {
       grade: 9,
@@ -58910,7 +59111,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     "c3.sqrtBasic": 12, "c3.sqrtCompare": 16, "c3.sqrtSimplify": 20, "c3.rationalize": 26, "c3.sqrtCalc": 30, "c3.sqrtProps": 28, "c3.expand": 26, "c3.factor": 24, "c3.exprUse": 28,
     "c3.proofFactor": 35, "c3.quadSolve": 36, "c3.quadCoef": 34, "c3.quadWord": 60, "c3.sqFormula": 32, "c3.sqRate": 28, "c3.sqGraph": 15, "c3.sqWord": 45,
     "c3.simRatio": 30, "c3.simLines": 28, "c3.areaVolRatio": 22, "c3.simProof": 0, "c3.inscribed": 22, "c3.inscribedCalc": 16, "c3.pythag": 32, "c3.specialTri": 32,
-    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45
+    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45, "c2.caseCount": 30, "c2.probNot": 30, "c3.inscribed2": 22, "c3.concyclic": 0, "c3.sampleMean": 34, "c3.sampleGood": 0
   };
   var isChuGen = (id) => /^(c\d+|k[1-3A-C])\./.test(id || "");
   var workOf = (p) => isChuGen(p.generator) ? p.work ?? CHU_WORK[p.generator] ?? 25 : 0;
@@ -65382,6 +65583,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/05", t: "中2「確率」(場合の数・起こらない確率)、中3「円」(2つの角を求める・円周角の定理の逆)、「標本調査」(標本の平均値から推定・標本の取り出し方)を ふやしました" },
     { d: "26/12/05", t: "1年「かたちあそび」(かたちを かぞえる・かたちあて)と「どちらがひろい」(かさねて くらべる・ますの かずで 3つを くらべる)を ふやしました。特別支援 小学部2段階にも" },
     { d: "26/12/05", t: "2年「たし算の筆算」「ひき算の筆算」(虫くい算・まちがいさがし・数カード)と 3年「わり算」(九九で答えを見つける・0や1のわり算・図を見て式を書く)を ふやしました" },
     { d: "26/12/05", t: "2年「たし算とひき算」(図に数を書いて考える・正しい式をえらぶ・たし算とひき算のかんけい・答えのたしかめ)と 3年「暗算」(暗算のしかた・100からひく・くふうして・文章題)を ふやしました" },

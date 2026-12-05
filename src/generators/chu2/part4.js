@@ -384,6 +384,81 @@
   const probDice = probGen("c2.probDice", DICE, lv({ types: ["one", "coin"] }, { types: ["one", "two", "coin"] }, { types: ["two", "two", "coin"] }));
   const probPick = probGen("c2.probPick", PICK, lv({ types: ["card1", "people"] }, { types: ["card1", "card2", "balls", "people"] }, { types: ["card2", "balls", "lots", "people"] }));
 
+  // 場合の数(樹形図・表で 数える)。2026/12 ふやした
+  const fact = (n) => n <= 1 ? 1 : n * fact(n - 1);
+  const CASES = {
+    line: (rng) => { const n = rng.int(3, 4); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人が1列に並ぶとき、並び方は全部で何通りありますか。`, c: fact(n) }; },
+    pick2: (rng) => { const n = rng.int(4, 7); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、2人の当番を選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) / 2 }; },
+    role2: (rng) => { const n = rng.int(3, 5); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、委員長と副委員長を1人ずつ選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) }; },
+    coins: (rng) => { const n = rng.int(2, 4); return { t: `${n}枚の硬貨を同時に投げるとき、${OMOTE}と${URA}の出方は全部で何通りありますか。`, c: 2 ** n }; },
+    num2: (rng) => { const n = rng.int(3, 5); return { t: `${range(1, n).join("，")}の${n}枚のカードから2枚を選んで並べ、2けたの整数をつくるとき、整数は全部で何通りできますか。`, c: n * (n - 1) }; },
+    sum: (rng) => {
+      const k = rng.int(4, 10);
+      let c = 0;
+      for (const a of range(1, 6)) for (const b of range(1, 6)) if (a + b === k) c++;
+      return { t: `大小2個のさいころを同時に投げるとき、出る目の和が${k}になる場合は何通りありますか。`, c };
+    },
+    pick3: (rng) => { const n = rng.int(4, 6); return { t: `${ALPHA.slice(0, n).join("，")}の${n}人の中から、3人の代表を選ぶとき、選び方は全部で何通りありますか。`, c: n * (n - 1) * (n - 2) / 6 }; },
+    num3: (rng) => { const n = rng.int(3, 5); return { t: `${range(1, n).join("，")}の${n}枚のカードから3枚を選んで並べ、3けたの整数をつくるとき、整数は全部で何通りできますか。`, c: n * (n - 1) * (n - 2) }; },
+    food: (rng) => { const a = rng.int(2, 4), b = rng.int(2, 3); return { t: `主食が${a}種類、飲み物が${b}種類あります。主食と飲み物を1種類ずつ選ぶとき、組み合わせは全部で何通りありますか。`, c: a * b }; }
+  };
+  Object.assign(RUBY, { 並ぶ: "{並|なら}ぶ", 並び方: "{並|なら}び{方|かた}", 並べ: "{並|なら}べ", 通り: "{通|とお}り", 何通り: "{何通|なんとお}り", 当番: "とうばん", 代表: "だいひょう", 選び方: "{選|えら}び{方|かた}", 委員長: "いいんちょう", 副委員長: "ふくいいんちょう", 出方: "{出|で}{方|かた}", 整数: "せいすう", 場合: "ばあい", 主食: "しゅしょく", 種類: "しゅるい", 飲み物: "{飲|の}み{物|もの}", 組み合わせ: "{組|く}み{合|あ}わせ", 同時に: "どうじに", 和: "わ" });
+  const caseCount = {
+    id: "c2.caseCount",
+    instruction: R("次の問いに答えましょう。樹形図や表をかいて考えましょう。"),
+    defaults: { types: ["coins", "food", "line"] },
+    levels: lv({ types: ["coins", "food", "line", "sum"] }, { types: ["line", "pick2", "role2", "num2", "sum"] }, { types: ["pick2", "role2", "pick3", "num3", "num2"] }),
+    generate(rng, p, ctx) {
+      const type = typeOf(rng, p, ctx), r = CASES[type](rng);
+      const text = R(r.t).replace("2{人|にん}の", "{2人|ふたり}の");
+      return { key: `cc:${type}:${r.t}`, softKey: type, text, wide: true, answer: { display: `${r.c}${R("通り")}` }, workspace: { type: "none" }, meta: { c: r.c } };
+    },
+    verify(pr) { return pr.meta.c > 0 ? null : "0通り"; }
+  };
+
+  // 起こらない確率・少なくとも
+  const NOTS = {
+    comp: (rng) => {
+      const n = rng.pick([5, 6, 7, 8, 9, 10, 12]), k = rng.int(1, n - 1);
+      return { t: `当たりくじを引く確率が[[f:${Q(k, n)[0]}/${Q(k, n)[1]}]]のくじがあります。このくじを1本引くとき、当たりくじを引かない確率を求めましょう。`, c: n - k, n };
+    },
+    coinAtLeast: (rng) => { const m = rng.int(2, 4); return { t: `${m}枚の硬貨を同時に投げるとき、少なくとも1枚は${OMOTE}が出る確率を求めましょう。`, c: 2 ** m - 1, n: 2 ** m }; },
+    diceAtLeast: (rng) => {
+      const v = rng.int(1, 6);
+      return { t: `大小2個のさいころを同時に投げるとき、少なくとも1個は${v}の目が出る確率を求めましょう。`, c: 11, n: 36 };
+    },
+    diceNot: (rng) => {
+      const k = rng.int(5, 9);
+      let c = 0;
+      for (const a of range(1, 6)) for (const b of range(1, 6)) if (a + b !== k) c++;
+      return { t: `大小2個のさいころを同時に投げるとき、出る目の和が${k}にならない確率を求めましょう。`, c, n: 36 };
+    },
+    ballsNot: (rng) => {
+      const r = rng.int(2, 4), w = rng.int(2, 3), N = r + w;
+      let c = 0, n = 0;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { n++; if ((i < r) + (j < r) < 2) c++; }
+      return { t: `赤玉${r}個と白玉${w}個が入っている袋から、同時に2個の玉を取り出すとき、少なくとも1個は白玉である確率を求めましょう。`, c, n };
+    }
+  };
+  Object.assign(RUBY, { 引かない: "{引|ひ}かない", 少なくとも: "{少|すく}なくとも", ならない: "ならない", 求めましょう: "{求|もと}めましょう", 袋: "ふくろ" });
+  const probNot = {
+    id: "c2.probNot",
+    instruction: null,
+    defaults: { types: ["comp", "coinAtLeast"] },
+    levels: lv({ types: ["comp", "coinAtLeast", "diceNot"] }, { types: ["comp", "coinAtLeast", "diceNot", "diceAtLeast"] }, { types: ["diceAtLeast", "diceNot", "ballsNot", "coinAtLeast"] }),
+    generate(rng, p, ctx) {
+      const type = typeOf(rng, p, ctx), r = NOTS[type](rng);
+      const text = R(r.t);
+      return { key: `pn:${type}:${r.t}`, softKey: type, text, wide: true, answer: { display: probTex(r.c, r.n) }, workspace: { type: "none" }, meta: { c: r.c, n: r.n, type } };
+    },
+    verify(pr) {
+      const { c, n } = pr.meta;
+      return c > 0 && c < n ? null : "確率が 0か 1";
+    }
+  };
+  Object.assign(RUBY, { 求めましょう: "{求|もと}めましょう" });
+
+
   // ===== ヒント =====
   Object.assign(RUBY, { 分配法則: "ぶんぱいほうそく", 項: "こう", 同類項: "どうるいこう", 符号: "ふごう", 代入: "だいにゅう", 加減法: "かげんほう", 代入法: "だいにゅうほう", 消去: "しょうきょ", 両辺: "りょうへん", 移項: "いこう", 左辺: "さへん", 求め: "{求|もと}め", 未知数: "みちすう", 確かめ: "{確|たし}かめ", 単位: "たんい", 決めて: "{決|き}めて", 対応: "たいおう", 順に: "{順|じゅん}に", 書き: "{書|か}き", 書きます: "{書|か}きます", 調べ: "{調|しら}べ", 起こり: "{起|お}こり", 場合: "ばあい", 全部で: "{全部|ぜんぶ}で", 同様に確からしい: "{同様|どうよう}に{確|たし}からしい", 半分: "はんぶん", 箱: "はこ", 長い: "{長|なが}い", 部分: "ぶぶん", 散らばり: "{散|ち}らばり", 大きい: "{大|おお}きい", 等しく: "{等|ひと}しく", 外側: "そとがわ", 合わせる: "{合|あ}わせる", 使います: "{使|つか}います", 底角: "ていかく", 頂角: "ちょうかく", 平行線: "へいこうせん", 底辺: "ていへん", 共通な: "{共通|きょうつう}な", 等しい: "{等|ひと}しい", 樹形図: "じゅけいず", 表や: "{表|ひょう}や", 表: "ひょう", 数え: "{数|かぞ}え", 起こらない: "{起|お}こらない", 交わる: "{交|まじ}わる", 変わります: "{変|か}わります", 変えて: "{変|か}えて", 逆数: "ぎゃくすう", 一定: "いってい", 速さ: "{速|はや}さ", 道のり: "{道|みち}のり", 時間: "じかん", 増える: "{増|ふ}える", 読み: "{読|よ}み" });
   const H = {
@@ -423,7 +498,7 @@
   for (const [k, v] of Object.entries(H)) chuLib.hints[k] = R(v);
 
   Object.assign(chuLib, { nz2, lcm, clean, pAdd, pScale, pMul, keyOrder, lettersTex, monoTex, polyTex, degOf, mono, mTex, mMul, mDiv, LET2, polyOf, lin2, sys, vTex, lineTex, segOf, ptTex, nrm, angMark, rightMark, ticks, seg, vLabel, sideLabel, centroid, fitDraw, rayX, XL, deg, aoLabel, probTex, range, med, fnum });
-  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick];
+  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick, caseCount, probNot];
 })();
 var chu2Grade = (() => {
   const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -435,7 +510,7 @@ var chu2Grade = (() => {
     ["c2-04", "平行と合同", "{平行|へいこう}と{合同|ごうどう}", "図形", [T("平行線と角", "c2.parallelAngle", F), T("多角形の角", "c2.polygonAngle", D), T("三角形の角", "c2.triAngle", F), T("合同な図形の対応", "c2.congCorr", D), T("三角形の合同条件", "c2.congCond", F), T("仮定と結論", "c2.hypothesis", W), T("証明", "c2.proofFill", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
     ["c2-05", "三角形と四角形", "{三角形|さんかくけい}と{四角形|しかくけい}", "図形", [T("二等辺三角形", "c2.isosceles", F), T("平行四辺形の性質", "c2.paraProps", F), T("平行四辺形になる条件", "c2.quadCond", W), T("平行線と面積", "c2.equalArea", F)], { word: [3, 10], figure: [5, 14] }],
     ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F), T("ヒストグラムと箱ひげ図", "c2.boxHist", F), T("箱ひげ図から読み取る", "c2.boxTruth", F)], { word: [4, 10], figure: [3, 20] }],
-    ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D)], { drill: [10, 10] }]
+    ["c2-07", "確率", "{確率|かくりつ}", "データの活用", [T("さいころ・硬貨の確率", "c2.probDice", D), T("カード・玉・くじの確率", "c2.probPick", D), T("場合の数", "c2.caseCount", D), T("起こらない確率・少なくとも", "c2.probNot", D)], { drill: [10, 10] }]
   ];
   return {
     grade: 8,

@@ -34959,7 +34959,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     "c3.sqrtBasic": 12, "c3.sqrtCompare": 16, "c3.sqrtSimplify": 20, "c3.rationalize": 26, "c3.sqrtCalc": 30, "c3.sqrtProps": 28, "c3.expand": 26, "c3.factor": 24, "c3.exprUse": 28,
     "c3.proofFactor": 35, "c3.quadSolve": 36, "c3.quadCoef": 34, "c3.quadWord": 60, "c3.sqFormula": 32, "c3.sqRate": 28, "c3.sqGraph": 15, "c3.sqWord": 45,
     "c3.simRatio": 30, "c3.simLines": 28, "c3.areaVolRatio": 22, "c3.simProof": 0, "c3.inscribed": 22, "c3.inscribedCalc": 16, "c3.pythag": 32, "c3.specialTri": 32,
-    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45
+    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45, "c2.caseCount": 30, "c2.probNot": 30, "c3.inscribed2": 22, "c3.concyclic": 0, "c3.sampleMean": 34, "c3.sampleGood": 0
   };
   var isChuGen = (id) => /^(c\d+|k[1-3A-C])\./.test(id || "");
   var workOf = (p) => isChuGen(p.generator) ? p.work ?? CHU_WORK[p.generator] ?? 25 : 0;
@@ -41499,6 +41499,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/05", t: "中2「確率」(場合の数・起こらない確率)、中3「円」(2つの角を求める・円周角の定理の逆)、「標本調査」(標本の平均値から推定・標本の取り出し方)を ふやしました" },
     { d: "26/12/05", t: "1年「かたちあそび」(かたちを かぞえる・かたちあて)と「どちらがひろい」(かさねて くらべる・ますの かずで 3つを くらべる)を ふやしました。特別支援 小学部2段階にも" },
     { d: "26/12/05", t: "2年「たし算の筆算」「ひき算の筆算」(虫くい算・まちがいさがし・数カード)と 3年「わり算」(九九で答えを見つける・0や1のわり算・図を見て式を書く)を ふやしました" },
     { d: "26/12/05", t: "2年「たし算とひき算」(図に数を書いて考える・正しい式をえらぶ・たし算とひき算のかんけい・答えのたしかめ)と 3年「暗算」(暗算のしかた・100からひく・くふうして・文章題)を ふやしました" },

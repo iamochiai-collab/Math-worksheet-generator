@@ -274,6 +274,58 @@
   };
   Object.assign(RUBY, { 向かい合う: "{向|む}かい{合|あ}う", 何倍: "なんばい", 倍: "ばい", 円周: "えんしゅう", 間: "あいだ", 個: "こ", 対する: "{対|たい}する" });
 
+  // 2つの 角を 求める(直径・二等辺三角形 と 円周角)。2026/12 ふやした
+  const YL = V("y");
+  const inscribed2 = {
+    id: "c3.inscribed2",
+    instruction: null,
+    defaults: { types: ["diam2", "iso"] },
+    levels: lv({ types: ["diam2", "iso"] }, { types: ["diam2", "iso"] }, { types: ["diam2", "iso"] }),
+    generate(rng, p, ctx) {
+      const type = typeOf(rng, p, ctx), base = rng.int(0, 359), items = circleBase();
+      const dotO = [{ t: "dot", x: OC[0], y: OC[1], r: 0.8 }, T_(OC[0] + 2.4, OC[1] + 4.2, "O", 3.4, { bold: true })];
+      if (type === "diam2") {
+        const a = rng.int(4, 13) * 5, s = rng.chance(0.5) ? 1 : -1, k = rng.int(40, 140);
+        const A = onC(base), B = onC(base + 180), C = onC(base + 180 + 2 * a * s), D = onC(base + 180 - s * k);
+        items.push(seg(A, B), seg(A, C), seg(B, C), seg(A, D), seg(D, C), cLabel(A, "A"), cLabel(B, "B"), cLabel(C, "C"), cLabel(D, "D"), ...dotO);
+        items.push(...angMark(A, B, C, deg(a), { r: 7 }), ...angMark(C, A, B, XL, { r: 5 }), ...angMark(D, A, C, YL, { r: 6 }));
+        return { key: `i2:d:${base}:${a}:${s}:${k}`, softKey: type, text: `${R("下の図で、線分ABは円Oの直径です。")}∠${XL}${R("と")}∠${YL}${R("の大きさを求めましょう。")}`, figure: fitDraw(items), answer: { display: `∠${XL}＝90°　∠${YL}＝${90 - a}°` }, workspace: { type: "none" }, meta: { type, a } };
+      }
+      const a = rng.int(4, 14) * 5, cen = 180 - 2 * a;
+      const A = onC(base), B = onC(base + cen), C = onC(base + cen + (360 - cen) * (0.35 + 0.3 * rng.next()));
+      items.push(seg(OC, A), seg(OC, B), seg(A, B), seg(C, A), seg(C, B), cLabel(A, "A"), cLabel(B, "B"), cLabel(C, "C"), ...dotO);
+      items.push(...angMark(A, OC, B, deg(a), { r: 6 }), ...angMark(OC, A, B, XL, { r: 4.5 }), ...angMark(C, A, B, YL, { r: 6 }));
+      return { key: `i2:i:${base}:${a}`, softKey: type, text: `${R("下の図で、点Oは円の中心です。")}∠${XL}${R("と")}∠${YL}${R("の大きさを求めましょう。")}`, figure: fitDraw(items), answer: { display: `∠${XL}＝${cen}°　∠${YL}＝${cen / 2}°` }, workspace: { type: "none" }, meta: { type, a } };
+    },
+    verify(pr) {
+      const { type, a } = pr.meta;
+      if (type === "diam2" && !(a > 0 && a < 90)) return "角が おかしい";
+      if (type === "iso" && !(a > 0 && a < 90)) return "角が おかしい";
+      return null;
+    }
+  };
+  // 円周角の定理の逆:4点が 1つの円周上に あるか
+  const concyclic = {
+    id: "c3.concyclic",
+    instruction: R("点C，Dが直線ABについて同じ側にあります。次の問いに答えましょう。"),
+    defaults: { types: ["judge", "find"] },
+    levels: lv({ types: ["judge"] }, { types: ["judge", "find"] }, { types: ["judge", "find", "find"] }),
+    generate(rng, p, ctx) {
+      const type = typeOf(rng, p, ctx), a = rng.int(5, 16) * 5;
+      if (type === "judge") {
+        const same = rng.chance(0.5), b = same ? a : a + rng.pick([-10, -5, 5, 10]);
+        return { key: `cy:j:${a}:${b}`, text: R(`∠ACB＝${a}°，∠ADB＝${b}°のとき、4点A，B，C，Dは1つの円周上にありますか。`), wide: true, answer: { display: R(same ? "ある" : "ない") }, workspace: { type: "none" }, meta: { a, b, type } };
+      }
+      return { key: `cy:f:${a}`, text: R(`∠ACB＝${a}°です。4点A，B，C，Dが1つの円周上にあるとき、∠ADBの大きさを求めましょう。`), wide: true, answer: { display: `${a}°` }, workspace: { type: "none" }, meta: { a, type } };
+    },
+    verify(pr) {
+      const { a, b, type } = pr.meta;
+      if (type === "judge" && (pr.answer.display.includes("ある") !== (a === b))) return "判定が ちがう";
+      return null;
+    }
+  };
+  Object.assign(RUBY, { 同じ側: "{同|おな}じ{側|がわ}", 直線: "ちょくせん", 円周上: "えんしゅうじょう", ありますか: "ありますか", 点: "てん" });
+
   // ============================================================
   // 7 三平方の定理
   // ============================================================

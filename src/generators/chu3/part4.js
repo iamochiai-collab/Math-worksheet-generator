@@ -153,6 +153,80 @@
     }
   };
 
+  // 標本の 平均値から 全体を 見つもる。2026/12 ふやした
+  const MEANS = [
+    { thing: "畑でとれたじゃがいも", unit: "g", lo: 120, hi: 200, N: [2000, 3000, 5000], big: "kg" },
+    { thing: "木になっているみかん", unit: "g", lo: 80, hi: 120, N: [1000, 2000, 3000], big: "kg" },
+    { thing: "養殖場の魚", unit: "g", lo: 250, hi: 400, N: [1000, 2000, 4000], big: "kg" }
+  ];
+  Object.assign(RUBY, { 畑: "はたけ", 木: "き", 養殖場: "ようしょくじょう", 重さ: "{重|おも}さ", はかる: "はかる", 平均値: "へいきんち", 重さの合計: "{重|おも}さの{合計|ごうけい}", およそ: "およそ", 何kg: "{何|なん}kg", 個: "こ", 匹: "ひき" });
+  const sampleMean = {
+    id: "c3.sampleMean",
+    instruction: null,
+    defaults: {},
+    levels: lv({ n: 5 }, { n: 8 }, { n: 10 }),
+    generate(rng, p) {
+      for (let t = 0; t < 500; t++) {
+        const m = rng.pick(MEANS), n = p.n || 8;
+        const vals = Array.from({ length: n }, () => rng.int(m.lo, m.hi));
+        const sum = vals.reduce((a, b) => a + b, 0);
+        if (sum % n) continue;
+        const mean = sum / n, N = rng.pick(m.N), tot = mean * N / 1000;
+        if (!Number.isInteger(tot)) continue;
+        const cnt = m.thing.endsWith("魚") ? "匹" : "個";
+        return {
+          key: `sm:${m.thing}:${vals.join(",")}:${N}`,
+          softKey: m.thing,
+          text: R(`${m.thing}から、無作為に${n}${cnt}を選んで重さをはかると、次のようでした(単位は${m.unit})。`) + `[[br]]${vals.join("，")}[[br]]` + R(`(1) 標本の平均値を求めましょう。[[br]](2) ${m.thing}が全部で${N}${cnt}あるとき、重さの合計はおよそ何kgと考えられますか。`),
+          answer: { display: `(1) ${mean}${m.unit}　(2) ${R("およそ")}${tot}kg`, value: [mean, tot] },
+          workspace: { type: "lines", labels: ["(1)", "(2)"] },
+          meta: { vals, N }
+        };
+      }
+      throw new Error("標本平均の 問題が つくれない");
+    },
+    verify(pr) {
+      const { vals, N } = pr.meta, mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (mean !== pr.answer.value[0] || mean * N / 1000 !== pr.answer.value[1]) return "答えが ちがう";
+      return null;
+    }
+  };
+  // 標本の 取り出し方として 正しい もの
+  const GOODS = [
+    { t: "ある中学校の生徒全員の1日の睡眠時間を調べる", ok: "生徒全員の名簿から、くじで40人を選ぶ", ng: ["3年1組の生徒全員を選ぶ", "朝早く登校した生徒40人を選ぶ", "運動部の生徒40人を選ぶ"] },
+    { t: "ある市の有権者が、新しい図書館に賛成かどうかを調べる", ok: "有権者の名簿から、乱数を使って500人を選ぶ", ng: ["図書館の利用者500人を選ぶ", "駅前を通った人500人に聞く", "インターネットで答えてくれた人500人を選ぶ"] },
+    { t: "工場で1日に作った製品の不良品の割合を調べる", ok: "1日に作った製品に番号をつけ、乱数で選んだ番号の製品を調べる", ng: ["最初に作った100個を調べる", "仕事が終わる直前に作った100個を調べる", "見た目があやしい製品だけを調べる"] },
+    { t: "ある中学校の生徒が好きなスポーツを調べる", ok: "全校生徒の出席番号から、くじで50人を選ぶ", ng: ["サッカー部の生徒50人に聞く", "体育館にいた生徒50人に聞く", "自分の友だち50人に聞く"] }
+  ];
+  Object.assign(RUBY, { 名簿: "めいぼ", 登校した: "{登校|とうこう}した", 運動部: "うんどうぶ", 有権者: "ゆうけんしゃ", 図書館: "としょかん", 賛成: "さんせい", 乱数: "らんすう", 利用者: "りようしゃ", 駅前: "えきまえ", 通った: "{通|とお}った", 聞く: "{聞|き}く", 答えて: "{答|こた}えて", 番号: "ばんごう", 最初: "さいしょ", 仕事: "しごと", 終わる: "{終|お}わる", 直前: "ちょくぜん", 見た目: "{見|み}た{目|め}", 製品だけ: "{製品|せいひん}だけ", 好きな: "{好|す}きな", 全校生徒: "ぜんこうせいと", 出席番号: "しゅっせきばんごう", 体育館: "たいいくかん", 自分: "じぶん", 友だち: "{友|とも}だち", 適切な: "{適切|てきせつ}な", 記号: "きごう", 取り出し方: "{取|と}り{出|だ}し{方|かた}", 行います: "{行|おこな}います", 選ぶ: "{選|えら}ぶ", 選び: "{選|えら}び", 選んだ: "{選|えら}んだ", 年: "ねん", 朝早く: "{朝早|あさはや}く", 市: "し", 新しい: "{新|あたら}しい" });
+  const KANA3 = ["ア", "イ", "ウ", "エ"];
+  const sampleGood = {
+    id: "c3.sampleGood",
+    instruction: null,
+    defaults: { n: 3 },
+    levels: lv({ n: 3 }, { n: 4 }, { n: 4 }),
+    generate(rng, p, ctx) {
+      const i = ctx && Number.isInteger(ctx.index) ? ctx.index % GOODS.length : rng.int(0, GOODS.length - 1), g = GOODS[i];
+      const opts = rng.shuffle([g.ok, ...rng.shuffle(g.ng).slice(0, p.n - 1)]);
+      const k = opts.indexOf(g.ok);
+      return {
+        key: `sg:${i}:${opts.join("|")}`,
+        softKey: String(i),
+        text: R(`${g.t}ために、標本調査を行います。標本の取り出し方として最も適切なものを、次のア〜${KANA3[p.n - 1]}から選び、記号で答えましょう。`) + "[[br]]" + opts.map((o, j) => `${KANA3[j]}　${R(o)}`).join("[[br]]"),
+        wide: true,
+        answer: { display: KANA3[k] },
+        workspace: { type: "none" },
+        meta: { i, opts }
+      };
+    },
+    verify(pr) {
+      const { i, opts } = pr.meta;
+      if (KANA3[opts.indexOf(GOODS[i].ok)] !== pr.answer.display) return "記号が ちがう";
+      return null;
+    }
+  };
+
+
   // ===== ヒント =====
   const H = {
     "c3.sqrtBasic": "正の数の平方根は＋と－の2つあります。√{a²}＝a(aは正の数)、(√{a})²＝aです。",
@@ -188,7 +262,7 @@
   Object.assign(RUBY, { くくり出し: "くくり{出|だ}し", 使う: "{使|つか}う", 等しければ: "{等|ひと}しければ", 正の数: "{正|せい}の{数|すう}", 比べます: "{比|くら}べます", 比べやすく: "{比|くら}べやすく", 素因数分解: "そいんすうぶんかい", 外: "そと", 出します: "{出|だ}します", 分子: "ぶんし", 公式: "こうしき", 共通な: "{共通|きょうつう}な", 因数: "いんすう", 乗法公式: "じょうほうこうしき", 逆に: "{逆|ぎゃく}に", 分けて: "{分|わ}けて", 楽に: "{楽|らく}に", 説明したい: "{説明|せつめい}したい", 作ります: "{作|つく}ります", 解の公式: "{解|かい}の{公式|こうしき}", 代入して: "{代入|だいにゅう}して", 代入します: "{代入|だいにゅう}します", 求める: "{求|もと}める", 数量: "すうりょう", 確かめます: "{確|たし}かめます", 使える: "{使|つか}える", 一定: "いってい", 増加量: "ぞうかりょう", 注意します: "{注意|ちゅうい}します", 通る: "{通|とお}る", 見つけて: "{見|み}つけて", 対応する: "{対応|たいおう}する", 比例式: "ひれいしき", 結んだ: "{結|むす}んだ", 半分: "はんぶん", 相似条件: "そうじじょうけん", 斜辺: "しゃへん", 直角二等辺三角形: "ちょっかくにとうへんさんかくけい", 三平方の定理: "{三平方|さんへいほう}の{定理|ていり}", 必要: "ひつよう", 調べる: "{調|しら}べる", 費用: "ひよう", 割合: "わりあい", 等しい: "{等|ひと}しい", 等しく: "{等|ひと}しく", 長い: "{長|なが}い", 使います: "{使|つか}います", 使えます: "{使|つか}えます", 考えて: "{考|かんが}えて", 考えます: "{考|かんが}えます", 全部: "ぜんぶ", 時間: "じかん", 変化の割合: "{変化|へんか}の{割合|わりあい}", 根号: "こんごう", 分母: "ぶんぼ", 同じ: "{同|おな}じ", 形: "かたち", 数: "かず", 展開: "てんかい", 因数分解: "いんすうぶんかい", 弧: "こ", 中心角: "ちゅうしんかく", 円周角: "えんしゅうかく", 長さ: "{長|なが}さ", 比例します: "{比例|ひれい}します", 大きさ: "{大|おお}きさ", 相似比: "そうじひ", 面積比: "めんせきひ", 体積比: "たいせきひ", 変域: "へんいき", 方程式: "ほうていしき" });
   for (const [k, v] of Object.entries(H)) L.hints[k] = R(v);
 
-  return [sqrtBasic, sqrtCompare, sqrtSimplify, rationalize, sqrtCalc, sqrtProps, expand, factor, exprUse, proofFactor, quadSolve, quadCoef, quadWord, sqFormula, sqRate, sqGraph, sqWord, simRatio, simLines, areaVolRatio, simProof, inscribed, inscribedCalc, pythag, specialTri, pythagApply, pythagCheck, sampleTerms, sampleEst];
+  return [sqrtBasic, sqrtCompare, sqrtSimplify, rationalize, sqrtCalc, sqrtProps, expand, factor, exprUse, proofFactor, quadSolve, quadCoef, quadWord, sqFormula, sqRate, sqGraph, sqWord, simRatio, simLines, areaVolRatio, simProof, inscribed, inscribedCalc, inscribed2, concyclic, pythag, specialTri, pythagApply, pythagCheck, sampleTerms, sampleEst, sampleMean, sampleGood];
 })();
 var chu3Grade = (() => {
   const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -199,9 +273,9 @@ var chu3Grade = (() => {
     ["c3-03", "二次方程式", "{二次方程式|にじほうていしき}", "数と式", [T("二次方程式を解く", "c3.quadSolve", D, { weight: 3 }), T("解から係数を求める", "c3.quadCoef", D), T("二次方程式の文章題", "c3.quadWord", W)], { drill: [12, 5], word: [4, 10] }],
     ["c3-04", "関数 y＝ax²", "{関数|かんすう} [[v:y]]＝[[v:a]][[v:x]]²", "関数", [T("y＝ax²の式", "c3.sqFormula", D), T("変化の割合と変域", "c3.sqRate", D), T("y＝ax²のグラフ", "c3.sqGraph", F), T("y＝ax²の利用", "c3.sqWord", W)], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
     ["c3-05", "相似な図形", "{相似|そうじ}な{図形|ずけい}", "図形", [T("相似な図形と相似比", "c3.simRatio", F), T("平行線と線分の比", "c3.simLines", F), T("面積比と体積比", "c3.areaVolRatio", D), T("相似の証明", "c3.simProof", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
-    ["c3-06", "円", "{円|えん}", "図形", [T("円周角の定理", "c3.inscribed", F, { weight: 2 }), T("円周角と中心角", "c3.inscribedCalc", D)], { drill: [6, 5], figure: [7, 10] }],
+    ["c3-06", "円", "{円|えん}", "図形", [T("円周角の定理", "c3.inscribed", F, { weight: 2 }), T("円周角と中心角", "c3.inscribedCalc", D), T("円周角を使って2つの角を求める", "c3.inscribed2", F), T("円周角の定理の逆", "c3.concyclic", D)], { drill: [6, 5], figure: [7, 10] }],
     ["c3-07", "三平方の定理", "{三平方|さんへいほう}の{定理|ていり}", "図形", [T("三平方の定理", "c3.pythag", F), T("特別な直角三角形", "c3.specialTri", F), T("三平方の定理の利用", "c3.pythagApply", D, { weight: 2 }), T("直角三角形かどうか", "c3.pythagCheck", D)], { drill: [10, 5], figure: [5, 10] }],
-    ["c3-08", "標本調査", "{標本調査|ひょうほんちょうさ}", "データの活用", [T("全数調査と標本調査", "c3.sampleTerms", D), T("標本調査の利用", "c3.sampleEst", W)], { drill: [6, 5], word: [7, 10] }]
+    ["c3-08", "標本調査", "{標本調査|ひょうほんちょうさ}", "データの活用", [T("全数調査と標本調査", "c3.sampleTerms", D), T("標本調査の利用", "c3.sampleEst", W), T("標本の平均値から推定する", "c3.sampleMean", W), T("標本の取り出し方", "c3.sampleGood", D)], { drill: [6, 5], word: [7, 10] }]
   ];
   return {
     grade: 9,
