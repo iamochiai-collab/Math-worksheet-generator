@@ -1,0 +1,7 @@
+{"g3-03": [
+ {"label": "わり算", "generator": "g3.divBasic", "kinds": ["drill", "test"]},
+ {"label": "九九で答えを見つける", "generator": "g3.divFact", "kinds": ["drill", "test"]},
+ {"label": "0や1のわり算", "generator": "g3.divZeroOne", "kinds": ["drill", "test"]},
+ {"label": "図を見て式を書く", "generator": "g3.divPic", "kinds": ["figure", "test"]},
+ {"label": "わり算の文章題", "generator": "g3.divWord", "kinds": ["word", "test"]}
+]}

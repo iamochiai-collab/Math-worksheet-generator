@@ -1,0 +1,14 @@
+{"g2-02": [
+ {"label": "たし算の筆算", "generator": "g2.hissanAdd2", "kinds": ["drill", "test"], "weight": 2},
+ {"label": "たし算の文章題", "generator": "g2.addSubWord2", "kinds": ["word", "test"], "params": {"ops": ["＋"]}},
+ {"label": "虫くい算(たし算)", "generator": "g2.hsMushikui", "kinds": ["figure", "test"]},
+ {"label": "筆算のまちがいさがし(たし算)", "generator": "g2.hsMistake", "kinds": ["figure", "test"]},
+ {"label": "数カードで筆算(たし算)", "generator": "g2.hsCards", "kinds": ["figure", "test"]}
+],
+"g2-03": [
+ {"label": "ひき算の筆算", "generator": "g2.hissanSub2", "kinds": ["drill", "test"], "weight": 2},
+ {"label": "ひき算の文章題", "generator": "g2.addSubWord2", "kinds": ["word", "test"], "params": {"ops": ["－"]}},
+ {"label": "虫くい算(ひき算)", "generator": "g2.hsMushikuiSub", "kinds": ["figure", "test"]},
+ {"label": "筆算のまちがいさがし(ひき算)", "generator": "g2.hsMistakeSub", "kinds": ["figure", "test"]},
+ {"label": "数カードで筆算(ひき算)", "generator": "g2.hsCardsSub", "kinds": ["figure", "test"]}
+]}
