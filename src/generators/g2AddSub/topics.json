@@ -1,0 +1,7 @@
+{"g2-15": [
+ {"label": "テープ図で考える文章題", "generator": "g2.tapeWord", "kinds": ["word", "test"]},
+ {"label": "図に数を書いて考える", "generator": "g2.tapeFill", "kinds": ["word", "test"]},
+ {"label": "正しい式をえらぶ", "generator": "g2.exprPick", "kinds": ["word", "test"]},
+ {"label": "たし算とひき算のかんけい", "generator": "g2.relation", "kinds": ["figure", "test"]},
+ {"label": "答えのたしかめ", "generator": "g2.checkCalc", "kinds": ["drill", "test"]}
+]}

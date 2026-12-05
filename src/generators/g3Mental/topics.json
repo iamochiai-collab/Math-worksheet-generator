@@ -1,0 +1,7 @@
+{"g3-07": [
+ {"label": "2けたの暗算", "generator": "g3.mental", "kinds": ["drill", "test"]},
+ {"label": "暗算のしかた", "generator": "g3.mentalWay", "kinds": ["drill", "test"]},
+ {"label": "100からひく暗算", "generator": "g3.mentalHundred", "kinds": ["drill", "test"]},
+ {"label": "くふうして暗算", "generator": "g3.mentalSmart", "kinds": ["drill", "test"]},
+ {"label": "暗算で文章題", "generator": "g3.mentalWord", "kinds": ["word", "test"]}
+]}

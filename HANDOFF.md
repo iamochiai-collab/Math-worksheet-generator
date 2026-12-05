@@ -218,3 +218,6 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 点図形・おなじ ところ は 小学部1(○だけ)・2段階「おなじ かたちを かこう(もしゃ)」、3段階「てんずけい・おなじ ところ」、計算・パズル「みる・うつす・じゅんばん」にも。
   - けんさ:answers(21〜25,30)0・tablet 21〜25 ぜんぶ ○/LEAK なし・overlap 22〜25 sub problems 0(space は まえと おなじ)。subunits.js は まえの ばんでも Target crashed(メモリ)。
   - ご要望フォーム:先生が Googleフォームを 作った。回答の シートは「算数プリントご要望フォーム（回答）」(id 1-ZMSqLCcjkfGqnHK4nEBKQykTiepWcEG4WGfWO_20tE、シート「フォームの回答 1」)。木曜の 定期タスクで 読む。
+- 12/05(先生「単元の 少ない ところ ない?」→ 5つ 提案 →「全部 やってほしい」。じゅんに ①2年 たし算とひき算+3年 暗算 ②2・3年 ひっ算・わり算 ③1年 かたちあそび・どちらがひろい ④中2 確率・中3 円・標本調査 ⑤くらしの数学 レストラン・給与明細):
+  - ① src/generators/g2AddSub(g2-15):g2.tapeFill(テープ図の 四角に 数を 書く → 式と 答え。わからない 数は ？)・g2.exprPick(式を ア・イ(・ウ)から)・g2.relation(図から たし算1つ・ひき算2つ。らべるは ①② で わける)・g2.checkCalc(たしかめ算で ○か 正しい 答え)。src/generators/g3Mental(g3-07):mentalWay(十の位と 一の位に 分けて □)・mentalHundred(100/1000 から ひく、□＋b＝100)・mentalSmart(10の まとまり、99・98 を 100 と みる)・mentalWord。
+  - 文に □ を 書くと 答えの 四角に なる(ansify)。「わからない数」は ？ に した。
