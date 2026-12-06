@@ -39826,6 +39826,202 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
   })();
 
+  // add/g1Clock2
+  // 1年 とけい(「なんじなんじはん」「なんじなんぷん」)を ふやした 生成器(2026/12)。
+  //  - g1.clockPickTime  とけいを 見て、ア・イ・ウ から ただしい じかんを えらぶ
+  //  - g1.clockPickClock じかんを 見て、4つの とけいから ただしい ものを えらぶ
+  //  - g1.clockTicks     大きな とけいの めもりは なんぷん(やじるしの さきの めもりを よむ)
+  // テンプレートの clockItems・hand・hourDeg・minuteDeg・timeText・fun2・at・TK_OK・tkOn・CLOCK_OPTS を つかう。
+  // 答えは 赤い まる(タブレットでは まるを タップ)・赤い 数字(数字ボタン)。
+  var g1Clock2 = (() => {
+    const RED = "#d7263d", KANA = ["ア", "イ", "ウ"];
+    // tk(時こくの むずかしさ)で 時こくを えらぶ
+    function pickTime(rng, tk) {
+      const ok = TK_OK[tk] || TK_OK[0];
+      for (let t = 0; t < 500; t++) {
+        const h = rng.int(1, 12), m = tk === "30" ? rng.pick([0, 30]) : tk === "0" ? 0 : rng.int(0, 59);
+        if (tk !== "30" && !ok(m)) continue;
+        return h * 60 + m;
+      }
+      return 3 * 60;
+    }
+    const tkOf = (p) => tkOn(p) ? p.tk : p.tkDef;
+    const wrapH = (h) => ((h - 1 + 12) % 12) + 1;
+    const label = (t, tk) => timeText(t, { han: tk === "0" || tk === "30" });
+
+    // まちがえやすい じかん(じが 1つ ちがう・ふんの よみまちがい など)
+    function distractors(rng, t, tk) {
+      const h = Math.floor(t / 60), m = t % 60, out = new Set();
+      const add = (hh, mm) => { const v = wrapH(hh) * 60 + ((mm % 60) + 60) % 60; if (v !== t) out.add(v); };
+      if (tk === "0") { add(h + 1, 0); add(h - 1, 0); add(h + rng.pick([2, 3, 6]), 0); }
+      else if (tk === "30") { add(h + 1, m); add(h - 1, m); add(h, m === 30 ? 0 : 30); add(h + 1, m === 30 ? 0 : 30); }
+      else {
+        add(h + 1, m); add(h - 1, m);
+        if (m % 5 === 0 && m > 0) add(h, m / 5);      // はりの さす 数字を そのまま ふんに
+        add(h, m + rng.pick(tk === "1" ? [-1, 1, 2, -2] : [-5, 5]));
+        add(h + 1, m + rng.pick([-5, 5]));
+      }
+      return rng.shuffle([...out]);
+    }
+
+    // ===== じかんを えらぶ =====
+    const clockPickTime = {
+      id: "g1.clockPickTime",
+      grade: 1,
+      instruction: "ただしい　じかんに　○を　つけましょう。",
+      defaults: { tkDef: "0" },
+      levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "5" } },
+      generate(rng, p) {
+        clockColor(p);
+        const tk = tkOf(p), t = pickTime(rng, tk), ds = distractors(rng, t, tk).slice(0, 2);
+        if (ds.length < 2) return clockPickTime.generate(rng, { ...p, tk: tk === "0" ? "30" : tk });
+        const opts = rng.shuffle([t, ...ds]), k = opts.indexOf(t);
+        const R = 15, cx = R + 2, cy = R + 2, items = clockItems(cx, cy, R, t);
+        const bx = cx + R + 6, bw = 42, bh = 9.4, gap = 1.6, y0 = cy - (3 * bh + 2 * gap) / 2;
+        opts.forEach((v, i) => {
+          const y = y0 + i * (bh + gap);
+          items.push({ t: "poly", pts: [[bx, y], [bx + bw, y], [bx + bw, y + bh], [bx, y + bh]], w: 0.4, fill: "white", lead: true });
+          items.push({ t: "text", x: bx + 2.5, y: y + bh / 2 + 1.5, s: `${KANA[i]}．`, size: 4.2, anchor: "start" });
+          items.push({ t: "text", x: bx + bw - 2.5, y: y + bh / 2 + 1.5, s: label(v, tk), size: 4.2, anchor: "end" });
+        });
+        const fig = { type: "draw", w: bx + bw + 2, h: cy + R + 2, items };
+        const ring = { t: "circle", cx: bx + bw / 2, cy: y0 + k * (bh + gap) + bh / 2, r: bw / 2 + 0.6, w: 0.7, color: RED, fill: "none" };
+        return {
+          key: `cpt:${t}:${opts.join(",")}`,
+          softKey: `t${t}`,
+          text: "", cols: 2, noAnswerBox: true,
+          figure: fig,
+          answer: { display: `${KANA[k]}　${label(t, tk)}`, value: t, figure: { ...fig, items: [...items, ring] } },
+          workspace: { type: "none" },
+          meta: { t, opts, tk }
+        };
+      },
+      verify(pr) {
+        const { t, opts, tk } = pr.meta;
+        const r = readClock(pr.figure);
+        const m = Math.round(r.minute / 6) % 60, h = Math.floor((r.hour + 0.01) / 30) || 12;
+        if (h * 60 + m !== t) return "はりと じかんが あわない";
+        if (opts.filter((v) => v === t).length !== 1 || new Set(opts.map((v) => label(v, tk))).size !== 3) return "えらぶ じかんが おかしい";
+        if (tk !== "30" && !TK_OK[tk](m)) return "むずかしさが ちがう";
+        return null;
+      }
+    };
+
+    // ===== とけいを えらぶ =====
+    // 時計を 針の 角度で かく(まちがいの 時計は 針を すこし ずらす)
+    function clockAt(cx, cy, R, hd, md) {
+      const items = clockItems(cx, cy, R, 0, { hour: false, minute: false });
+      const fs = 2.7, bigL = R * 0.12, numR = R - 0.4 - bigL - 0.5 - fs * 0.5, lenM = numR - fs * 0.62 - 0.3;
+      const center = items.pop();
+      items.push(hand(cx, cy, hd, lenM * 0.64, 1, "hour"), hand(cx, cy, md, lenM, 0.45, "minute"), center);
+      return items;
+    }
+    function wrongClocks(rng, t, tk) {
+      const h = Math.floor(t / 60) % 12, m = t % 60, hd = hourDeg(t), md = minuteDeg(t), out = [];
+      const add = (a, b) => { const k = `${Math.round(a) % 360}:${Math.round(b) % 360}`; if (k !== `${Math.round(hd) % 360}:${Math.round(md) % 360}` && !out.some((o) => o.k === k)) out.push({ hd: (a + 360) % 360, md: (b + 360) % 360, k }); };
+      add(md, hd);                                   // ながい はりと みじかい はりが 反対
+      add(hd + 30, md); add(hd - 30, md);            // みじかい はりが 1つ ずれる
+      if (m > 0) add(h * 30, md);                    // みじかい はりが 数字に ぴったり(はんの とき など)
+      if (tk === "0") add(hd, 180);                  // ○じはん
+      else add(hd, (md + rng.pick([30, -30, 60])) % 360);
+      if (tk !== "0" && tk !== "30" && m % 5 === 0 && m > 0) add(hd, (m / 5) * 6);   // 「45ふん → 9ふん」の とけい
+      return rng.shuffle(out);
+    }
+    const clockPickClock = {
+      id: "g1.clockPickClock",
+      grade: 1,
+      instruction: "ただしい　じかんを　さした　とけいに　○を　つけましょう。",
+      defaults: { tkDef: "0" },
+      levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "5" } },
+      generate(rng, p) {
+        clockColor(p);
+        const tk = tkOf(p), t = pickTime(rng, tk), ws = wrongClocks(rng, t, tk).slice(0, 3);
+        if (ws.length < 3) return clockPickClock.generate(rng, p);
+        const all = rng.shuffle([{ hd: hourDeg(t), md: minuteDeg(t), ok: true }, ...ws]), k = all.findIndex((c) => c.ok);
+        const R = 13.5, lw = 28, gap = 6, items = [];
+        items.push({ t: "text", x: 2, y: R + 3.5, s: label(t, tk), size: 5.2, anchor: "start", bold: true });
+        all.forEach((c, i) => items.push(...clockAt(lw + i * (2 * R + gap) + R, R + 1.5, R, c.hd, c.md)));
+        const fig = { type: "draw", w: lw + 4 * (2 * R + gap), h: 2 * R + 3, items };
+        const ring = { t: "circle", cx: lw + k * (2 * R + gap) + R, cy: R + 1.5, r: R + 1.6, w: 0.8, color: RED, fill: "none" };
+        return {
+          key: `cpc:${t}:${all.map((c) => c.k || "ok").join(",")}`,
+          softKey: `t${t}`,
+          text: "", cols: 1, noAnswerBox: true,
+          figure: fig,
+          answer: { display: `${k + 1}ばんめ`, value: k, figure: { ...fig, items: [...items, ring] } },
+          workspace: { type: "none" },
+          meta: { t, tk, all: all.map((c) => [c.hd, c.md]), k }
+        };
+      },
+      verify(pr) {
+        const { t, all, k } = pr.meta;
+        const ok = all.filter(([a, b]) => Math.abs(a - hourDeg(t)) < 0.01 && Math.abs(b - minuteDeg(t)) < 0.01);
+        if (ok.length !== 1 || Math.abs(all[k][0] - hourDeg(t)) > 0.01) return "ただしい とけいが 1つで ない";
+        const keys = all.map(([a, b]) => `${Math.round(a)}:${Math.round(b)}`);
+        if (new Set(keys).size !== 4) return "おなじ とけいが ある";
+        return null;
+      }
+    };
+
+    // ===== めもりは なんぷん =====
+    const clockTicks = {
+      id: "g1.clockTicks",
+      grade: 1,
+      instruction: "やじるしの　さきの　めもりは　なんぷんでしょう。",
+      defaults: { mode: "5", n: 8 },
+      levels: { basic: { mode: "5", n: 8 }, normal: { mode: "mix", n: 10 }, challenge: { mode: "1", n: 10 } },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const pool = p.mode === "5" ? [...Array(12).keys()].map((i) => i * 5) : p.mode === "1" ? [...Array(60).keys()].filter((m) => m % 5) : [...Array(60).keys()];
+          // となりの やじるしと 4めもり いじょう はなす
+          const picks = [];
+          for (const m of rng.shuffle(pool)) {
+            if (picks.every((q) => Math.min(Math.abs(q - m), 60 - Math.abs(q - m)) >= (p.mode === "5" ? 5 : 4))) picks.push(m);
+            if (picks.length === p.n) break;
+          }
+          if (picks.length < p.n) continue;
+          if (p.mode === "mix" && picks.filter((m) => m % 5).length < 4) continue;
+          picks.sort((a, b) => a - b);
+          const R = 40, cx = 88, cy = 69, items = clockItems(cx, cy, R, 0, { hour: false, minute: false }), keys = [];
+          for (const m of picks) {
+            const [x1, y1] = at(cx, cy, m * 6, R + 1.2), [x2, y2] = at(cx, cy, m * 6, R + 13);
+            items.push({ t: "line", x1: x2, y1: y2, x2: x1, y2: y1, w: 0.6, lead: true });
+            const ang = m * 6 * Math.PI / 180, ux = Math.sin(ang), uy = -Math.cos(ang);
+            items.push({ t: "poly", pts: [[x1, y1], [x1 + ux * 2.6 - uy * 1.3, y1 + uy * 2.6 + ux * 1.3], [x1 + ux * 2.6 + uy * 1.3, y1 + uy * 2.6 - ux * 1.3]], w: 0, fill: "black", lead: true });
+            const [bx, by] = at(cx, cy, m * 6, R + 22), bw = 20, bh = 8.4;
+            items.push({ t: "poly", pts: [[bx - bw / 2, by - bh / 2], [bx + bw / 2, by - bh / 2], [bx + bw / 2, by + bh / 2], [bx - bw / 2, by + bh / 2]], w: 0.45, fill: "white", lead: true });
+            items.push({ t: "text", x: bx + bw / 2 - 1.2, y: by + 1.3, s: fun2(m), size: 3.3, anchor: "end" });
+            keys.push({ t: "text", x: bx - 2.6, y: by + 1.6, s: String(m), size: 4.6, color: RED, bold: true });
+          }
+          const fig = { type: "draw", w: 176, h: 138, items, scaleK: 1.4 };
+          return {
+            key: `ctk:${p.mode}:${picks.join(",")}`,
+            softKey: picks.join(","),
+            text: "", noAnswerBox: true, wide: true,
+            figure: fig,
+            answer: { display: picks.map((m) => `${m}${fun2(m)}`).join("　"), value: picks, figure: { ...fig, items: [...items, ...keys] } },
+            workspace: { type: "none" },
+            meta: { picks }
+          };
+        }
+        throw new Error("めもりの 問題が つくれない");
+      },
+      verify(pr, p) {
+        const { picks } = pr.meta;
+        if (picks.length !== p.n) return "やじるしの 数が ちがう";
+        if (p.mode === "5" && picks.some((m) => m % 5)) return "5ふんごとで ない";
+        if (p.mode === "1" && picks.some((m) => m % 5 === 0)) return "1ぷんごとで ない";
+        for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) {
+          const d = Math.abs(picks[i] - picks[j]);
+          if (Math.min(d, 60 - d) < 4) return "やじるしが ちかすぎる";
+        }
+        return null;
+      }
+    };
+
+    return [clockPickTime, clockPickClock, clockTicks];
+  })();
+
   // add/g1PicGraph
   // 1年「わかりやすく せいりしよう」(えグラフ)を ふやした 生成器。
   // 2年 g2MaruGraph と おなじ かんがえで、1年むけに ひらがな・10までの 数・えの グラフに している。
@@ -52790,7 +52986,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         ] },
         { name: "{重|おも}さ", domain: "はかり", from: [["t.scaleDial", lvl, { label: "はかりを よもう", kinds: ["figure"], options: [where] }], ["pz.balance", null, { label: "てんびんで くらべよう", kinds: ["figure"] }], ["t.weightMatch", null, { label: "たんいを せんで むすぼう", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["g_kg", "g・kg"], ["all", "g・kg・t"]] }] }]] },
         { name: "かさ", domain: "計量カップ", from: [["t.cupRead", null, { label: "計量カップを よもう", kinds: ["figure"], options: [{ key: "where", label: "水の 高さ", choices: [["auto", "★に合わせる"], ["label", "数字の ところ ちょうど"], ["any", "数字の あいだの 目もり"]] }, { key: "max", label: "カップ", num: true, choices: [["auto", "★に合わせる"], ["200", "200mL"], ["500", "500mL"]] }] }], ["t.volMatch", null, { label: "たんいを せんで むすぼう", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["dL_L", "dL・L"], ["all", "mL・dL・L"]] }] }]] },
-        { name: "とけい", domain: "時計", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを むすぶ"], ["g1-16:3", null, "なんじなんぷんを むすぶ"]] }
+        { name: "とけい", domain: "時計", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを むすぶ"], ["g1-16:3", null, "なんじなんぷんを むすぶ"], ["g1-08:4", null, "じかんを えらぶ(なんじ・なんじはん)"], ["g1-08:5", null, "とけいを えらぶ(なんじ・なんじはん)"], ["g1-16:4", null, "じかんを えらぶ(なんじなんぷん)"], ["g1-16:5", null, "とけいを えらぶ(なんじなんぷん)"], ["g1-16:6", null, "めもりは なんぷん"]] }
       ]
     };
   })();
@@ -53287,7 +53483,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         { name: "かさ", domain: "C 測定", from: [["t.volMatch", null, { label: "たんいを せんで むすぼう(かさ)", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["dL_L", "dL・L"], ["all", "mL・dL・L"]] }] }], ["g2-06"]] },
         { name: "重さ", domain: "C 測定", from: [["t.weightMatch", null, { label: "たんいを せんで むすぼう(重さ)", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["g_kg", "g・kg"], ["all", "g・kg・t"]] }] }], ["g3-14"]] },
         // 時計を読む・針をかく(1年の なんじ・なんじはん/なんじなんぷん)を、時間のちがいより前の単元にする(★1でも むずかしすぎないように)
-        { name: "とけいを よもう", domain: "C 測定", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを せんで むすぶ"], ["g1-16:3", null, "なんじなんぷんを せんで むすぶ"]] },
+        { name: "とけいを よもう", domain: "C 測定", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを せんで むすぶ"], ["g1-16:3", null, "なんじなんぷんを せんで むすぶ"], ["g1-08:4", null, "じかんを えらぶ(なんじ・なんじはん)"], ["g1-08:5", null, "とけいを えらぶ(なんじ・なんじはん)"], ["g1-16:4", null, "じかんを えらぶ(なんじなんぷん)"], ["g1-16:5", null, "とけいを えらぶ(なんじなんぷん)"], ["g1-16:6", null, "めもりは なんぷん"]] },
         { name: "時こくと時間", domain: "C 測定", from: [["g2-07"], ["g3-02"]] },
         { name: "表とグラフ", domain: "D データの活用", from: [["g2-01"], ["g3-06"]] }
       ]
@@ -58100,7 +58296,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g1PicGraph, ...g1Shape, ...g2AddSub, ...g2Hissan, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3DivMore, ...g3Mental, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5BandGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu2, ...chu3, ...g1Clock2, ...g1PicGraph, ...g1Shape, ...g2AddSub, ...g2Hissan, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3DivMore, ...g3Mental, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5BandGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -60689,7 +60885,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockHour", kinds: ["figure", "test"], options: CLOCK_HOUR_OPTS },
           { label: "はりを かく", generator: "g1.clockDraw", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } }
         ],
         prerequisites: "細案 第1時(1時間): 1日の生活と結びつけて なんじ・なんじはん を読み、模型時計で指示された時刻を表す(短い針の読み取り・動き方に重点)。時計は1年用に描きなおした(はりを片方だけ描く問題があるため。3年の svgClocks は使っていない)。時計の上の言葉(おきた とき・きゅうしょく など)は教科書にない場面。きほん=なんじ、ふつう=なんじ と なんじはん、チャレンジ=なんじはん を多く・みじかい はりを かく",
         testPlan: { figure: [4, 25] }
@@ -60882,7 +61080,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockMinute", kinds: ["figure", "test"], options: CLOCK_READ_OPTS },
           { label: "はりを かく", generator: "g1.clockDrawMinute", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "めもりは なんぷん", generator: "g1.clockTicks", kinds: ["figure", "test"], onePage: true }
         ],
         prerequisites: "細案 第1〜2時: はじめは10分・5分きざみ、ながい はりを5とびで数えて読む。30ぷん・45ふん を基点にした読み方。きほん=5分きざみ、ふつう=1分きざみ、チャレンジ=みじかい はりが数の近くにあって まちがえやすい時こく(45〜59分・1〜10分)と、みじかい はりを かく問題。答えは「3じ25ふん」「9じ4ぷん」のように 数字＋ふん/ぷん(一の位が 2・5・7・9 なら ふん)。30分は「30ぷん」と書く(なんじはん とも読める)",
         testPlan: { figure: [4, 25] }
@@ -65702,6 +65903,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/06", t: "1年 とけいに「じかんを えらぶ」「とけいを えらぶ」「めもりは なんぷん」を ふやしました(特別支援・分野べつの とけいにも)" },
     { d: "26/12/05", t: "くらしの数学「レストランへ行こう」(メニューを見て注文する・セットと単品)と「給与明細」(アルバイト代・手取りと1か月のくらし)を ふやしました" },
     { d: "26/12/05", t: "中2「確率」(場合の数・起こらない確率)、中3「円」(2つの角を求める・円周角の定理の逆)、「標本調査」(標本の平均値から推定・標本の取り出し方)を ふやしました" },
     { d: "26/12/05", t: "1年「かたちあそび」(かたちを かぞえる・かたちあて)と「どちらがひろい」(かさねて くらべる・ますの かずで 3つを くらべる)を ふやしました。特別支援 小学部2段階にも" },

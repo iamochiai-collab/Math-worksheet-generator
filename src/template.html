@@ -36415,7 +36415,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockHour", kinds: ["figure", "test"], options: CLOCK_HOUR_OPTS },
           { label: "はりを かく", generator: "g1.clockDraw", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } }
         ],
         prerequisites: "細案 第1時(1時間): 1日の生活と結びつけて なんじ・なんじはん を読み、模型時計で指示された時刻を表す(短い針の読み取り・動き方に重点)。時計は1年用に描きなおした(はりを片方だけ描く問題があるため。3年の svgClocks は使っていない)。時計の上の言葉(おきた とき・きゅうしょく など)は教科書にない場面。きほん=なんじ、ふつう=なんじ と なんじはん、チャレンジ=なんじはん を多く・みじかい はりを かく",
         testPlan: { figure: [4, 25] }
@@ -36604,7 +36606,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockMinute", kinds: ["figure", "test"], options: CLOCK_READ_OPTS },
           { label: "はりを かく", generator: "g1.clockDrawMinute", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "めもりは なんぷん", generator: "g1.clockTicks", kinds: ["figure", "test"], onePage: true }
         ],
         prerequisites: "細案 第1〜2時: はじめは10分・5分きざみ、ながい はりを5とびで数えて読む。30ぷん・45ふん を基点にした読み方。きほん=5分きざみ、ふつう=1分きざみ、チャレンジ=みじかい はりが数の近くにあって まちがえやすい時こく(45〜59分・1〜10分)と、みじかい はりを かく問題。答えは「3じ25ふん」「9じ4ぷん」のように 数字＋ふん/ぷん(一の位が 2・5・7・9 なら ふん)。30分は「30ぷん」と書く(なんじはん とも読める)",
         testPlan: { figure: [4, 25] }
@@ -41499,6 +41504,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/06", t: "1年 とけいに「じかんを えらぶ」「とけいを えらぶ」「めもりは なんぷん」を ふやしました(特別支援・分野べつの とけいにも)" },
     { d: "26/12/05", t: "くらしの数学「レストランへ行こう」(メニューを見て注文する・セットと単品)と「給与明細」(アルバイト代・手取りと1か月のくらし)を ふやしました" },
     { d: "26/12/05", t: "中2「確率」(場合の数・起こらない確率)、中3「円」(2つの角を求める・円周角の定理の逆)、「標本調査」(標本の平均値から推定・標本の取り出し方)を ふやしました" },
     { d: "26/12/05", t: "1年「かたちあそび」(かたちを かぞえる・かたちあて)と「どちらがひろい」(かさねて くらべる・ますの かずで 3つを くらべる)を ふやしました。特別支援 小学部2段階にも" },

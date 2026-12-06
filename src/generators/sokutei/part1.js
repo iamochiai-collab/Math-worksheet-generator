@@ -149,7 +149,7 @@ var sokuteiStage = (() => {
       ] },
       { name: "{重|おも}さ", domain: "はかり", from: [["t.scaleDial", lvl, { label: "はかりを よもう", kinds: ["figure"], options: [where] }], ["pz.balance", null, { label: "てんびんで くらべよう", kinds: ["figure"] }], ["t.weightMatch", null, { label: "たんいを せんで むすぼう", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["g_kg", "g・kg"], ["all", "g・kg・t"]] }] }]] },
       { name: "かさ", domain: "計量カップ", from: [["t.cupRead", null, { label: "計量カップを よもう", kinds: ["figure"], options: [{ key: "where", label: "水の 高さ", choices: [["auto", "★に合わせる"], ["label", "数字の ところ ちょうど"], ["any", "数字の あいだの 目もり"]] }, { key: "max", label: "カップ", num: true, choices: [["auto", "★に合わせる"], ["200", "200mL"], ["500", "500mL"]] }] }], ["t.volMatch", null, { label: "たんいを せんで むすぼう", kinds: ["yoji"], options: [{ key: "set", label: "たんい", choices: [["auto", "★に合わせる"], ["dL_L", "dL・L"], ["all", "mL・dL・L"]] }] }]] },
-      { name: "とけい", domain: "時計", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを むすぶ"], ["g1-16:3", null, "なんじなんぷんを むすぶ"]] }
+      { name: "とけい", domain: "時計", from: [["g1-08:1", null, "なんじ・なんじはんを よむ"], ["g1-08:2", null, "なんじ・なんじはんの はりを かく"], ["g1-16:1", null, "なんじなんぷんを よむ"], ["g1-16:2", null, "なんじなんぷんの はりを かく"], ["g1-08:3", null, "とけいと よみかたを むすぶ"], ["g1-16:3", null, "なんじなんぷんを むすぶ"], ["g1-08:4", null, "じかんを えらぶ(なんじ・なんじはん)"], ["g1-08:5", null, "とけいを えらぶ(なんじ・なんじはん)"], ["g1-16:4", null, "じかんを えらぶ(なんじなんぷん)"], ["g1-16:5", null, "とけいを えらぶ(なんじなんぷん)"], ["g1-16:6", null, "めもりは なんぷん"]] }
     ]
   };
 })();
