@@ -10,7 +10,7 @@ src/template.html に、次のものを入れて 1 ファイルにする。
   - assets/icon/*.png             サイトのアイコン({{ICON:名前}} の場所に data URI で入る)
   - vendor/*.js                   PDF・JPG・zip 用の道具({{VENDOR:ファイル名}} の場所に入る)
 """
-import base64, json, re, pathlib
+import base64, json, os, re, pathlib, subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
 s = (root / 'src' / 'template.html').read_text(encoding='utf-8')
@@ -23,6 +23,18 @@ for d in groups:
     src = ''.join(f.read_text(encoding='utf-8') for f in sorted(d.glob('*.js')))
     code += f'\n  // add/{d.name}\n' + ''.join('  ' + l if l.strip() else l for l in src.splitlines(True))
     names.append(d.name)
+# --- 版(ばん):「第N版(日づけ)」。N は 更新した 日の 数(git の 日づけ と「あたらしく なったこと」の 日づけ)。日づけは いちばん 新しい 日 ---
+days = set()
+try:
+    out = subprocess.run(['git', 'log', '--format=%cd', '--date=format-local:%Y-%m-%d'], cwd=root, capture_output=True, text=True, env={**os.environ, 'TZ': 'Asia/Tokyo'}).stdout
+    days |= {l.strip() for l in out.splitlines() if l.strip()}
+except Exception:
+    pass
+for y, m, d in re.findall(r'\{ d: "(\d\d)/(\d\d)/(\d\d)"', s):
+    days.add(f'20{y}-{m}-{d}')
+version = f'第{len(days)}版({max(days)})' if days else ''
+s = s.replace('{{VERSION}}', version)
+
 marker = '  var list = [\n'
 assert s.count(marker) == 1
 s = s.replace(marker, code + '\n' + marker)
@@ -89,4 +101,4 @@ end = '})();\n\n</script>'
 assert s.count(end) == 1
 (root / 'build').mkdir(exist_ok=True)
 (root / 'build' / 'test.html').write_text(s.replace(end, hook), encoding='utf-8')
-print(f'built docs/index.html ({len(s.encode()) / 1e6:.2f} MB) with', ', '.join(names))
+print(f'{version} built docs/index.html ({len(s.encode()) / 1e6:.2f} MB) with', ', '.join(names))
