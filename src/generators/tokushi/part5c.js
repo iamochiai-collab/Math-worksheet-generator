@@ -482,27 +482,29 @@
     generate(rng, p, ctx) {
       const ek = routeKey(p, rng), R = routeOf(ek), ask = pickAsk(rng, p, ctx);
       for (let t = 0; t < 200; t++) {
-        const s = (R.tgt && fareList(R).find((x) => x.k === R.tgt.k)) || rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
+        // 行き先を えらんだときは 1問目は その駅、2問目からは ほかの 駅も(同じ 問題が ならばないように)
+        const tS = R.tgt && fareList(R).find((x) => x.k === R.tgt.k);
+        const s = (tS && (!ctx || !ctx.index || rng.chance(0.25)) ? tS : null) || rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
         const who = rng.pick(NAMES);
         const head = `${who}さんは、${eki(R.from)}から${eki(s)}まで、電車に乗ります。下は、${eki(R.from)}からの運賃表です。[[br]]`;
         const meta = { eki: ek, k: s.k, ask };
         const key = `ktf:${meta.eki}:${s.k}:${ask}:${who}`;
-        if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, ans: `${comma(f)}円`, meta: { ...meta, want: f } });
-        if (ask === "round") return P({ key, text: `${head}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), meta: { ...meta, want: f * 2 } });
+        if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, ans: `${comma(f)}円`, softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, want: f } });
+        if (ask === "round") return P({ key, text: `${head}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, want: f * 2 } });
         if (ask === "people") {
           const n = rng.int(2, 4);
-          return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), meta: { ...meta, n, want: f * n } });
+          return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, n, want: f * n } });
         }
         if (ask === "child") {
           const c = child(f, R.childUp);
-          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)}${f / 2 !== c ? `→${comma(c)}` : ""}`, `${comma(c)}円`), meta: { ...meta, want: c } });
+          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)}${f / 2 !== c ? `→${comma(c)}` : ""}`, `${comma(c)}円`), softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, want: c } });
         }
         const a = rng.int(1, 3), c = rng.int(1, 2), cf = child(f, R.childUp), one = a * f + c * cf;
         const note = `こどものきっぷ代は、${eki(s)}までは${comma(cf)}円です。`;
-        if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${comma(f)}×${a}＋${comma(cf)}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), meta: { ...meta, a, c, want: one * 2 } });
+        if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${comma(f)}×${a}＋${comma(cf)}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, a, c, want: one * 2 } });
         // 遠い 駅で 1万円を こえるときは 1万円さつを 何まいか
         const bill1 = [1000, 2000, 5000, 10000].find((b) => b > one + 20), nb = bill1 ? 1 : Math.ceil((one + 20) / 10000), bill = bill1 || nb * 10000;
-        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill / nb)}円さつ${nb}まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
+        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill / nb)}円さつ${nb}まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), softKey: `${meta.eki}:${s.k}:${ask}`, meta: { ...meta, a, c, bill, want: bill - one } });
       }
       throw new Error("きっぷの問題が作れない");
     },
@@ -646,7 +648,7 @@
         const tgt = D.sta[ti], yes = d.reach < ti, who = rng.pick(NAMES);
         const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえは　いる？", 3.8, { anchor: "start", bold: true }), ...ch.items]);
-        return P({ key: `ktx:n:${ek}:${d.k}:${ti}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(d)}の電車に乗って、${eki(tgt)}へ行きます。とちゅうの${eki(hub)}などで、乗りかえはいりますか。正しいほうの○に、○をつけましょう。`,
+        return P({ key: `ktx:n:${ek}:${d.k}:${ti}:${who}`, softKey: `n:${ek}:${d.k}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(d)}の電車に乗って、${eki(tgt)}へ行きます。とちゅうの${eki(hub)}などで、乗りかえはいりますか。正しいほうの○に、○をつけましょう。`,
           ans: yes ? "いる" : "いらない", answerFig: { ...fig, items: [...fig.items, ring(ch.centers[yes ? 0 : 1])] }, meta: { mode: "need", eki: ek, reach: d.reach, ti, yes } });
       }
       if (p.mode === "which") {
@@ -655,7 +657,7 @@
         const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}る{電車|でんしゃ}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
         const ri = opts.findIndex((o) => o[0] === "long");
-        return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
+        return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, softKey: `w:${ek}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
           ans: `${nm(dLong)}ゆき`, answerFig: { ...fig, items: [...fig.items, ring(ch.centers[ri])] }, meta: { mode: "which", eki: ek, ti, ri, opts: opts.map((o) => o[0]) } });
       }
       // 乗りかえで 待つ 時間と、着く 時刻
