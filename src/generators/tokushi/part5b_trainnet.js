@@ -455,6 +455,50 @@
     const tc = p.tco ? [p.tco] : cosOf(p.lost);
     return `${p.lost}は ${tc.map(coName).join("・")}の 駅なので、${p.X}(${coName(p.co)})からは 行けません。会社を のりかえる 問題は まだ ないので、同じ 会社の 駅を えらんでください`;
   }
+  // 乗りかえの 道:X から 出る 電車の 道 full の とちゅうの 駅 J で、X からの 電車が 行かない 線へ 分かれる 電車に 乗りかえる
+  // 返すもの:sta(X の 次から、J の 先の 線の 駅まで)、hub(J の 番号)、dests(X から 乗る 電車。J から 先は ちがう 方へ 行く)、long(J から 乗る 電車)、tgtI(T の 番号)
+  function branchTx(co, X, full, ftm, local, dl, T) {
+    let best = null;
+    for (let j = 0; j < full.length && j < 30; j++) {
+      const J = full[j], prev = j > 0 ? full[j - 1] : X;
+      const nbrs = [...new Set((ADJ[co][J] || []).map((e) => e.to))].filter((m) => m !== prev && m !== full[j + 1] && m !== X && !full.includes(m));
+      for (const m of nbrs) {
+        // X から 乗りかえなしで J から m へ 行く 電車が あれば、乗りかえでは ない
+        if (local.some((x) => { const i = x.ahead.indexOf(J); return i >= 0 && x.ahead[i + 1] === m; })) continue;
+        const br = trainsFrom(co, J, m).filter((x) => !x.s.ltd && x.ahead.length >= 2 && !x.ahead.includes(X));
+        if (!br.length) continue;
+        const b = br.slice().sort((p, q) => q.ahead.length - p.ahead.length || (q.s.w || 1) - (p.s.w || 1))[0];
+        const tIn = !!T && b.ahead.slice(0, 12).includes(T);
+        const score = (tIn ? 1000 : 0) - j * 2 - (j === 0 ? 3 : 0) + Math.min(b.ahead.length, 6) + (b.s.w || 1);
+        if (!best || score > best.score) best = { j, b, score };
+      }
+    }
+    if (!best) return null;
+    const { j, b } = best;
+    // J を 通る 電車の うち いちばん 多い もの
+    const thr = dl.filter((d) => d.reachFull >= j).sort((p, q) => q.w - p.w)[0];
+    if (!thr) return null;
+    const tb = b.ahead.indexOf(T), nB = Math.max(6, tb + 1);
+    const ext = [...full.slice(0, j + 1), ...b.ahead.slice(0, Math.min(nB, 12))];
+    const etm = [...ftm.slice(0, j + 1), ...b.tm.slice(0, Math.min(nB, 12)).map((t) => ftm[j] + t)];
+    const ti = T ? ext.indexOf(T) : -1;
+    // 乗りかえの 駅と、その 先の 駅を 3つ(と T)は かならず のせる
+    const th = thin(ext, 8, [ti, j, j + 1, j + 2, j + 3].filter((i) => i < ext.length));
+    const keep = th.keep, mapI = (i) => {
+      let r = -1;
+      keep.forEach((k, q) => { if (k <= i) r = q; });
+      return r;
+    };
+    const sta = keep.map((i) => st(ext[i], { fare: fare(co, X, ext[i]), t: etm[i] }));
+    const hub = mapI(j);
+    if (hub < 0 || hub >= sta.length - 1) return null;
+    const symOf = (k) => SYM[k] || `{${DISP(k)[0]}|${yomiOf(k)[0]}}`;
+    return {
+      sta, hub, tgtI: ti >= 0 && keep.includes(ti) ? keep.indexOf(ti) : -1,
+      dests: [{ ...st(thr.k), sym: symOf(thr.k), reach: hub, w: thr.w, ...thr.reachFull > j ? { off: true } : {} }],
+      long: { ...st(b.label), sym: symOf(b.label), reach: sta.length - 1, start: hub, w: b.s.w || 1 }
+    };
+  }
   function make(X, T) {
     const p = pick(X, T);
     if (!p) return null;
@@ -525,6 +569,11 @@
         ...hubFull >= 0 && mapI(hubFull) >= 0 && mapI(hubFull) < sta.length - 1 ? { hub: mapI(hubFull) } : {}
       };
       if (tIn && ti >= 0 && keep.includes(ti)) tgt = { dir: key, i: keep.indexOf(ti) };
+      // とちゅうまでの 電車が ない 方面は、線の 分かれる 駅で べつの 線に 乗りかえる 道を 作る(乗りかえの 問題 用)
+      if (dirs[key].hub == null) {
+        const tx = branchTx(co, X, full, ftm, local, dl, T);
+        if (tx) dirs[key].tx = tx;
+      }
     });
     const keys = Object.keys(dirs);
     if (!keys.length) return null;

@@ -443,8 +443,8 @@
   }
 
   // 路線(出発駅 → 乗りかえの 駅 → 終点)と、電車の 行き先の 矢印。{ items, h }
-  function lineItems(R, dk = R.long) {
-    const D = R.dirs[dk], sta = [{ ...R.from, origin: true }, ...D.sta], n = sta.length, X0 = 10, X1 = 160, dx = (X1 - X0) / (n - 1), items = [];
+  function lineItems(R, dk = R.long, Dx = null) {
+    const D = Dx || R.dirs[dk], sta = [{ ...R.from, origin: true }, ...D.sta], n = sta.length, X0 = 10, X1 = 160, dx = (X1 - X0) / (n - 1), items = [];
     const yL = 13;
     for (let i = 0; i < n - 1; i++) items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2, { color: R.seg(sta[i], sta[i + 1]).color }));
     sta.forEach((s, i) => {
@@ -452,11 +452,17 @@
       items.push({ t: "circle", cx: x, cy: yL, r: i === 0 ? 2.2 : 1.6, w: 0.5, fill: i === 0 ? "#333" : "#fff" });
       items.push(T(x, 8, nmF(s), nmSize(s, 3.8, 3.3, 2.7), { bold: true }));
     });
-    D.dests.forEach((d, k) => {
-      const y = 25 + k * 10, xe = X0 + dx * (d.reach + 1);
-      items.push(line(X0, y, xe - 2.5, y, 0.9), { t: "poly", pts: [[xe, y], [xe - 3, y - 1.7], [xe - 3, y + 1.7]], w: 0.3, fill: "#000" }, T((X0 + xe) / 2, y - 2, yukiF(d), 3.5, { bold: true }));
+    // 乗りかえの 道(tx)では、乗る 電車は 乗りかえの 駅から ちがう 方へ 行く(off:ななめの 矢じるし)、つぎの 電車は 乗りかえの 駅から 出る(start)
+    const ds = [...D.dests, ...D.long && D.long.start != null ? [D.long] : []];
+    ds.forEach((d, k) => {
+      const y = 25 + k * 10, xe = X0 + dx * (d.reach + 1), xs = d.start != null ? X0 + dx * (d.start + 1) : X0;
+      if (d.off) {
+        const x2 = Math.min(xe + 6, 171), y2 = y + 5, ang = Math.atan2(y2 - y, x2 - xe), ax = (a, r) => [x2 - 3 * Math.cos(ang) + r * Math.sin(ang), y2 - 3 * Math.sin(ang) - r * Math.cos(ang)];
+        items.push(line(xs, y, xe, y, 0.9), line(xe, y, x2 - 2.2 * Math.cos(ang), y2 - 2.2 * Math.sin(ang), 0.9), { t: "poly", pts: [[x2, y2], ax(0, 1.7), ax(0, -1.7)], w: 0.3, fill: "#000" });
+      } else items.push(line(xs, y, xe - 2.5, y, 0.9), { t: "poly", pts: [[xe, y], [xe - 3, y - 1.7], [xe - 3, y + 1.7]], w: 0.3, fill: "#000" });
+      items.push(T((xs + xe) / 2, y - 2, yukiF(d), 3.5, { bold: true }));
     });
-    return { items, h: 25 + (D.dests.length - 1) * 10 + 5 };
+    return { items, h: 25 + (ds.length - 1) * 10 + 5 + (ds.some((d) => d.off) ? 3 : 0) };
   }
 
   // ○を つける えらびかた(○の 中心を かえす)
@@ -633,28 +639,47 @@
     levels: lv({ mode: "need" }, { mode: "which" }, { mode: "wait" }),
     generate(rng, p, ctx) {
       let ek = routeKey(p, rng), R = routeOf(ek);
-      // 乗りかえの ある 方面(なければ 西舞鶴の データで 作る)
+      // 乗りかえの ある 方面。とちゅうまでの 電車が なければ、線の 分かれる 駅で 乗りかえる 道(tx)。それも なければ 西舞鶴の データで 作る
       let dk = R.dirs[R.long].hub != null ? R.long : dirKeys(R).find((k) => R.dirs[k].hub != null);
+      const txs = dirKeys(R).filter((k) => R.dirs[k].tx), txT = txs.find((k) => R.dirs[k].tx.tgtI > R.dirs[k].tx.hub);
+      let D, tx = false;
+      if (txT && !R.tgt?.dir && (!ctx || !ctx.index || rng.chance(0.5))) dk = txT, tx = true;
+      else if (txT && !R.tgt?.dir && !dk) dk = rng.pick(txs), tx = true;
+      else if (!dk && txs.length) dk = rng.pick(txs), tx = true;
       if (!dk) ek = "maizuru", R = ROUTES.maizuru, dk = R.long;
-      const D = R.dirs[dk], hub = D.sta[D.hub];
-      const dShort = shortOf(D), dLong = longOf(D);
+      D = tx ? { ...R.dirs[dk], ...R.dirs[dk].tx } : R.dirs[dk];
+      const hub = D.sta[D.hub];
+      const dShort = shortOf(D), dLong = tx ? D.long : longOf(D);
       // えらんだ 行き先が 乗りかえの 駅より 先なら、その 駅で
-      const tAfter = R.tgt?.dir === dk && R.tgt.i > D.hub ? R.tgt.i : -1;
+      // (同じ 問題が ならばないように、行き先の 駅は 1問目と ときどきだけ)
+      const tAfter0 = tx ? (D.tgtI > D.hub ? D.tgtI : -1) : R.tgt?.dir === dk && R.tgt.i > D.hub ? R.tgt.i : -1;
+      const tAfter = tAfter0 >= 0 && (!ctx || !ctx.index || rng.chance(0.25)) ? tAfter0 : -1;
       if (p.mode === "need") {
         // いる/いらない が かたよらないように、じゅんばんに
         const need = Number.isInteger(ctx?.index) ? ctx.index % 2 === 0 : rng.chance(0.5);
         let d = need ? dShort : rng.pick(D.dests), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
         if (tAfter >= 0) ti = tAfter, d = need ? dShort : dLong;
         const tgt = D.sta[ti], yes = d.reach < ti, who = rng.pick(NAMES);
-        const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
+        const L = lineItems(R, dk, D), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえは　いる？", 3.8, { anchor: "start", bold: true }), ...ch.items]);
         return P({ key: `ktx:n:${ek}:${d.k}:${ti}:${who}`, softKey: `n:${ek}:${d.k}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(d)}の電車に乗って、${eki(tgt)}へ行きます。とちゅうの${eki(hub)}などで、乗りかえはいりますか。正しいほうの○に、○をつけましょう。`,
           ans: yes ? "いる" : "いらない", answerFig: { ...fig, items: [...fig.items, ring(ch.centers[yes ? 0 : 1])] }, meta: { mode: "need", eki: ek, reach: d.reach, ti, yes } });
       }
+      if (p.mode === "which" && tx) {
+        // 乗りかえなしで 行く 電車が ないので、どの 駅で 乗りかえるかを きく
+        const ti = tAfter >= 0 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
+        const others = rng.shuffle(D.sta.map((_, i) => i).filter((i) => i !== D.hub && i !== ti && i < D.sta.length)).sort((a, b) => Math.abs(a - D.hub) - Math.abs(b - D.hub)).slice(0, 2);
+        const opts = rng.shuffle([["hub", D.hub], ...others.map((i) => ["no", i])]);
+        const L = lineItems(R, dk, D), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => nmF(D.sta[o[1]])));
+        const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえる{駅|えき}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
+        const ri = opts.findIndex((o) => o[0] === "hub");
+        return P({ key: `ktx:x:${ek}:${ti}:${opts.map((o) => o[1]).join(",")}:${who}`, softKey: `x:${ek}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(dShort)}の電車に乗って、${eki(tgt)}へ行きます。どの駅で乗りかえればよいですか。○をつけましょう。`,
+          ans: nm(hub), answerFig: { ...fig, items: [...fig.items, ring(ch.centers[ri])] }, meta: { mode: "where", eki: ek, ti, ri, opts: opts.map((o) => o[0]) } });
+      }
       if (p.mode === "which") {
         const ti = tAfter >= 0 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
         const opts = rng.shuffle([["long", `${yukiF(dLong)}(普通)`], ["short", `${yukiF(dShort)}(普通)`], ...D.ltd ? [["ltd", `${yukiF(D.ltd)}(特急)`]] : []]);
-        const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
+        const L = lineItems(R, dk, D), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}る{電車|でんしゃ}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
         const ri = opts.findIndex((o) => o[0] === "long");
         return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, softKey: `w:${ek}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
@@ -677,6 +702,7 @@
       const m = pr.meta;
       if (m.mode === "need") return (m.reach < m.ti) === m.yes ? null : "乗りかえの答えが合わない";
       if (m.mode === "which") return m.opts[m.ri] === "long" ? null : "電車の答えが合わない";
+      if (m.mode === "where") return m.opts[m.ri] === "hub" ? null : "乗りかえの駅の答えが合わない";
       if (m.tt !== m.tb + m.run) return "着く時刻が合わない";
       return hasAns(pr, `${m.tb - m.ta}分`, `${Math.floor(m.tt / 60)}時${m.tt % 60}分`);
     }
