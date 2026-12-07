@@ -34,15 +34,40 @@ CONF = {
     'r_hanshin_namba_line': ['hs_namba', '{阪神|はんしん}なんば{線|せん}', '#6b3fa0', 'main'],
     'r_mukogawa_line': ['hs_muko', '{武庫川線|むこがわせん}', '#d4a000', 'main']},
     services=[['大阪梅田', '元町', 3, {'bL': '高速神戸'}], ['大阪梅田', '甲子園', 1], ['尼崎', '大阪難波', 2], ['武庫川', '武庫川団地前', 3]]),
+  'NANKAI': dict(ops=['o_nankai_electric_railway'], lines={
+    'r_nankai_main_line': ['nk_main', '{南海本線|なんかいほんせん}', '#00843d', 'main'],
+    'r_koya_line': ['nk_koya', '{高野線|こうやせん}', '#d06d28', 'main'],
+    'r_semboku_line': ['nk_semboku', '{泉北線|せんぼくせん}', '#2b7bd6', 'semboku'],
+    'r_nankai_airport_line': ['nk_kuko', '{空港線|くうこうせん}', '#4b4fc4', 'main'],
+    'r_takashinohama_line': ['nk_takashi', '{高師浜線|たかしのはません}', '#5fae4f', 'main'],
+    'r_tanagawa_line': ['nk_tana', '{多奈川線|たながわせん}', '#5fae4f', 'main'],
+    'r_kada_line': ['nk_kada', '{加太線|かだせん}', '#5fae4f', 'main'],
+    'r_wakayamako_line': ['nk_wakako', '{和歌山港線|わかやまこうせん}', '#5fae4f', 'main']},
+    services=[['難波', '和歌山市', 2], ['難波', 'みさき公園', 1], ['難波', '関西空港', 2], ['難波', '羽倉崎', 1], ['羽衣', '高師浜', 2], ['みさき公園', '多奈川', 2],
+              ['紀ノ川', '加太', 2, {'aL': '和歌山市'}], ['和歌山市', '和歌山港', 1], ['難波', '橋本', 2], ['難波', '極楽橋', 1], ['難波', '河内長野', 1],
+              ['汐見橋', '岸里玉出', 2], ['難波', '和泉中央', 2], ['中百舌鳥', '和泉中央', 1]]),
+  'METRO': dict(ops=['o_osaka_metro'], lines={
+    'r_midosuji_line': ['om_midosuji', '{御堂筋線|みどうすじせん}', '#e5171f', 'main', 'M'],
+    'r_tanimachi_line': ['om_tanimachi', '{谷町線|たにまちせん}', '#522886', 'main', 'T'],
+    'r_yotsubashi_line': ['om_yotsubashi', '{四つ橋線|よつばしせん}', '#0078ba', 'main', 'Y'],
+    'r_osaka_metro_chuo_line': ['om_chuo', '{中央線|ちゅうおうせん}', '#019a66', 'main', 'C'],
+    'r_sennichimae_line': ['om_sennichimae', '{千日前線|せんにちまえせん}', '#e44d93', 'main', 'S'],
+    'r_sakaisuji_line': ['om_sakaisuji', '{堺筋線|さかいすじせん}', '#814721', 'main', 'K'],
+    'r_nagahori_tsurumi_ryokuchi_line': ['om_nagahori', '{長堀鶴見緑地線|ながほりつるみりょくちせん}', '#8fb83a', 'main', 'N'],
+    'r_imazatosuji_line': ['om_imazato', '{今里筋線|いまざとすじせん}', '#ee7b1a', 'main', 'I'],
+    'r_nanko_port_town_line': ['om_nanko', '{南港|なんこう}ポートタウン{線|せん}', '#00a3d9', 'main', 'P']},
+    services=[['江坂', 'なかもず', 3, {'aL': '箕面萱野'}], ['新大阪', '天王寺', 1], ['大日', '八尾南', 2], ['大日', '文の里', 1], ['西梅田', '住之江公園', 3],
+              ['夢洲', '長田', 2, {'bL': '学研奈良登美ヶ丘'}], ['コスモスクエア', '長田', 1], ['野田阪神', '南巽', 3], ['天神橋筋六丁目', '天下茶屋', 3, {'aL': '北千里'}],
+              ['大正', '門真南', 3], ['井高野', '今里', 3], ['コスモスクエア', '住之江公園', 3]]),
 }
-EXTRA_YOMI = {'太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ'}
+EXTRA_YOMI = {'太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ', '箕面萱野': 'みのおかやの', '学研奈良登美ヶ丘': 'がくけんならとみがおか'}
 out = {}
 for co, C in CONF.items():
     raw = N.extract(C['ops'])
     lines = {}; yomi = {}; nid = {}
-    for rid, (lid, name, color, grp) in C['lines'].items():
+    for rid, (lid, name, color, grp, *mk) in C['lines'].items():
         v = raw[rid]
-        tram = v.get('type') == 'tram'
+        tram = v.get('type') in ('tram', 'agt')
         t = 0.0; sta = []
         for i, (nm, kana, km, n_) in enumerate(v['sta']):
             if i: t += (km - v['sta'][i - 1][2]) * (1.4 if tram else 1.15) + (0.7 if tram else 0.6)
@@ -51,6 +76,6 @@ for co, C in CONF.items():
             nid[nm] = n_
             yomi[nm] = kana or nm
             sta.append([nm, round(km * 10), round(t)])
-        lines[lid] = dict(name=name, color=color, grp=grp, sta=sta)
+        lines[lid] = dict(name=name, color=color, grp=grp, mark=(mk or [''])[0], sta=sta)
     out[co] = dict(lines=lines, yomi={**yomi, **{k: v for k, v in EXTRA_YOMI.items()}}, services=C['services'])
 print(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
