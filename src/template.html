@@ -82,6 +82,32 @@ body {
 .opt-text textarea { width: 100%; max-width: 32em; font: inherit; font-size: 14px; }
 .opt-search input.bad { border-color: #d7263d; background: #fff4f4; }
 .opt-search .opt-note { font-size: 11px; color: #777; margin-left: 4px; }
+.panel button.opt-map { padding: 3px 9px; font-size: 13px; margin-left: 4px; background: #fff; color: #2b3a55; border: 1.5px solid #2b3a55; }
+/* 駅を 地図で えらぶ(地方 → 都道府県 → 市区町村 → 駅。どこでも「ランダム」) */
+.sp-dlg { border: 0; border-radius: 16px; padding: 0; width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 14px 44px rgba(0,0,0,.3); color: #2b3a55; }
+.sp-dlg::backdrop { background: rgba(20, 25, 40, 0.45); }
+.sp-in { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+.sp-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; border-bottom: 1px solid #e3e6ee; flex-wrap: wrap; }
+.sp-head h2 { margin: 0; font-size: 18px; }
+.sp-crumbs { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px; flex: 1; }
+.sp-crumbs button { border: 0; background: none; color: #1d5fbf; cursor: pointer; font: inherit; padding: 2px 4px; text-decoration: underline; }
+.sp-crumbs b { padding: 2px 4px; }
+.sp-body { overflow: auto; padding: 10px 16px; display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.sp-map { flex: 0 0 auto; width: min(330px, 100%); }
+.sp-map svg { width: 100%; height: auto; display: block; }
+.sp-map path { stroke: #fff; stroke-width: 1.2; cursor: pointer; transition: opacity .15s; }
+.sp-map path.off { cursor: default; }
+.sp-map path:hover:not(.off) { opacity: .7; }
+.sp-map .sp-oki { fill: none; stroke: #b9bfcc; stroke-width: 1; }
+.sp-list { flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.sp-list button { border: 1.5px solid #c9cfdc; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; color: #2b3a55; }
+.sp-list button:hover { border-color: #2b3a55; background: #f3f6fb; }
+.sp-list button small { color: #889; margin-left: 3px; font-size: 11px; }
+.sp-list .sp-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
+.sp-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid #e3e6ee; flex-wrap: wrap; }
+.sp-foot .sp-rand { background: linear-gradient(135deg, #ff8a3d, #e5484d); color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: bold; cursor: pointer; }
+.sp-foot .sp-close { margin-left: auto; border: 1.5px solid #2b3a55; background: #fff; color: #2b3a55; border-radius: 999px; padding: 7px 14px; font: inherit; cursor: pointer; }
+.sp-credit { flex-basis: 100%; font-size: 10.5px; color: #99a; }
 .opt-warn { flex-basis: 100%; font-size: 13px; color: #b3261e; background: #fff4f4; border: 1px solid #f0b4b4; border-radius: 6px; padding: 4px 8px; }
 .opt-warn:empty { display: none; }
 .opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
@@ -40626,7 +40652,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     w.innerHTML = (sub?.options || []).map((o) => o.text
       ? `<label class="opt-text"><span>${esc2(o.label)}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</span><textarea data-opt="${esc2(o.key)}" rows="${o.rows || 4}" placeholder="${esc2(o.placeholder || "")}"></textarea></label>`
       : o.search
-      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>${o.warn ? `<span class="opt-warn" data-warn="${esc2(o.key)}"></span>` : ""}`
+      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.area ? `<button type="button" class="opt-map" data-map="${esc2(o.key)}">地図でえらぶ</button>` : ""}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>${o.warn ? `<span class="opt-warn" data-warn="${esc2(o.key)}"></span>` : ""}`
       : o.checks
       ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
       : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
@@ -40644,7 +40670,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
     for (const i2 of w.querySelectorAll(".opt-search input")) {
       const names = new Set([...(i2.list?.options || [])].map((o) => o.value));
-      const check = () => { i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim())); runWarn(); };
+      // 「ランダム」「ランダム:近畿」などは 地図で えらんだ もの(そのまま つかえる)
+      const okRand = (v) => /^ランダム/.test(v);
+      const check = () => { i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim()) && !okRand(i2.value.trim())); runWarn(); };
       if (prev[i2.dataset.opt]) i2.value = prev[i2.dataset.opt];
       check();
       i2.title = "候補に ない 名前は つかえません";
@@ -40652,10 +40680,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       // よみ(ひらがな)や 名前の 一部で 打っても、候補が 1つに きまれば その名前に する
       i2.addEventListener("change", () => {
         const v = i2.value.trim();
-        if (!v || names.has(v)) return;
+        if (!v || names.has(v) || okRand(v)) return;
         const hit = [...(i2.list?.options || [])].filter((o) => o.value.includes(v) || (o.label || "").startsWith(v));
         if (hit.length === 1) i2.value = hit[0].value, check(), setTimeout(updateSummary, 0);
       });
+    }
+    for (const b2 of w.querySelectorAll("button.opt-map")) {
+      const o = (sub?.options || []).find((x) => x.key === b2.dataset.map), i2 = w.querySelector(`.opt-search input[data-opt="${b2.dataset.map}"]`);
+      b2.addEventListener("click", (ev) => { ev.preventDefault(); openStationPicker(o, i2); });
     }
     for (const c2 of w.querySelectorAll(".opt-checks")) {
       if (prev[c2.dataset.opt]) optChecksSet(c2, prev[c2.dataset.opt]);
@@ -40669,6 +40701,71 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         setTimeout(updateSummary, 0);
       });
     }
+  }
+  // 駅を 地図で えらぶ:日本地図 → 地方 → 都道府県 → 市区町村 → 駅。どの だんでも「ランダム」で えらべる
+  // 入る 値は 駅名、または「ランダム」「ランダム:近畿」「ランダム:京都府」「ランダム:京都府舞鶴市」
+  function openStationPicker(o, input) {
+    const A = o.area, RC = ["#5b8fd9", "#4bb3a6", "#e0a030", "#8cc152", "#e5484d", "#a066cc", "#2fa4d6", "#e07b9a"];
+    const regOf = (pc) => A.reg.findIndex((r) => r[1].includes(pc));
+    const count = (pc) => Object.values(A.area[pc] || {}).reduce((a, l) => a + l.length, 0);
+    let dlg = document.getElementById("spDlg");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "spDlg", dlg.className = "sp-dlg";
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    }
+    const st = { r: -1, pc: "", m: "" };
+    const set = (v) => { input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); dlg.close(); };
+    const scopeName = () => st.m ? `${A.pref[st.pc]}${st.m}` : st.pc ? A.pref[st.pc] : st.r >= 0 ? A.reg[st.r][0] : "";
+    const mapSvg = () => {
+      const vb = A.vb, ok = A.oki;
+      const paths = Object.entries(A.map).map(([pc, d]) => {
+        const r = regOf(pc), has = count(pc) > 0, dim = st.r >= 0 && r !== st.r;
+        const fill = !has ? "#dfe2e8" : dim ? "#e9ecf2" : st.pc === pc ? "#2b3a55" : RC[r];
+        return `<path d="${d}" fill="${fill}" data-pc="${pc}" class="${has ? "" : "off"}"><title>${esc2(A.pref[pc] || "")}${has ? `(${count(pc)}駅)` : "(駅なし)"}</title></path>`;
+      }).join("");
+      return `<svg viewBox="${vb.join(" ")}" role="img" aria-label="日本地図"><rect class="sp-oki" x="${ok[0]}" y="${ok[1]}" width="${ok[2]}" height="${ok[3]}" rx="4"/>${paths}</svg>`;
+    };
+    const btn = (attr, label, small = "", sw = "") => `<button type="button" ${attr}>${sw ? `<span class="sp-sw" style="background:${sw}"></span>` : ""}${esc2(label)}${small ? `<small>${esc2(small)}</small>` : ""}</button>`;
+    function draw() {
+      const crumbs = [`<button type="button" data-go="0">日本</button>`];
+      if (st.r >= 0) crumbs.push("›", st.pc ? `<button type="button" data-go="1">${esc2(A.reg[st.r][0])}</button>` : `<b>${esc2(A.reg[st.r][0])}</b>`);
+      if (st.pc) crumbs.push("›", st.m ? `<button type="button" data-go="2">${esc2(A.pref[st.pc])}</button>` : `<b>${esc2(A.pref[st.pc])}</b>`);
+      if (st.m) crumbs.push("›", `<b>${esc2(st.m)}</b>`);
+      let list = "";
+      if (st.m) list = (A.area[st.pc][st.m] || []).map((k) => btn(`data-sta="${esc2(k)}"`, k)).join("");
+      else if (st.pc) list = Object.entries(A.area[st.pc] || {}).map(([m, l]) => btn(`data-m="${esc2(m)}"`, m, `${l.length}駅`)).join("");
+      else if (st.r >= 0) list = A.reg[st.r][1].filter((pc) => count(pc)).map((pc) => btn(`data-pc="${pc}"`, A.pref[pc], `${count(pc)}駅`, RC[st.r])).join("");
+      else list = A.reg.map((r, i) => btn(`data-r="${i}"`, r[0], `${r[1].reduce((a, pc) => a + count(pc), 0)}駅`, RC[i])).join("");
+      const sc = scopeName();
+      dlg.innerHTML = `<div class="sp-in"><div class="sp-head"><h2>${esc2(o.label)}を えらぶ</h2><div class="sp-crumbs">${crumbs.join("")}</div></div>
+        <div class="sp-body">${st.pc ? "" : `<div class="sp-map">${mapSvg()}</div>`}<div class="sp-list">${list}</div></div>
+        <div class="sp-foot"><button type="button" class="sp-rand" data-rand="1">ランダム(${esc2(sc || "全国")}の 駅から)</button><button type="button" class="sp-close">とじる</button>
+        <span class="sp-credit">ランダムは、問題ごとに ちがう 駅に なります。地図:「国土数値情報(行政区域データ)」(国土交通省)を加工して作成</span></div></div>`;
+    }
+    dlg.onclick = (e) => {
+      if (e.target === dlg) return dlg.close();
+      const t = e.target.closest("button, path");
+      if (!t) return;
+      const d = t.dataset;
+      if (t.classList.contains("sp-close")) return dlg.close();
+      if (d.rand) return set(scopeName() ? `ランダム:${scopeName()}` : "ランダム");
+      if (d.sta) return set(d.sta);
+      if (d.go != null) { const g = Number(d.go); if (g < 3) st.m = ""; if (g < 2) st.pc = ""; if (g < 1) st.r = -1; return draw(); }
+      if (d.r != null) { st.r = Number(d.r); return draw(); }
+      if (d.m) { st.m = d.m; return draw(); }
+      if (d.pc) {
+        if (t.tagName.toLowerCase() === "path" && t.classList.contains("off")) return;
+        const r = regOf(d.pc);
+        // 地図:地方を えらぶ 前は 地方へ、えらんだ あとは 県へ
+        if (t.tagName.toLowerCase() === "path" && st.r !== r) st.r = r;
+        else st.r = r, st.pc = d.pc;
+        return draw();
+      }
+    };
+    draw();
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
   }
   function optChecksGet(c2) {
     return [...c2.querySelectorAll("input:checked")].map((i) => i.value).join(",") || "auto";
@@ -41547,6 +41644,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ★ 機能を 足したら ここにも 1行 足すこと。国語プリントと おなじく、かならず 学年の タグと「つくる ›」(g・unit・sub・kind)か tag を つける
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/08", t: "くらしの数学「電車に乗ろう」で、出発駅・行き先の駅を 日本地図から(地方 → 都道府県 → 市町村 → 駅)えらべるように なりました。「ランダム」も えらべます", g: 28, unit: "s28-12", sub: 1, kind: "word" },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」で、東京の 東海道線・上野東京ライン・湘南新宿ライン・埼京線なども 本物と 同じ 駅に とまるように なりました", g: 28, unit: "s28-12", sub: 1, kind: "word" },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」に、新快速や 中央線の 快速など、とまらない 駅の ある 快速が 走るように なりました", g: 28, unit: "s28-12", sub: 1, kind: "word" },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」で、東京・札幌・名古屋・広島・博多などの 電車の 行き先が 本物に 近く なりました(山手線も 回ります)", g: 28, unit: "s28-12", sub: 1, kind: "word" },

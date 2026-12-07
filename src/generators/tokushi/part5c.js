@@ -265,7 +265,16 @@
     if (optOn(p.jibun) && ownRoute(String(p.jibun))) return `own:${String(p.jibun)}`;
     if (optOn(p.hatsu)) {
       const t = optOn(p.chaku) ? String(p.chaku).trim() : "", h = String(p.hatsu).trim();
-      if (NET.build(h, t)) return `net:${h}>${t}`;
+      // 「ランダム(地方・県・市町村)」は 問題ごとに その 中の 駅を えらぶ(行き先は 出発駅から 行ける 駅)
+      if (NET.isRand(h) || NET.isRand(t)) {
+        for (let k = 0; k < 30; k++) {
+          const h1 = NET.isRand(h) ? NET.randSta(h, rng) : h;
+          if (!h1) break;
+          const t1 = NET.isRand(t) ? NET.randSta(t, rng, h1) : t;
+          if (NET.isRand(t) && !t1 && k < 29) continue;
+          if (NET.build(h1, t1)) return `net:${h1}>${t1}`;
+        }
+      } else if (NET.build(h, t)) return `net:${h}>${t}`;
     }
     return p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
   };
@@ -517,7 +526,7 @@
       for (let t = 0; t < 200; t++) {
         // 行き先を えらんだときは 1問目は その駅、2問目からは ほかの 駅も(同じ 問題が ならばないように)
         const tS = R.tgt && fareList(R).find((x) => x.k === R.tgt.k);
-        const s = (tS && (!ctx || !ctx.index || rng.chance(0.25)) ? tS : null) || rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
+        const s = (tS && (!ctx || !ctx.index || NET.isRand(p.chaku) || rng.chance(0.25)) ? tS : null) || rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
         const who = rng.pick(NAMES);
         const head = `${who}さんは、${eki(R.from)}から${eki(s)}まで、電車に乗ります。下は、${eki(R.from)}からの運賃表です。[[br]]`;
         const meta = { eki: ek, k: s.k, ask };
@@ -680,7 +689,7 @@
       // えらんだ 行き先が 乗りかえの 駅より 先なら、その 駅で
       // (同じ 問題が ならばないように、行き先の 駅は 1問目と ときどきだけ)
       const tAfter0 = tx ? (D.tgtI > D.hub ? D.tgtI : -1) : R.tgt?.dir === dk && R.tgt.i > D.hub ? R.tgt.i : -1;
-      const tAfter = tAfter0 >= 0 && (!ctx || !ctx.index || rng.chance(0.25)) ? tAfter0 : -1;
+      const tAfter = tAfter0 >= 0 && (!ctx || !ctx.index || NET.isRand(p.chaku) || rng.chance(0.25)) ? tAfter0 : -1;
       if (p.mode === "need") {
         // いる/いらない が かたよらないように、じゅんばんに
         const need = Number.isInteger(ctx?.index) ? ctx.index % 2 === 0 : rng.chance(0.5);
@@ -851,7 +860,7 @@
   // 単元に 入れるときの 設定
   // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
   kurashiLib.TRAIN_OPTS = () => [
-    { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
-    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)", warn: (v) => NET.warn(v.hatsu === "auto" ? "" : v.hatsu, v.chaku === "auto" ? "" : v.chaku) },
+    { key: "hatsu", label: "出発駅", search: NET.LIST, area: NET.AREA, placeholder: "駅名(なければ西舞鶴)" },
+    { key: "chaku", label: "行き先の駅", search: NET.LIST, area: NET.AREA, placeholder: "駅名(なくてもよい)", warn: (v) => NET.warn(v.hatsu === "auto" ? "" : v.hatsu, v.chaku === "auto" ? "" : v.chaku) },
     { key: "jibun", label: "ほかの駅を自分で入れる", text: true, rows: 5, placeholder: "1行目に出発駅、2行目から行き先の駅ときっぷ代と何分かを、近いじゅんに。\n例)\n西舞鶴 にしまいづる\n真倉 まぐら 190円 6分\n綾部 あやべ 330円 22分", note: "入れると、上の2つより こちらが先" }];
 })();

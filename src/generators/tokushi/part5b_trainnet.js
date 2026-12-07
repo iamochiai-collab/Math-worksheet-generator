@@ -939,5 +939,5 @@
     const cs = cosOf(k), main = JRCOS.find((c) => cs.includes(c));
     return cs.map((co) => [cs.length > 1 && co !== main ? `${k}(${CO[co].tag})` : k, `${yomiOf(k, co)}(${CO[co].long || "JR"})`]);
   });
-  kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR, path, minutes, warn };
+  kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR, path, minutes, warn, pick };
 })();

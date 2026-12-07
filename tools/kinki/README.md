@@ -66,3 +66,8 @@ part5b_trainnet.js の `KINKI`(路線・駅・営業キロ・よみ・市内の�
   - JR東海・JR西日本:賃率 16.20・12.85・7.05 で 作った 表(前の 表と 同じ に なる ことを たしかめた)。JR東海の 名古屋の まわりは バリアフリー料金 10円 と 特定区間(名古屋〜岐阜 480 など 4区間)。運賃を 調整する 区間(豊橋〜岐阜 など)は 入れていない。
   - JR北海道(2025年4月から)・JR九州(2025年4月から)・JR四国(2023年5月から)は jr-group.jp の 運賃表。四国・九州の 地方交通線は 擬制キロ(1.1 ばい)、九州は 地方交通線の 特定額も。加算運賃:南千歳〜新千歳空港 20・児島〜宇多津 110・田吉〜宮崎空港 130。
   - 会社を またぐ 運賃は まだ ない(行き先が ちがう 会社なら おしらせ)。
+
+## 駅を 地図で えらぶ(2026-12)
+- `node tools/kinki/dump_sta.js sta_dump.json` → `NORIORI_DATA=noriori/data python3 -I tools/kinki/5_area.py sta_dump.json N03-21_210101.json` → part5b_trainnet2.js の `const A = ...;` に はる(pip の shapely が いる)。
+  - N03-21_210101.json は smartnews-smri/japan-topography の data/municipality/geojson/s0010(国土数値情報 行政区域 2021)。出典:「国土数値情報(行政区域データ)」(国土交通省)を加工して作成。
+  - 駅の 場所は noriori の source/positions。同じ 名前の 駅が いくつか あるときは、となりの 駅に 近い ほう。駅を ふやしたら 作りなおす。
