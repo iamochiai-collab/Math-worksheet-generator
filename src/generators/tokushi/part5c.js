@@ -276,10 +276,28 @@
   const fareList = (R) => [...R.corr.filter((s) => !s.origin), ...R.branch ? R.branch.sta : []];
   const fareOf = (R, k) => (fareList(R).find((s) => s.k === k) || {}).fare;
   // 乗りかえ駅までの 電車と、いちばん 遠くまで 行く 電車
-  const shortOf = (D) => D.dests.find((d) => d.reach === D.hub) || D.dests[0];
-  const longOf = (D) => D.dests.reduce((a, d) => d.reach > a.reach ? d : a);
+  // 快速(d.kind)は とまらない 駅が ある(d.skip:sta の 番号)
+  const stopsAt = (d, i) => d.reach >= i && !(d.skip || []).includes(i);
+  const locals = (D) => {
+    const l = D.dests.filter((d) => !d.kind);
+    return l.length ? l : D.dests;
+  };
+  const shortOf = (D) => locals(D).find((d) => d.reach === D.hub) || locals(D)[0];
+  const longOf = (D) => D.dests.reduce((a, d) => d.reach > a.reach || d.reach === a.reach && a.kind && !d.kind ? d : a);
   const offT = (D, tr, i) => tr.ltd ? Math.round(D.sta[i].t * 0.8) : D.sta[i].t;
-  const reaches = (tr, i) => tr.d.reach >= i;
+  const reaches = (tr, i) => stopsAt(tr.d, i);
+  // 出発駅から sta[i] までの 時間(快速は 少し 早い)
+  const runT = (D, d, i) => d && d.kind ? Math.round(D.sta[i].t * 0.85) : D.sta[i].t;
+  // 種別(ふりがなつき・答え用)
+  const KIND = { 快速: "{快速|かいそく}", 新快速: "{新快速|しんかいそく}", 丹波路快速: "{丹波路快速|たんばじかいそく}", 大和路快速: "{大和路快速|やまとじかいそく}", 関空快速: "{関空快速|かんくうかいそく}", 紀州路快速: "{紀州路快速|きしゅうじかいそく}", みやこ路快速: "みやこ{路快速|じかいそく}" };
+  const kindF = (k) => KIND[k] || k;
+  const kindR = (tr) => tr.ltd ? "{特急|とっきゅう}" : tr.d.kind ? kindF(tr.d.kind) : "\u0001普通\u0002ふつう\u0003";
+  const kindP = (tr) => tr.ltd ? "特急" : tr.d.kind ? kindF(tr.d.kind) : "普通";
+  // 行く 駅に とまらない 快速が あるときの ことわり
+  const skipNote = (trs, i, tgt) => {
+    const ks = [...new Set(trs.filter((x) => !x.ltd && x.d.kind && x.d.reach >= i && (x.d.skip || []).includes(i)).map((x) => x.d.kind))];
+    return ks.length ? `${ks.map(kindF).join("・")}は、${eki(tgt)}にとまりません。` : "";
+  };
   const wpick = (rng, list) => {
     let r = rng.next() * list.reduce((a, x) => a + (x.w || 1), 0);
     for (const x of list) if ((r -= x.w || 1) < 0) return x;
@@ -310,7 +328,7 @@
     return out;
   }
   const dayWords = (rng, holiday) => holiday ? rng.pick(["{土曜日|どようび}", "{日曜日|にちようび}", "{祝日|しゅくじつ}"]) : WDR[rng.int(1, 5)];
-  const symLegend = (D, ltd) => [...D.dests, ...ltd && D.ltd ? [D.ltd] : []].filter((d, i, a) => a.findIndex((x) => x.sym === d.sym) === i).map((d) => `${symF(d.sym)}＝${yukiF(d)}`).join("　") + (ltd ? "　■は{特急|とっきゅう}" : "");
+  const symLegend = (D, ltd, kinds = []) => [...D.dests, ...ltd && D.ltd ? [D.ltd] : []].filter((d, i, a) => a.findIndex((x) => x.sym === d.sym) === i).map((d) => `${symF(d.sym)}＝${yukiF(d)}`).join("　") + (ltd ? "　■は{特急|とっきゅう}" : "") + (kinds.length ? `　□は${kinds.map(kindF).join("・")}` : "");
 
   // ===== 図の部品 =====
   // 路線の しるし(色の 四角に L・E)
@@ -393,12 +411,14 @@
         list.forEach((tr, k) => {
           const x = x0 + 13 + k * ew, mm = String(tr.dep % 60).padStart(2, "0");
           if (tr.ltd) items.push(rect(x - 1, y + 1.4, ew - 2, rowH - 2.8, { w: 0, fill: "#c0262d" }));
+          else if (tr.d.kind) items.push(rect(x - 1, y + 1.4, ew - 2, rowH - 2.8, { w: 0.7, color: "#e07b00", fill: "#fff3e0" }));
           const col = tr.ltd ? { color: "#fff" } : {};
           items.push(T(x + 0.4, y + 6.9, mm, 4.8, { anchor: "start", bold: true, ...col }), T(x + 6.8, y + 6.9, symF(tr.d.sym), 3.6, { anchor: "start", ...col }));
         });
       });
     });
-    items.push(T(4, H - 3, symLegend(D, anyLtd), 3.1, { anchor: "start" }));
+    const kinds = [...new Set(cols.flatMap((c) => c.trains.filter((x) => !x.ltd && x.d.kind).map((x) => x.d.kind)))];
+    items.push(T(4, H - 3, symLegend(D, anyLtd, kinds), 3.1, { anchor: "start" }));
     return draw(172, H, items);
   }
 
@@ -414,9 +434,11 @@
       const y = top + i * rowH;
       items.push(line(3, y + rowH - 0.3, 169, y + rowH - 0.3, 0.25, { color: "#444" }));
       if (r.ltd) items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0, fill: "#c62d32" }));
+      else if (r.d.kind) items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0, fill: "#e07b00" }));
       else items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0.5, color: "#fff", fill: "none" }));
-      items.push(T(17, y + 7.1, r.ltd ? "{特急|とっきゅう}" : "\u0001普通\u0002ふつう\u0003", 4.4, { bold: true, color: "#fff" }));
-      if (r.ltd) items.push(T(47, y + 6.9, r.d.name, 3.4, { color: "#fff" }));
+      const kl = r.ltd ? 2 : [...(r.d.kind || "普通")].length;
+      items.push(T(17, y + 7.1, kindR(r), kl <= 2 ? 4.4 : kl === 3 ? 4.2 : kl === 4 ? 3.8 : kl === 5 ? 3.3 : 2.8, { bold: true, color: "#fff" }));
+      if ((r.ltd || r.d.kind) && r.d.name) items.push(T(47, y + 6.9, r.d.name, 3.4, { color: "#fff" }));
       items.push(T(84, y + 7.7, clock(r.dep), 6.2, { bold: true, color: "#fff" }));
       items.push(T(122, y + 7.6, nmF(r.d), 5, { bold: true, color: "#ffd66b" }));
       items.push(T(158, y + 7.7, r.plat, 5.8, { bold: true, color: "#fff" }));
@@ -429,17 +451,17 @@
     const D = R.dirs[R.long], sta = [R.from, ...D.sta], cw = (172 - 27) / sta.length;
     const head = [{ s: "{電車|でんしゃ}", bold: true }, ...sta.map((s) => ({ s: nmF(s), bold: true, size: nmSize(s, 3.7, 3.2, 2.5) }))];
     const rows = trains.map((tr) => [
-      { s: yukiF(tr.d), size: 3.4, bold: true },
+      tr.d.kind ? { s: `${yukiF(tr.d)}(${kindF(tr.d.kind)})`, size: Math.min(3.4, 25 / ([...tr.d.k].length + 4 + tr.d.kind.length)), bold: true } : { s: yukiF(tr.d), size: 3.4, bold: true },
       ...sta.map((s, j) => {
         if (j === 0) return { s: `${clock(tr.dep)}{発|はつ}`, size: 3.5, bold: true };
         const i = j - 1;
-        if (!reaches(tr, i)) return { s: "―", size: 3.5 };
-        const t = tr.dep + D.sta[i].t;
+        if (!reaches(tr, i)) return i <= tr.d.reach ? { s: "{通過|つうか}", size: 3 } : { s: "―", size: 3.5 };
+        const t = tr.dep + runT(D, tr.d, i);
         return { s: i === tr.d.reach ? `${clock(t)}{着|ちゃく}` : clock(t), size: 3.5, ...i === tr.d.reach ? { bold: true } : {} };
       })
     ]);
     const tb = table(0.5, 0.5, [27, ...sta.map(() => cw - 0.01)], [12, ...trains.map(() => 12)], [head, ...rows], { head: 1, headCol: 1, size: 3.5 });
-    return draw(172, tb.h + 7, [...tb.items, T(2, tb.h + 5.8, "{発|はつ}＝{出|で}る{時刻|じこく}　{着|ちゃく}＝{着|つ}く{時刻|じこく}　―＝この{駅|えき}までは{行|い}きません", 3, { anchor: "start" })]);
+    return draw(172, tb.h + 7, [...tb.items, T(2, tb.h + 5.8, `{発|はつ}＝{出|で}る{時刻|じこく}　{着|ちゃく}＝{着|つ}く{時刻|じこく}　―＝この{駅|えき}までは{行|い}きません${trains.some((x) => x.d.kind) ? "　{通過|つうか}＝とまらない" : ""}`, 3, { anchor: "start" })]);
   }
 
   // 路線(出発駅 → 乗りかえの 駅 → 終点)と、電車の 行き先の 矢印。{ items, h }
@@ -460,9 +482,13 @@
         const x2 = Math.min(xe + 6, 171), y2 = y + 5, ang = Math.atan2(y2 - y, x2 - xe), ax = (a, r) => [x2 - 3 * Math.cos(ang) + r * Math.sin(ang), y2 - 3 * Math.sin(ang) - r * Math.cos(ang)];
         items.push(line(xs, y, xe, y, 0.9), line(xe, y, x2 - 2.2 * Math.cos(ang), y2 - 2.2 * Math.sin(ang), 0.9), { t: "poly", pts: [[x2, y2], ax(0, 1.7), ax(0, -1.7)], w: 0.3, fill: "#000" });
       } else items.push(line(xs, y, xe - 2.5, y, 0.9), { t: "poly", pts: [[xe, y], [xe - 3, y - 1.7], [xe - 3, y + 1.7]], w: 0.3, fill: "#000" });
-      items.push(T((xs + xe) / 2, y - 2, yukiF(d), 3.5, { bold: true }));
+      items.push(T((xs + xe) / 2, y - 2, d.kind ? `${yukiF(d)}(${kindF(d.kind)})` : yukiF(d), 3.5, { bold: true }));
+      // 快速は とまる 駅に ●
+      if (d.kind) for (let i = 0; i <= d.reach; i++) if (!(d.skip || []).includes(i)) items.push({ t: "circle", cx: X0 + dx * (i + 1) - (i === d.reach ? 3.6 : 0), cy: y, r: 1.1, w: 0, fill: "#e07b00" });
     });
-    return { items, h: 25 + (ds.length - 1) * 10 + 5 + (ds.some((d) => d.off) ? 3 : 0) };
+    const anyK = ds.some((d) => d.kind), h0 = 25 + (ds.length - 1) * 10 + 5 + (ds.some((d) => d.off) ? 3 : 0);
+    if (anyK) items.push({ t: "circle", cx: 12, cy: h0 + 1.5, r: 1.1, w: 0, fill: "#e07b00" }, T(14.5, h0 + 2.7, "…{快速|かいそく}の とまる{駅|えき}", 3.2, { anchor: "start" }));
+    return { items, h: h0 + (anyK ? 5 : 0) };
   }
 
   // ○を つける えらびかた(○の 中心を かえす)
@@ -546,7 +572,7 @@
         if (hard) {
           // とちゅうに 乗れない 電車(特急・とちゅうまでしか 行かない)が あること、もう1つの 欄では 答えが かわること
           // ひっかけ(特急・とちゅうまでの 電車)が ありえる ときだけ、とちゅうに 入れる
-          const canTrick = !!D.ltd || D.dests.some((d) => d.reach < Math.max(ti, 0));
+          const canTrick = !!D.ltd || D.dests.some((d) => !stopsAt(d, Math.max(ti, 0)));
           if (canTrick && !list.some((x) => x.dep > arr && x.dep < ans.dep)) continue;
           const other = (holiday ? wk : hd).filter(ok)[0];
           if (other && other.dep === ans.dep) continue;
@@ -555,7 +581,7 @@
         const cols = hard ? [{ label: "{平日|へいじつ}", fill: "#b9cfe0", trains: wk }, { label: "{土|ど}・{休日|きゅうじつ}", fill: "#ead8bd", trains: hd }] : [{ label: "{平日|へいじつ}", fill: "#b9cfe0", trains: wk }];
         const fig = timetableFig(R, dir, cols, hours);
         const [h, m] = HM(ans.dep), wait = ans.dep - arr;
-        const meta = { eki: ek, dir, arr, holiday, ti, ans: ans.dep, dest: ans.d.k, wait, wk: wk.map((x) => [x.dep, x.ltd, x.d.reach]), hd: hd && hd.map((x) => [x.dep, x.ltd, x.d.reach]) };
+        const meta = { eki: ek, dir, arr, holiday, ti, ans: ans.dep, dest: ans.d.k, wait, wk: wk.map((x) => [x.dep, x.ltd, x.d.reach, x.d.skip || []]), hd: hd && hd.map((x) => [x.dep, x.ltd, x.d.reach, x.d.skip || []]) };
         const key = `ktt:${meta.eki}:${dir}:${arr}:${ti}:${wk.map((x) => x.dep).join(",")}`;
         if (!hard) {
           return P({ key, noBox: true, figure: fig,
@@ -564,14 +590,14 @@
         }
         const tgt = D.sta[ti], day = dayWords(rng, holiday);
         const hint = p.mode === "dest" ? `(${tm(arr, true)}は、${tm(arr)}です)` : "";
-        const q = `今日は${day}です。${tm(arr, true)}に、${eki(R.from)}に着きました。${hint}${eki(tgt)}へ行きます。${D.ltd ? "特急には乗りません。" : ""}[[br]]`;
+        const q = `今日は${day}です。${tm(arr, true)}に、${eki(R.from)}に着きました。${hint}${eki(tgt)}へ行きます。${D.ltd ? "特急には乗りません。" : ""}${skipNote([...wk, ...hd || []], ti, tgt)}[[br]]`;
         if (p.mode === "dest") return P({ key, noBox: true, figure: fig, text: `${q}乗る電車の、出る時刻と行き先を書きましょう。[[br]]出る時刻　${TBOX}　　行き先　${BX(30)}ゆき`, ans: `${h}時${m}分　${nm(ans.d)}ゆき`, fills: [h, m, nm(ans.d)], meta });
         return P({ key, noBox: true, figure: fig, text: `${q}乗る電車の出る時刻と、駅で待つ時間を書きましょう。[[br]]出る時刻　${TBOX}　　待つ時間　${BX(16)}分`, ans: `${h}時${m}分　${wait}分`, fills: [h, m, String(wait)], meta });
       }
       throw new Error("時刻表の問題が作れない");
     },
     verify(pr) {
-      const m = pr.meta, list = (m.holiday ? m.hd : m.wk).filter(([d, ltd, reach]) => d > m.arr && !ltd && (m.ti < 0 || reach >= m.ti));
+      const m = pr.meta, list = (m.holiday ? m.hd : m.wk).filter(([d, ltd, reach, skip]) => d > m.arr && !ltd && (m.ti < 0 || reach >= m.ti && !(skip || []).includes(m.ti)));
       if (!list.length || list[0][0] !== m.ans) return "乗る電車が合わない";
       if (m.ans - m.arr !== m.wait) return "待つ時間が合わない";
       return hasAns(pr, `${Math.floor(m.ans / 60)}時${m.ans % 60}分`);
@@ -599,12 +625,12 @@
         const D = R.dirs[dir];
         const title = mix ? `{発車案内|はっしゃあんない}　${eki(R.from)}` : D.label, mark = mix ? null : R.lines[D.line];
         const fig = boardFig(R, title, mark, rows);
-        const meta = { eki: ek, rows: rows.map((x) => [x.dep, x.ltd, x.dir, x.d.reach, x.plat, x.d.k]) };
+        const meta = { eki: ek, rows: rows.map((x) => [x.dep, x.ltd, x.dir, x.d.reach, x.plat, x.d.k, x.d.skip || []]) };
         const key = `ktb:${meta.eki}:${p.mode}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
         if (p.mode === "read") {
           const r = rng.pick(rows), [h, m] = HM(r.dep);
           return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の発車案内です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
-            ans: `${r.plat}番　${r.ltd ? "特急" : "普通"}`, fills: [String(r.plat), r.ltd ? "{特急|とっきゅう}" : "\u0001普通\u0002ふつう\u0003"], meta: { ...meta, ask: "read", pick: r.dep } });
+            ans: `${r.plat}番　${kindP(r)}`, fills: [String(r.plat), kindR(r)], meta: { ...meta, ask: "read", pick: r.dep } });
         }
         const sd = useT ? R.tgt.dir : mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = useT ? R.tgt.i : rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
         const ok = (x) => x.dir === sd && !x.ltd && reaches(x, ti);
@@ -612,7 +638,7 @@
         const canTrick = rows.some((x) => x.ltd || x.dir !== sd || !reaches(x, ti));
         if (ai < 0 || canTrick && ai < (three ? 2 : 1)) continue;
         const ans = rows[ai], [h, m] = HM(ans.dep);
-        const head = `${eki(R.from)}の発車案内です。今、${tm(now)}です。${eki(tgt)}へ行きます。${rows.some((x) => x.ltd) ? "特急には乗りません。" : ""}[[br]]`;
+        const head = `${eki(R.from)}の発車案内です。今、${tm(now)}です。${eki(tgt)}へ行きます。${rows.some((x) => x.ltd) ? "特急には乗りません。" : ""}${skipNote(rows.filter((x) => x.dir === sd), ti, tgt)}[[br]]`;
         const meta2 = { ...meta, ask: p.mode, sd, ti, ans: ans.dep };
         if (!three) return P({ key: key + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻と、のりばを書きましょう。[[br]]出る時刻　${TBOX}　　のりば　${BX(16)}番`, ans: `${h}時${m}分　${ans.plat}番`, fills: [h, m, String(ans.plat)], meta: meta2 });
         return P({ key: key + sd + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻・行き先・のりばを書きましょう。[[br]]出る時刻${TBOX}　行き先${BX(26)}ゆき　のりば${BX(12)}番`, ans: `${h}時${m}分　${nm(ans.d)}ゆき　${ans.plat}番`, fills: [h, m, nm(ans.d), String(ans.plat)], meta: meta2 });
@@ -625,7 +651,7 @@
         const r = m.rows.find((x) => x[0] === m.pick);
         return r ? hasAns(pr, `${r[4]}番`) : "えらんだ電車が ない";
       }
-      const r = m.rows.find(([, ltd, dir, reach]) => dir === m.sd && !ltd && reach >= m.ti);
+      const r = m.rows.find(([, ltd, dir, reach, , , skip]) => dir === m.sd && !ltd && reach >= m.ti && !(skip || []).includes(m.ti));
       if (!r || r[0] !== m.ans) return "乗る電車が合わない";
       return hasAns(pr, `${r[4]}番`, `${Math.floor(r[0] / 60)}時${r[0] % 60}分`);
     }
@@ -657,8 +683,10 @@
       if (p.mode === "need") {
         // いる/いらない が かたよらないように、じゅんばんに
         const need = Number.isInteger(ctx?.index) ? ctx.index % 2 === 0 : rng.chance(0.5);
-        let d = need ? dShort : rng.pick(D.dests), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
+        let d = need ? dShort : rng.pick(locals(D)), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
         if (tAfter >= 0) ti = tAfter, d = need ? dShort : dLong;
+        // 快速が 通過する 駅は きかない(とまる 駅か 行き先より 先に)
+        if ((d.skip || []).includes(ti)) ti = d.reach;
         const tgt = D.sta[ti], yes = d.reach < ti, who = rng.pick(NAMES);
         const L = lineItems(R, dk, D), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえは　いる？", 3.8, { anchor: "start", bold: true }), ...ch.items]);
@@ -678,30 +706,42 @@
       }
       if (p.mode === "which") {
         const ti = tAfter >= 0 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
-        const opts = rng.shuffle([["long", `${yukiF(dLong)}(普通)`], ["short", `${yukiF(dShort)}(普通)`], ...D.ltd ? [["ltd", `${yukiF(D.ltd)}(特急)`]] : []]);
+        // 乗れる 電車が 1つだけに なる 駅を えらぶ(快速が とまらない 駅も ひっかけに なる)
+        const rap = D.dests.find((d) => d.kind && d !== dLong && d !== dShort);
+        const candOf = (withR) => [["long", dLong], ...dShort !== dLong ? [["short", dShort]] : [], ...withR && rap ? [["rapid", rap]] : []];
+        const good = (cs, i) => i > D.hub && cs.filter(([, d]) => stopsAt(d, i)).length === 1;
+        let cand = candOf(true), tis = D.sta.map((_, i) => i).filter((i) => good(cand, i));
+        if (!tis.length) cand = candOf(false), tis = D.sta.map((_, i) => i).filter((i) => good(cand, i));
+        if (!tis.length) tis = [ti];
+        const ti2 = tis.includes(tAfter) ? tAfter : tis.includes(ti) ? ti : rng.pick(tis), tgt2 = D.sta[ti2];
+        const lab = (d) => `${yukiF(d)}(${d.kind ? kindF(d.kind) : "普通"})`;
+        const opts = rng.shuffle([...cand.map(([k, d]) => [k, lab(d), d]), ...D.ltd ? [["ltd", `${yukiF(D.ltd)}(特急)`, null]] : []]);
         const L = lineItems(R, dk, D), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}る{電車|でんしゃ}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
-        const ri = opts.findIndex((o) => o[0] === "long");
-        return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, softKey: `w:${ek}:${ti}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
-          ans: `${nm(dLong)}ゆき`, answerFig: { ...fig, items: [...fig.items, ring(ch.centers[ri])] }, meta: { mode: "which", eki: ek, ti, ri, opts: opts.map((o) => o[0]) } });
+        const oks = opts.map((o) => !!o[2] && stopsAt(o[2], ti2)), ri = oks.indexOf(true), ad = opts[ri][2];
+        return P({ key: `ktx:w:${ek}:${ti2}:${opts.map((o) => o[0]).join(",")}:${who}`, softKey: `w:${ek}:${ti2}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt2)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
+          ans: `${nm(ad)}ゆき${ad.kind ? `(${kindF(ad.kind)})` : ""}`, answerFig: { ...fig, items: [...fig.items, ring(ch.centers[ri])] }, meta: { mode: "which", eki: ek, ti: ti2, ri, opts: opts.map((o) => o[0]), oks } });
       }
-      // 乗りかえで 待つ 時間と、着く 時刻
+      // 乗りかえで 待つ 時間と、着く 時刻(②は 乗りかえの 駅に とまって、いちばん 遠くまで 行く 電車)
+      const d2 = tx ? dLong : D.dests.filter((d) => stopsAt(d, D.hub) && d.reach > D.hub).sort((a, b) => b.reach - a.reach || !!a.kind - !!b.kind)[0] || dLong;
       for (let t = 0; t < 200; t++) {
         const ti = tAfter >= 0 && t < 150 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti];
-        const dep = rng.int(7 * 60, 19 * 60), ta = dep + hub.t, tb = ta + rng.int(4, 24), tt = tb + tgt.t - hub.t;
+        if (!stopsAt(d2, ti) || !stopsAt(d2, D.hub)) continue;
+        const run2 = runT(D, d2, ti) - runT(D, d2, D.hub);
+        const dep = rng.int(7 * 60, 19 * 60), ta = dep + hub.t, tb = ta + rng.int(4, 24), tt = tb + run2;
         if (Math.floor(ta / 60) === Math.floor(tb / 60) && rng.chance(0.5)) continue;
-        const fig = htable(["{乗|の}る{電車|でんしゃ}", "{出|で}る{駅|えき}・{時刻|じこく}", "", "{着|つ}く{駅|えき}・{時刻|じこく}"], [[`①${yuki(dShort)}`, `${nm(R.from)}　${clock(dep)}`, "→", `${nm(hub)}　${clock(ta)}`], [`②${yuki(dLong)}`, `${nm(hub)}　${clock(tb)}`, "→", `${nm(tgt)}　？`]]);
+        const fig = htable(["{乗|の}る{電車|でんしゃ}", "{出|で}る{駅|えき}・{時刻|じこく}", "", "{着|つ}く{駅|えき}・{時刻|じこく}"], [[`①${yuki(dShort)}`, `${nm(R.from)}　${clock(dep)}`, "→", `${nm(hub)}　${clock(ta)}`], [`②${yuki(d2)}`, `${nm(hub)}　${clock(tb)}`, "→", `${nm(tgt)}　？`]]);
         const [h, m] = HM(tt);
         return P({ key: `ktx:t:${ek}:${dep}:${tb}:${ti}`, noBox: true, figure: fig,
-          text: `${eki(R.from)}から${eki(tgt)}へ行きます。下の表のように、①の電車で${eki(hub)}まで行き、②の電車に乗りかえます。②の電車は、${eki(hub)}から${eki(tgt)}まで${tgt.t - hub.t}${fun(tgt.t - hub.t)}かかります。[[br]]${eki(hub)}で待つ時間　${BX(16)}分[[br]]${eki(tgt)}に着く時刻　${TBOX}`,
-          ans: `${tb - ta}分　${h}時${m}分`, fills: [String(tb - ta), h, m], meta: { mode: "wait", ta, tb, tt, run: tgt.t - hub.t } });
+          text: `${eki(R.from)}から${eki(tgt)}へ行きます。下の表のように、①の電車で${eki(hub)}まで行き、②の電車に乗りかえます。②の電車は、${eki(hub)}から${eki(tgt)}まで${run2}${fun(run2)}かかります。[[br]]${eki(hub)}で待つ時間　${BX(16)}分[[br]]${eki(tgt)}に着く時刻　${TBOX}`,
+          ans: `${tb - ta}分　${h}時${m}分`, fills: [String(tb - ta), h, m], meta: { mode: "wait", ta, tb, tt, run: run2 } });
       }
       throw new Error("乗りかえの問題が作れない");
     },
     verify(pr) {
       const m = pr.meta;
       if (m.mode === "need") return (m.reach < m.ti) === m.yes ? null : "乗りかえの答えが合わない";
-      if (m.mode === "which") return m.opts[m.ri] === "long" ? null : "電車の答えが合わない";
+      if (m.mode === "which") return m.oks.filter(Boolean).length === 1 && m.oks[m.ri] && m.opts[m.ri] !== "ltd" ? null : "電車の答えが合わない";
       if (m.mode === "where") return m.opts[m.ri] === "hub" ? null : "乗りかえの駅の答えが合わない";
       if (m.tt !== m.tb + m.run) return "着く時刻が合わない";
       return hasAns(pr, `${m.tb - m.ta}分`, `${Math.floor(m.tt / 60)}時${m.tt % 60}分`);
@@ -721,16 +761,17 @@
       const tI = R.tgt?.dir === R.long ? R.tgt.i : -1;
       for (let t = 0; t < 300; t++) {
         if (p.mode !== "latest") {
-          const useT = tI >= 0 && t < 200, okD = D.dests.filter((x) => !useT || x.reach >= tI);
+          const useT = tI >= 0 && t < 200, okD = D.dests.filter((x) => !useT || stopsAt(x, tI));
           const d = rng.pick(okD.length ? okD : D.dests), dep = rng.int(6 * 60, 20 * 60 + 30), tr = { dep, d, ltd: false };
-          const ti = useT && okD.length ? tI : rng.int(0, d.reach), tgt = D.sta[ti], arr = dep + tgt.t;
+          const ti = useT && okD.length ? tI : rng.int(0, d.reach), tgt = D.sta[ti], rt = runT(D, d, ti), arr = dep + rt;
+          if (!stopsAt(d, ti)) continue;
           if (p.mode === "span" && Math.floor(dep / 60) === Math.floor(arr / 60) && rng.chance(0.55)) continue;
           if (p.mode === "read" && ti === 0 && rng.chance(0.6)) continue;
           const fig = trainTableFig(R, [tr]), [h, m] = HM(arr);
           const head = `下は、${eki(R.from)}を${tm(dep)}に出る、${yuki(d)}の電車の時刻です。[[br]]`;
-          const meta = { mode: p.mode, dep, arr, run: tgt.t };
+          const meta = { mode: p.mode, dep, arr, run: rt };
           if (p.mode === "read") return P({ key: `kta:r:${ek}:${dep}:${d.k}:${ti}`, noBox: true, figure: fig, text: `${head}${eki(tgt)}に着く時刻は、何時何分ですか。[[br]]${TBOX}`, ans: `${h}時${m}分`, fills: [h, m], meta });
-          return P({ key: `kta:s:${ek}:${dep}:${d.k}:${ti}`, figure: fig, text: `${head}${eki(R.from)}から${eki(tgt)}まで、何分かかりますか。`, lines: true, ans: SA(`${clock(arr)}－${clock(dep)}`, `${tgt.t}分`), meta });
+          return P({ key: `kta:s:${ek}:${dep}:${d.k}:${ti}`, figure: fig, text: `${head}${eki(R.from)}から${eki(tgt)}まで、何分かかりますか。`, lines: true, ans: SA(`${clock(arr)}－${clock(dep)}`, `${rt}分`), meta });
         }
         // ○時○分までに 着くには、いちばん おそい 電車は どれ
         const ti = tI >= 1 && t < 200 ? tI : rng.int(Math.min(last, Math.max(1, hubI - 1)), last), tgt = D.sta[ti];
@@ -745,22 +786,24 @@
         const okT = trains.filter((tr) => reaches(tr, ti));
         const pick = okT[rng.int(0, okT.length - 2 >= 0 ? okT.length - 2 : 0)];
         if (!pick) continue;
-        const arrP = pick.dep + tgt.t, nextOk = okT.find((tr) => tr.dep > pick.dep);
+        const arrP = pick.dep + runT(D, pick.d, ti), nextOk = okT.find((tr) => tr.dep > pick.dep);
         if (!nextOk) continue;
-        const dl = rng.int(arrP, nextOk.dep + tgt.t - 1);
+        const dl = rng.int(arrP, nextOk.dep + runT(D, nextOk.d, ti) - 1);
+        const okL = okT.filter((tr) => tr.dep + runT(D, tr.d, ti) <= dl);
+        if (!okL.length || okL[okL.length - 1] !== pick) continue;
         if (dl % 5 && rng.chance(0.7)) continue;
         // あとの 電車で とちゅうまでしか 行かない ものが あると よい(ひっかけ)
         const fig = trainTableFig(R, trains), [h, m] = HM(pick.dep), [ah, am] = HM(arrP);
         return P({ key: `kta:l:${ek}:${deps.join(",")}:${ti}:${dl}`, noBox: true, figure: fig,
           text: `下は、${eki(R.from)}を出る電車の時刻です。${eki(tgt)}に、${tm(dl)}までに着きたいです。いちばんおそく出る電車に乗ります。[[br]]${eki(R.from)}を出る時刻　${TBOX}[[br]]${eki(tgt)}に着く時刻　${TBOX}`,
-          ans: `${h}時${m}分　${ah}時${am}分`, fills: [h, m, ah, am], meta: { mode: "latest", ti, dl, run: tgt.t, trains: trains.map((tr) => [tr.dep, tr.d.reach]), ans: pick.dep } });
+          ans: `${h}時${m}分　${ah}時${am}分`, fills: [h, m, ah, am], meta: { mode: "latest", ti, dl, trains: trains.map((tr) => [tr.dep, tr.d.reach, tr.d.skip || [], runT(D, tr.d, ti)]), ans: pick.dep } });
       }
       throw new Error("着く時刻の問題が作れない");
     },
     verify(pr) {
       const m = pr.meta;
       if (m.mode === "latest") {
-        const ok = m.trains.filter(([dep, reach]) => reach >= m.ti && dep + m.run <= m.dl);
+        const ok = m.trains.filter(([dep, reach, skip, run]) => reach >= m.ti && !(skip || []).includes(m.ti) && dep + run <= m.dl);
         if (!ok.length || ok[ok.length - 1][0] !== m.ans) return "乗る電車が合わない";
         return hasAns(pr, `${Math.floor(m.ans / 60)}時${m.ans % 60}分`);
       }

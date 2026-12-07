@@ -84,6 +84,11 @@ if (bad) process.exit(1);
     const miss = want.filter((k) => !got.has(k));
     if (miss.length) { db++; console.log("NG dest", x, miss, [...got]); }
   }
+  // 快速(とまらない 駅が ある)
+  for (const [x, kind, skipSta] of [["京都", "新快速", "西大路"], ["新宿", "快速", "代々木"], ["札幌", "快速", "苗穂"], ["名古屋", "新快速", "尾頭橋"], ["大阪", "丹波路快速", "塚本"]]) {
+    const ds = Object.values(build(x, "")?.dirs || {}).flatMap((D) => D.dests.filter((d) => d.kind === kind).map((d) => ({ d, sta: D.sta })));
+    if (!ds.length) { db++; console.log("NG rapid", x, kind); }
+  }
   const nul = LIST.map(([k]) => k).filter((k) => !build(k, ""));
   if (nul.length) { db++; console.log("NG build null", nul.slice(0, 20)); }
   console.log("dest bad", db, "stations", LIST.length);
