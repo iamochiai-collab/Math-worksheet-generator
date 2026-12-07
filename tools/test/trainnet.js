@@ -26,4 +26,12 @@ const KK = {
 };
 for (const a in KK) for (const b in KK[a]) { n++; const f = fare("JR", a, b), g = fare("JR", b, a); if (f !== KK[a][b] || g !== f) { bad++; console.log('NG', a, b, f, g, KK[a][b]); } }
 console.log('近畿 checked', n, 'bad', bad);
+// 私鉄(駅探 2026年・会社の 運賃表)。[会社, 駅, 駅, 円]
+const PV = [
+  ['KEIHAN', '淀屋橋', '出町柳', 550], ['KEIHAN', '京橋', '出町柳', 550], ['KEIHAN', '大江橋', '出町柳', 550], ['KEIHAN', '京橋', '渡辺橋', 300], ['KEIHAN', '大和田', '淀屋橋', 320],
+  ['KEIHAN', '寝屋川市', '中之島', 420], ['KEIHAN', '七条', '出町柳', 300], ['KEIHAN', '古川橋', '淀屋橋', 320], ['KEIHAN', '大江橋', '京橋', 180], ['KEIHAN', '大江橋', '千林', 240],
+  ['KEIHAN', '大江橋', '大和田', 320], ['KEIHAN', '大江橋', '枚方市', 400], ['KEIHAN', '大江橋', '河内森', 420], ['KEIHAN', 'なにわ橋', '観月橋', 460], ['KEIHAN', '御陵', 'びわ湖浜大津', 280]
+];
+for (const [co, a, b, y] of PV) { n++; const f = fare(co, a, b), g = fare(co, b, a); if (f !== y || g !== f) { bad++; console.log('NG', co, a, b, f, g, y); } }
+console.log('私鉄 checked', n, 'bad', bad);
 if (bad) process.exit(1);

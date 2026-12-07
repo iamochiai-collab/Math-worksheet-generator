@@ -19,3 +19,12 @@ part5b_trainnet.js の `KINKI`(路線・駅・営業キロ・よみ・市内の�
 - 特定区間運賃(京都〜大阪 580円など)、関西空港線の 加算運賃(日根野〜りんくうタウン 160・りんくうタウン〜関西空港 170・日根野〜関西空港 220)
 - 200km を こえるときの 京都市内・大阪市内・神戸市内(まん中の 駅から はかる)
 - たしかめ:`node tools/test/trainnet.js`(駅探 2026年の 運賃 約140こ)
+
+## 私鉄・地下鉄(会社ごとに 別の あみ)
+- データは noriori(https://github.com/1window2/noriori)の `data`。noriori の data は CC BY-SA 4.0 だが、駅名・路線名・営業キロ・よみ などの 事実の 情報には 権利を 主張しない と 書いてある(data/NOTICE.md)。ここでは その 事実だけを 使う。
+- `NORIORI_DATA=noriori/data python3 -I tools/kinki/3_private.py` → 1行の JSON。part5b_trainnet.js の `const PRIV = ...;` に はる。
+  - `noriori_now.py`:noriori の 出来事(開業・廃止・駅の 開業/廃止)を 2026-12-07 まで あてはめて、いまの 線と 駅と キロを 出す(noriori の コードは 動かさず、自分で 読む)
+  - 会社ごとの 線・色・運賃の グループ・電車(services)は 3_private.py の CONF に 書く
+- 運賃は 会社ごとに part5b_trainnet.js の PFARE に 書く。
+  - 京阪(2025年10月から):京阪線 1〜3km 180円 …、大津線(京津線・石山坂本線)は 別の 表。鴨東線(神宮丸太町・出町柳)と 中之島線(中之島・渡辺橋)は 加算 60円。大江橋=淀屋橋、なにわ橋=北浜 の 特定運賃
+- 同じ 名前の 駅が ほかの 会社にも あるときは、検索で「三条(京阪)」のように 会社の しるしを つける(JR は そのまま)
