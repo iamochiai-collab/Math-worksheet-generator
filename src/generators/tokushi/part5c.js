@@ -295,8 +295,9 @@
   const kindP = (tr) => tr.ltd ? "特急" : tr.d.kind ? kindF(tr.d.kind) : "普通";
   // 行く 駅に とまらない 快速が あるときの ことわり
   const skipNote = (trs, i, tgt) => {
-    const ks = [...new Set(trs.filter((x) => !x.ltd && x.d.kind && x.d.reach >= i && (x.d.skip || []).includes(i)).map((x) => x.d.kind))];
-    return ks.length ? `${ks.map(kindF).join("・")}は、${eki(tgt)}にとまりません。` : "";
+    // 快速は 種別で、普通は 行き先で いう
+    const ks = [...new Set(trs.filter((x) => !x.ltd && x.d.reach >= i && (x.d.skip || []).includes(i)).map((x) => x.d.kind ? kindF(x.d.kind) : `${yukiF(x.d)}の{普通|ふつう}`))];
+    return ks.length ? `${ks.join("・")}は、${eki(tgt)}にとまりません。` : "";
   };
   const wpick = (rng, list) => {
     let r = rng.next() * list.reduce((a, x) => a + (x.w || 1), 0);
@@ -484,10 +485,10 @@
       } else items.push(line(xs, y, xe - 2.5, y, 0.9), { t: "poly", pts: [[xe, y], [xe - 3, y - 1.7], [xe - 3, y + 1.7]], w: 0.3, fill: "#000" });
       items.push(T((xs + xe) / 2, y - 2, d.kind ? `${yukiF(d)}(${kindF(d.kind)})` : yukiF(d), 3.5, { bold: true }));
       // 快速は とまる 駅に ●
-      if (d.kind) for (let i = 0; i <= d.reach; i++) if (!(d.skip || []).includes(i)) items.push({ t: "circle", cx: X0 + dx * (i + 1) - (i === d.reach ? 3.6 : 0), cy: y, r: 1.1, w: 0, fill: "#e07b00" });
+      if (d.kind || (d.skip || []).length) for (let i = 0; i <= d.reach; i++) if (!(d.skip || []).includes(i)) items.push({ t: "circle", cx: X0 + dx * (i + 1) - (i === d.reach ? 3.6 : 0), cy: y, r: 1.1, w: 0, fill: "#e07b00" });
     });
-    const anyK = ds.some((d) => d.kind), h0 = 25 + (ds.length - 1) * 10 + 5 + (ds.some((d) => d.off) ? 3 : 0);
-    if (anyK) items.push({ t: "circle", cx: 12, cy: h0 + 1.5, r: 1.1, w: 0, fill: "#e07b00" }, T(14.5, h0 + 2.7, "…{快速|かいそく}の とまる{駅|えき}", 3.2, { anchor: "start" }));
+    const anyK = ds.some((d) => d.kind || (d.skip || []).length), h0 = 25 + (ds.length - 1) * 10 + 5 + (ds.some((d) => d.off) ? 3 : 0);
+    if (anyK) items.push({ t: "circle", cx: 12, cy: h0 + 1.5, r: 1.1, w: 0, fill: "#e07b00" }, T(14.5, h0 + 2.7, "…とまる{駅|えき}(とまらない{駅|えき}が ある{電車|でんしゃ})", 3.2, { anchor: "start" }));
     return { items, h: h0 + (anyK ? 5 : 0) };
   }
 

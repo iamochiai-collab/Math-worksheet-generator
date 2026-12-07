@@ -152,19 +152,19 @@
     // 東京:山手線(大崎・池袋で 半分ずつ)・京浜東北線・中央線・総武線・上野東京ライン・湘南新宿ライン・埼京線・横須賀線・常磐線 など
     JE("大崎", "池袋", 3, { via: ["渋谷", "新宿"] }), JE("池袋", "大崎", 3, { via: ["田端", "上野", "東京", "品川"] }),
     JE("大宮", "大船", 3, { via: ["王子", "東京", "磯子"] }), JE("南浦和", "蒲田", 1, { via: ["王子", "東京"] }),
-    JE("東京", "高尾", 3, { via: ["神田", "新宿"], rapid: "快速", pass: ["水道橋", "飯田橋", "市ケ谷", "信濃町", "千駄ケ谷", "代々木", "大久保(中央本線)", "東中野"] }), JE("東京", "青梅", 1, { via: ["神田", "新宿", "立川"], rapid: "快速", pass: ["水道橋", "飯田橋", "市ケ谷", "信濃町", "千駄ケ谷", "代々木", "大久保(中央本線)", "東中野"] }), JE("三鷹", "千葉", 2, { via: ["御茶ノ水", "錦糸町"] }),
+    JE("東京", "高尾", 3, { via: ["神田", "新宿"], grp: "中央", rapid: "快速", pass: ["水道橋", "飯田橋", "市ケ谷", "信濃町", "千駄ケ谷", "代々木", "大久保(中央本線)", "東中野"] }), JE("東京", "青梅", 1, { via: ["神田", "新宿", "立川"], grp: "中央", rapid: "快速", pass: ["水道橋", "飯田橋", "市ケ谷", "信濃町", "千駄ケ谷", "代々木", "大久保(中央本線)", "東中野"] }), JE("三鷹", "千葉", 2, { via: ["御茶ノ水", "錦糸町"] }),
     JE("立川", "青梅", 2), JE("青梅", "奥多摩", 1), JE("高尾", "甲府", 1), JE("甲府", "松本", 1, { via: ["小淵沢", "塩尻"] }),
-    JE("東京", "熱海", 1), JE("東京", "小田原", 1), JE("上野", "宇都宮", 1, { via: ["尾久"] }), JE("上野", "高崎", 1, { via: ["尾久"] }),
-    JE("宇都宮", "小田原", 1, { via: ["尾久", "東京"] }), JE("高崎", "熱海", 1, { via: ["尾久", "東京"] }), JE("宇都宮", "黒磯", 2),
-    JE("宇都宮", "逗子", 1, { via: ["池袋", "新宿", "西大井"] }), JE("高崎", "小田原", 1, { via: ["池袋", "新宿", "西大井"] }),
-    JE("大崎", "川越", 2, { via: ["新宿", "池袋", "武蔵浦和"] }), JE("久里浜", "千葉", 1, { via: ["西大井", "東京"], rapid: "快速", pass: ["鶴見", "亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }), JE("大船", "成田空港", 1, { via: ["西大井", "東京", "千葉"], rapid: "快速", pass: ["鶴見", "亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }),
-    JE("東京", "千葉", 1, { rapid: "快速", pass: ["亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }), JE("千葉", "銚子", 1), JE("東京", "蘇我", 2),
-    JE("上野", "取手", 2, { rapid: "快速", pass: ["鶯谷", "綾瀬", "亀有", "金町", "北松戸", "馬橋", "新松戸", "北小金", "南柏", "北柏"] }), JE("品川", "土浦", 1, { via: ["東京", "上野"] }), JE("上野", "勝田", 1), JE("綾瀬", "取手", 1),
-    JE("府中本町", "西船橋", 2), JE("羽沢横浜国大", "新宿", 1, { aL: "海老名", via: ["武蔵小杉", "西大井", "大崎"] }), JE("川崎", "立川", 2), JE("東神奈川", "八王子", 2),
-    JE("新宿", "松本", 0, { ltd: "あずさ", stops: ["新宿", "立川", "八王子", "大月", "甲府", "小淵沢", "茅野", "上諏訪", "下諏訪", "岡谷", "塩尻", "松本"] }),
-    JE("品川", "いわき", 0, { via: ["東京", "上野"], ltd: "ひたち", stops: ["品川", "東京", "上野", "水戸", "勝田", "日立", "高萩", "いわき"] }),
-    JE("東京", "伊東", 0, { bL: "伊豆急下田", ltd: "踊り子", stops: ["東京", "品川", "川崎", "横浜", "大船", "小田原", "熱海", "伊東"] }),
-    JE("東京", "成田空港", 0, { ltd: "成田エクスプレス", stops: ["東京", "千葉", "成田空港"] }),
+    JE("東京", "熱海", 1, { grp: "中電", pass: ["有楽町", "浜松町", "田町", "高輪ゲートウェイ", "大井町", "大森", "蒲田", "鶴見", "新子安", "東神奈川", "保土ケ谷", "東戸塚"] }), JE("東京", "小田原", 1, { grp: "中電", pass: ["有楽町", "浜松町", "田町", "高輪ゲートウェイ", "大井町", "大森", "蒲田", "鶴見", "新子安", "東神奈川", "保土ケ谷", "東戸塚"] }), JE("上野", "宇都宮", 1, { via: ["尾久"], grp: "中電", pass: ["鶯谷", "日暮里", "川口", "西川口", "蕨", "南浦和", "北浦和", "与野"] }), JE("上野", "高崎", 1, { via: ["尾久"], grp: "中電", pass: ["鶯谷", "日暮里", "川口", "西川口", "蕨", "南浦和", "北浦和", "与野"] }),
+    JE("宇都宮", "小田原", 1, { via: ["尾久", "東京"], grp: "中電", pass: ["与野", "北浦和", "南浦和", "蕨", "西川口", "川口", "日暮里", "鶯谷", "御徒町", "秋葉原", "神田", "有楽町", "浜松町", "田町", "高輪ゲートウェイ", "大井町", "大森", "蒲田", "鶴見", "新子安", "東神奈川", "保土ケ谷", "東戸塚"] }), JE("高崎", "熱海", 1, { via: ["尾久", "東京"], grp: "中電", pass: ["与野", "北浦和", "南浦和", "蕨", "西川口", "川口", "日暮里", "鶯谷", "御徒町", "秋葉原", "神田", "有楽町", "浜松町", "田町", "高輪ゲートウェイ", "大井町", "大森", "蒲田", "鶴見", "新子安", "東神奈川", "保土ケ谷", "東戸塚"] }), JE("宇都宮", "黒磯", 2),
+    JE("宇都宮", "逗子", 1, { via: ["池袋", "新宿", "西大井"], grp: "中電", pass: ["与野", "北浦和", "南浦和", "蕨", "西川口", "川口", "十条", "板橋", "目白", "高田馬場", "新大久保", "代々木", "原宿", "目黒", "五反田", "鶴見", "新子安", "東神奈川"] }), JE("高崎", "小田原", 1, { via: ["池袋", "新宿", "西大井"], grp: "中電", pass: ["与野", "北浦和", "南浦和", "蕨", "西川口", "川口", "十条", "板橋", "目白", "高田馬場", "新大久保", "代々木", "原宿", "目黒", "五反田", "鶴見", "新子安", "東神奈川", "保土ケ谷", "東戸塚"] }),
+    JE("大崎", "川越", 2, { via: ["新宿", "池袋", "武蔵浦和"], grp: "埼京", pass: ["五反田", "目黒", "原宿", "代々木", "新大久保", "高田馬場", "目白"] }), JE("久里浜", "千葉", 1, { via: ["西大井", "東京"], rapid: "快速", grp: "横須賀", pass: ["東神奈川", "新子安", "鶴見", "高輪ゲートウェイ", "田町", "浜松町", "有楽町", "亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }), JE("大船", "成田空港", 1, { via: ["西大井", "東京", "千葉"], rapid: "快速", grp: "横須賀", pass: ["東神奈川", "新子安", "鶴見", "高輪ゲートウェイ", "田町", "浜松町", "有楽町", "亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }),
+    JE("東京", "千葉", 1, { grp: "横須賀", rapid: "快速", pass: ["亀戸", "平井", "小岩", "本八幡", "下総中山", "西船橋", "東船橋", "幕張本郷", "幕張", "新検見川", "西千葉"] }), JE("千葉", "銚子", 1), JE("東京", "蘇我", 2),
+    JE("上野", "取手", 2, { grp: "常磐", rapid: "快速", pass: ["鶯谷", "綾瀬", "亀有", "金町", "北松戸", "馬橋", "新松戸", "北小金", "南柏", "北柏"] }), JE("品川", "土浦", 1, { via: ["東京", "上野"], grp: "常磐", pass: ["高輪ゲートウェイ", "田町", "浜松町", "有楽町", "神田", "秋葉原", "御徒町", "鶯谷", "三河島", "南千住", "綾瀬", "亀有", "金町", "北松戸", "馬橋", "新松戸", "北小金", "南柏", "北柏", "天王台"] }), JE("上野", "勝田", 1, { grp: "常磐", pass: ["鶯谷", "三河島", "南千住", "綾瀬", "亀有", "金町", "北松戸", "馬橋", "新松戸", "北小金", "南柏", "北柏", "天王台"] }), JE("綾瀬", "取手", 1),
+    JE("府中本町", "西船橋", 2), JE("羽沢横浜国大", "新宿", 1, { aL: "海老名", via: ["武蔵小杉", "西大井", "大崎"], grp: "埼京", pass: ["鶴見", "新川崎", "五反田", "目黒", "原宿", "代々木"] }), JE("川崎", "立川", 2), JE("東神奈川", "八王子", 2),
+    JE("新宿", "松本", 0, { grp: "中央", ltd: "あずさ", stops: ["新宿", "立川", "八王子", "大月", "甲府", "小淵沢", "茅野", "上諏訪", "下諏訪", "岡谷", "塩尻", "松本"] }),
+    JE("品川", "いわき", 0, { via: ["東京", "上野"], grp: "常磐", ltd: "ひたち", stops: ["品川", "東京", "上野", "水戸", "勝田", "日立", "高萩", "いわき"] }),
+    JE("東京", "伊東", 0, { bL: "伊豆急下田", grp: "中電", ltd: "踊り子", stops: ["東京", "品川", "川崎", "横浜", "大船", "小田原", "熱海", "伊東"] }),
+    JE("東京", "成田空港", 0, { grp: "横須賀", ltd: "成田エクスプレス", stops: ["東京", "千葉", "成田空港"] }),
     // 仙台
     JE("仙台", "白石", 2), JE("仙台", "福島", 1), JE("仙台", "岩沼", 1), JE("仙台", "原ノ町", 1, { via: ["岩沼"] }),
     JE("仙台", "小牛田", 2), JE("仙台", "松島", 1), JE("小牛田", "一ノ関", 1), JE("仙台", "利府", 1),
@@ -736,6 +736,20 @@
       long: { ...st(b.label), sym: symOf(b.label), reach: sta.length - 1, start: hub, w: b.s.w || 1 }
     };
   }
+  // 線路が べつの 電車の 線の 名前(s.grp と 線)
+  const UTSU = new Set(["土呂", "東大宮", "蓮田", "久喜", "古河", "小山", "宇都宮"]), TAKA = new Set(["宮原", "上尾", "鴻巣", "熊谷", "籠原", "深谷", "高崎"]);
+  function GNAME(g, line, tr) {
+    if (g === "中電") {
+      if (line === "jre_tokaido") return "{東海道線|とうかいどうせん}";
+      if (line === "jre_takasaki") return "{高崎線|たかさきせん}";
+      if (!/^jre_tohoku/.test(line)) return "{湘南新宿|しょうなんしんじゅく}ライン";
+      const ut = tr.some((x) => x.ahead.some((k) => UTSU.has(k))), tk = tr.some((x) => x.ahead.some((k) => TAKA.has(k)));
+      if (!ut && !tk) return tr.some((x) => x.ahead.includes("池袋")) ? "{上野東京|うえのとうきょう}ライン・{湘南新宿|しょうなんしんじゅく}ライン" : "{上野東京|うえのとうきょう}ライン";
+      return ut && tk ? "{宇都宮線|うつのみやせん}・{高崎線|たかさきせん}" : tk ? "{高崎線|たかさきせん}" : "{宇都宮線|うつのみやせん}";
+    }
+    if (g === "横須賀") return line === "jre_sobu" ? "{総武快速線|そうぶかいそくせん}" : "{横須賀線|よこすかせん}";
+    return { 中央: "{中央線快速|ちゅうおうせんかいそく}", 常磐: "{常磐線|じょうばんせん}", 埼京: "{埼京線|さいきょうせん}" }[g] || g;
+  }
   function make(X, T) {
     const p = pick(X, T);
     if (!p) return null;
@@ -751,15 +765,18 @@
     let tgt = null;
     const svc = {};
     nbr.forEach((n, di) => {
+     // 線路が べつの 電車(東京の 東海道線と 京浜東北線 など。s.grp)は べつの 方面に する
+     const trAll = trainsFrom(co, X, n), grps = [...new Set(trAll.map((x) => x.s.grp || ""))].sort();
+     grps.forEach((g, gi) => {
       // local:普通と 快速(快速は とまる 駅が きまって いる。s.stops)
-      const tr = trainsFrom(co, X, n), local = tr.filter((x) => !x.s.ltd);
+      const tr = trAll.filter((x) => (x.s.grp || "") === g), local = tr.filter((x) => !x.s.ltd);
       if (!local.length) return;
       const stopIn = (x, k) => !x.s.stops || x.s.stops.includes(k);
       // T が この方面なら、T に とまる 電車の 道。なければ いちばん 遠くまで 行く 電車の 道
       const tIn = T && tFirst === n;
       const base = (tIn && local.filter((x) => x.ahead.includes(T) && stopIn(x, T)).sort((a, b) => b.ahead.length - a.ahead.length || !!a.s.rapid - !!b.s.rapid)[0]) || local.slice().sort((a, b) => b.ahead.length - a.ahead.length || !!a.s.rapid - !!b.s.rapid || b.s.w - a.s.w)[0];
-      const full = base.ahead, ftm = base.tm;
-      svc[n] = full;
+      const full = base.ahead, ftm = base.s.pass && !base.s.rapid ? base.tm.map((t) => Math.round(t * 0.85)) : base.tm;
+      if (!g || !svc[n]) svc[n] = full;
       // 同じ 道を 行く ところまでの うち、さいごに とまる 駅
       const reachFull = (x) => {
         let k = 0;
@@ -773,7 +790,7 @@
       for (const x of local) {
         const reach = reachFull(x);
         if (reach < 0) continue;
-        const kind = x.s.rapid || "", skipFull = kind ? full.slice(0, reach + 1).map((k, i) => stopIn(x, k) ? -1 : i).filter((i) => i >= 0) : [];
+        const kind = x.s.rapid || "", skipFull = x.s.stops ? full.slice(0, reach + 1).map((k, i) => stopIn(x, k) ? -1 : i).filter((i) => i >= 0) : [];
         const d = dl.find((y) => y.k === x.label && y.reachFull === reach && y.kind === kind && String(y.skipFull) === String(skipFull));
         if (d) d.w += x.s.w || 1;
         else dl.push({ k: x.label, reachFull: reach, w: x.s.w || 1, kind, skipFull, name: x.s.rname || "" });
@@ -798,7 +815,7 @@
       };
       const sta = keep.map((i) => st(full[i], { fare: fare(co, X, full[i]), t: ftm[i] }));
       const dests = dl.map((d) => ({ ...st(d.k), sym: SYM[d.k] || `{${DISP(d.k)[0]}|${yomiOf(d.k)[0]}}`, reach: mapI(d.reachFull), w: d.w,
-        ...d.kind ? { kind: d.kind, name: d.name, skip: d.skipFull.filter((i) => keep.includes(i)).map((i) => keep.indexOf(i)) } : {} })).filter((d) => d.reach >= 0);
+        ...d.kind ? { kind: d.kind, name: d.name } : {}, ...d.kind || d.skipFull.length ? { skip: d.skipFull.filter((i) => keep.includes(i)).map((i) => keep.indexOf(i)) } : {} })).filter((d) => d.reach >= 0);
       const lt = tr.find((x) => x.s.ltd);
       let ltd = null;
       if (lt) {
@@ -807,23 +824,29 @@
         // とちゅうの 駅に 1つも とまらない 特急は のせない
         if (r >= 0) ltd = { ...st(lt.label), sym: SYM[lt.label] || "", name: lt.s.ltd, reach: mapI(r) };
       }
-      const line = edgeLine(X, n);
+      let line = edgeLine(X, n);
       useLine(line);
+      if (g) {
+        const gid = `G:${g}:${line}`;
+        lines[gid] ||= { mark: "", name: ruby(GNAME(g, line, tr)), color: LINES[line].color };
+        line = gid;
+      }
       for (let i = 0; i + 1 < full.length; i++) if ((ADJ[co][full[i]] || []).find((e) => e.to === full[i + 1])?.gap) cut = true;
       if ((ADJ[co][X].find((e) => e.to === n) || {}).gap) cut = true;
       // 方面の 名前:行き先の 名前を 近い じゅんに 2つまで
       const names = [...new Set(dests.slice().sort((a, b) => a.reach - b.reach).map((d) => d.id))].slice(-2);
-      const key = `D${di}`;
+      const key = `D${di}${gi ? `g${gi}` : ""}`;
       dirs[key] = {
         line, label: ruby(`${names.map((k) => `{${DISP(k)}|${yomiOf(k)}}`).join("・")}{方面|ほうめん}`), sta, dests, ltd,
         ...hubFull >= 0 && mapI(hubFull) >= 0 && mapI(hubFull) < sta.length - 1 ? { hub: mapI(hubFull) } : {}
       };
-      if (tIn && ti >= 0 && keep.includes(ti)) tgt = { dir: key, i: keep.indexOf(ti) };
+      if (tIn && ti >= 0 && keep.includes(ti) && (!tgt || !g)) tgt = { dir: key, i: keep.indexOf(ti) };
       // とちゅうまでの 電車が ない 方面は、線の 分かれる 駅で べつの 線に 乗りかえる 道を 作る(乗りかえの 問題 用)
       if (dirs[key].hub == null) {
         const tx = branchTx(co, X, full, ftm, local, dlB, T);
         if (tx) dirs[key].tx = tx;
       }
+     });
     });
     const keys = Object.keys(dirs);
     if (!keys.length) return null;
