@@ -53618,7 +53618,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     Object.assign(DICT, {
       大人: "おとな", 半分: "はんぶん", 着きました: "{着|つ}きました", 着きたい: "{着|つ}きたい", 着く: "{着|つ}く", 着き: "{着|つ}き", 着: "ちゃく", 出る: "{出|で}る", 出かける: "{出|で}かける", 出ます: "{出|で}ます",
       特急: "とっきゅう", 乗ります: "{乗|の}ります", 乗る: "{乗|の}る", 乗って: "{乗|の}って", 乗れば: "{乗|の}れば", 乗りません: "{乗|の}りません", 乗りかえます: "{乗|の}りかえます", 乗り: "{乗|の}り",
-      発車案内: "はっしゃあんない", 発: "はつ", 何番: "なんばん", 番: "ばん", 種類: "しゅるい", 種別: "しゅべつ", 普通: "ふつう", 正しい: "{正|ただ}しい", 計画: "けいかく", 立てます: "{立|た}てます", 快速: "かいそく"
+      発車案内: "はっしゃあんない", 発: "はつ", 何番: "なんばん", 番: "ばん", 種類: "しゅるい", 種別: "しゅべつ", 普通: "\u0001普通\u0002ふつう\u0003", 正しい: "{正|ただ}しい", 計画: "けいかく", 立てます: "{立|た}てます", 快速: "かいそく"
     });
     Object.assign(DICT, {
       日用品: "にちようひん", 単品: "たんぴん", 安く: "{安|やす}く", 行って: "{行|い}って", 清掃: "せいそう", 時給: "じきゅう", 倉庫: "そうこ", 手取り: "{手取|てど}り", 受け取る: "{受|う}け{取|と}る", 水道: "すいどう", 自由: "じゆう",
@@ -53653,7 +53653,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           continue;
         }
         const v = DICT[hit];
-        out += v.includes("{") ? v : `{${hit}|${v}}`;
+        out += v.includes("{") || v.includes("\u0001") ? v : `{${hit}|${v}}`;
         i += hit.length;
       }
       return out;
@@ -55765,8 +55765,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const pickAsk = (rng, p, ctx) => Number.isInteger(ctx?.index) ? p.asks[ctx.index % p.asks.length] : rng.pick(p.asks);
     const st = (k, r, o = {}) => ({ k, r, ...o });
     // 駅の名前(漢字は ふりがなつき)
-    const nm = (s) => s.k === s.r ? s.r : `{${s.k}|${s.r}}`;
-    const eki = (s) => s.k === s.r ? `${s.r}{駅|えき}` : `{${s.k}駅|${s.r}えき}`;
+    // 駅・路線の 名前は、ならっていない 漢字でも ひらがなに しないで、いつも 漢字+ふりがな(先生の 希望)。
+    // \u0001漢字\u0002かな\u0003 は、ふりがなを つけた あとの 形(renderText が そのまま とおす)
+    const nm = (s) => s.k === s.r ? s.r : `\u0001${s.k}\u0002${s.r}\u0003`;
+    const eki = (s) => s.k === s.r ? `${s.r}{駅|えき}` : `\u0001${s.k}駅\u0002${s.r}えき\u0003`;
     const yuki = (d) => `${nm(d)}ゆき`;
     // 図の中の 駅の名前は、いつも 漢字+ふりがな(ひらがなにすると 長くなって 図に 入らないので)
     const nmF = (s) => s.k === s.r ? s.r : `\u0001${s.k}\u0002${s.r}\u0003`;
@@ -55944,6 +55946,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         }
       };
     })();
+    // 路線の 名前・方面・会社名なども 漢字+ふりがなに する
+    for (const R of Object.values(ROUTES)) {
+      R.co = symF(R.co);
+      R.lineNote = symF(R.lineNote);
+      for (const L of Object.values(R.lines)) L.name = symF(L.name);
+      if (R.branch?.label) R.branch.label = symF(R.branch.label);
+      for (const D of Object.values(R.dirs)) D.label = symF(D.label);
+    }
     const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf", "kyoto"];
     // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
     const routeKey = (p, rng) => p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
@@ -56086,7 +56096,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         items.push(line(3, y + rowH - 0.3, 169, y + rowH - 0.3, 0.25, { color: "#444" }));
         if (r.ltd) items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0, fill: "#c62d32" }));
         else items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0.5, color: "#fff", fill: "none" }));
-        items.push(T(17, y + 7.1, r.ltd ? "{特急|とっきゅう}" : "{普通|ふつう}", 4.4, { bold: true, color: "#fff" }));
+        items.push(T(17, y + 7.1, r.ltd ? "{特急|とっきゅう}" : "\u0001普通\u0002ふつう\u0003", 4.4, { bold: true, color: "#fff" }));
         if (r.ltd) items.push(T(47, y + 6.9, r.d.name, 3.4, { color: "#fff" }));
         items.push(T(84, y + 7.7, clock(r.dep), 6.2, { bold: true, color: "#fff" }));
         items.push(T(122, y + 7.6, nmF(r.d), 5, { bold: true, color: "#ffd66b" }));
@@ -56263,7 +56273,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (p.mode === "read") {
             const r = rng.pick(rows), [h, m] = HM(r.dep);
             return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の発車案内です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
-              ans: `${r.plat}番　${r.ltd ? "特急" : "普通"}`, fills: [String(r.plat), r.ltd ? "{特急|とっきゅう}" : "{普通|ふつう}"], meta: { ...meta, ask: "read", pick: r.dep } });
+              ans: `${r.plat}番　${r.ltd ? "特急" : "普通"}`, fills: [String(r.plat), r.ltd ? "{特急|とっきゅう}" : "\u0001普通\u0002ふつう\u0003"], meta: { ...meta, ask: "read", pick: r.dep } });
           }
           const sd = mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
           const ok = (x) => x.dir === sd && !x.ltd && reaches(x, ti);
