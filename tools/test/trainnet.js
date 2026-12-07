@@ -74,3 +74,18 @@ if (bad) process.exit(1);
   console.log("warn bad", wb);
   if (wb) process.exitCode = 1;
 }
+// 大きな 駅の 行き先(手で 入れた 電車)と、ぜんぶの 駅で 発車案内が 作れるか
+{
+  const { build, LIST } = kurashiLib.trainNet;
+  let db = 0;
+  for (const [x, want] of [["東京", ["池袋", "大崎", "高尾", "宇都宮", "熱海", "千葉"]], ["新宿", ["川越", "三鷹", "逗子"]], ["上野", ["取手", "高崎"]], ["札幌", ["小樽", "新千歳空港", "北海道医療大学"]],
+    ["名古屋", ["豊橋", "大垣", "中津川", "亀山"]], ["博多", ["小倉", "久留米"]], ["広島", ["岩国", "あき亀山", "広"]], ["仙台", ["白石", "小牛田", "石巻", "愛子"]], ["大阪", ["天王寺", "京都"]]]) {
+    const R = build(x, ""), got = new Set(Object.values(R?.dirs || {}).flatMap((D) => D.dests.map((d) => d.k)));
+    const miss = want.filter((k) => !got.has(k));
+    if (miss.length) { db++; console.log("NG dest", x, miss, [...got]); }
+  }
+  const nul = LIST.map(([k]) => k).filter((k) => !build(k, ""));
+  if (nul.length) { db++; console.log("NG build null", nul.slice(0, 20)); }
+  console.log("dest bad", db, "stations", LIST.length);
+  if (db) process.exitCode = 1;
+}

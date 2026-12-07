@@ -58,6 +58,7 @@ for co, op in OPS.items():
     raw = N.extract([op])
     # 同じ 線が とちゅうで 切れて いるとき(ほかの 会社と 共用の 線路・データの 都合)、すきまが 20km までなら つなぐ
     base_of = lambda rid: rid.split('#')[0]
+    VIA = {('七飯', '大沼'): '新函館北斗'}
     groups = collections.defaultdict(list)
     for rid in raw: groups[base_of(rid)].append(rid)
     G = collections.defaultdict(dict)
@@ -84,6 +85,10 @@ for co, op in OPS.items():
             a_, z_ = merged['sta'][-1][3], nx['sta'][0][3]
             km_ = lambda q: sum(N.km.get(x, 0) for x in q) if q else 1e9
             pe = N.path(a_, z_, [e for e in N.byline[merged['line']] if e['id'] not in CLOSED])  # 廃止に なった 線路は 通らない
+            via_ = VIA.get((N.nm(a_)[0], N.nm(z_)[0]))  # 近道の 線路(藤城線 など)では なく 駅の ある ほうを 通る
+            if via_:
+                vn = next(n for n in N.nodes if N.nm(n)[0] == via_ and any(e['seed_line'] == merged['line'] for e in N.edges.values() if n in (e['a'], e['b'])))
+                pe = N.path(a_, vn, N.byline[merged['line']]) + N.path(vn, z_, N.byline[merged['line']])
             if km_(pe) > 20:  # 会社の ほかの 線で 近くで つながって いなければ、廃止の しるしが あっても つなぐ(データの まちがい)
                 p2 = N.path(a_, z_, N.byline[merged['line']]); lk = linked(a_, z_)
                 pe = p2 if km_(p2) <= 20 and lk > km_(p2) * 3 else None
@@ -101,6 +106,25 @@ for co, op in OPS.items():
             merged = dict(merged, sta=merged['sta'] + add + [[s_[0], s_[1], round(s_[2] + off, 1), s_[3]] for s_ in nx['sta']])
             raw[rids[0]] = merged
             del raw[r2]
+    # その 計統だけの 線路(route_only)を 通る 線(品鶴線・埼京線・尾久まわり)は、その 線路で 作りなおす
+    RO = {'r_tokaido_main_line_shinagawa_tsurumi': 'JRE', 'r_tohoku_main_line_akabane_omiya': 'JRE', 'r_tohoku_main_line_nippori_akabane': 'JRE', 'r_chuo_main_line_okaya_shiojiri': 'JRE',
+          'r_kagoshima_main_line_sendai_kagoshima': 'JRK', 'r_nagasaki_main_line_kikitsu_urakami': 'JRK', 'r_hakodate_main_line_onuma_mori': 'JRH'}
+    for rid_ in [r for r, c in RO.items() if c == co]:
+        if rid_ not in raw:
+            sib = next((v for v in raw.values() if v.get('line') == N.routes[rid_]['line']), None)
+            if sib: raw[rid_] = {k: v for k, v in sib.items() if k != 'sta'}
+            else: continue
+        r_ = N.routes[rid_]; ln = r_['line']
+        ro = [e for e in N.byline[ln] if e.get('route_only') == rid_]
+        pe = N.path(r_['from'], r_['to'], ro)
+        if not pe: print('作りなおせない:', rid_, file=sys.stderr); continue
+        seq = [r_['from']]; k = 0.0; sta = [list(N.nm(seq[0], ln)) + [0.0, seq[0]]]
+        for x in pe:
+            seq.append(N.other(N.edges[x], seq[-1])); k = round(k + N.km.get(x, 0), 1)
+            if N.stopst.get((rid_, seq[-1])) == 'close_stop': continue
+            t_, kana_ = N.nm(seq[-1], ln); sta.append([t_, kana_, k, seq[-1]])
+        raw[rid_] = dict(raw[rid_], sta=sta)
+        print('作りなおした:', rid_, ' '.join(x[0] for x in sta), file=sys.stderr)
     # データで 切れて いるが 本当は 走って いる 区間を 足す(根室本線 野花南〜富良野)
     for co_, rid_, x_, y_ in [('JRH', 'r_nemuro_main_line', '野花南', '富良野')]:
         if co_ != co: continue
@@ -118,7 +142,7 @@ for co, op in OPS.items():
     # 駅の 名前:同じ 会社に 同じ 名前の ちがう 駅が あれば「名前(線)」
     grp = lambda n: N.nodes.get(n, {}).get('group') or n
     first = {}
-    isst = lambda n_, nm: N.nodes.get(n_, {}).get('kind', 'station') == 'station' and '旧' not in N.nodes.get(n_, {}).get('export_name', '') and '旧' not in nm and nm not in DROP
+    isst = lambda n_, nm: N.nodes.get(n_, {}).get('kind', 'station') == 'station' and '旧' not in N.nodes.get(n_, {}).get('export_name', '') and '旧' not in nm and nm not in DROP and not nm.endswith('信号場')
     for rid, v in rs:
         for nm, kana, km, n_ in v['sta']:
             if not isst(n_, nm): continue
