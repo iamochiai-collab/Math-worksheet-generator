@@ -16,8 +16,26 @@ CONF = {
     'r_ishiyama_sakamoto_line': ['kh_ishisaka', '{石山坂本線|いしやまさかもとせん}', '#c8553d', 'otsu']},
     services=[['淀屋橋', '出町柳', 3], ['中之島', '出町柳', 1], ['淀屋橋', '樟葉', 1], ['淀屋橋', '萱島', 1], ['中之島', '枚方市', 1],
               ['枚方市', '私市', 2], ['中書島', '宇治', 2], ['御陵', 'びわ湖浜大津', 2, {'aL': '太秦天神川'}], ['石山寺', '坂本比叡山口', 3]]),
+  'HANKYU': dict(ops=['o_hankyu_corporation'], lines={
+    'r_kobe_main_line': ['hk_kobe', '{神戸本線|こうべほんせん}', '#2a6fb5', 'main'],
+    'r_imazu_line': ['hk_imazu', '{今津線|いまづせん}', '#5a95cf', 'main'],
+    'r_itami_line': ['hk_itami', '{伊丹線|いたみせん}', '#5a95cf', 'main'],
+    'r_koyo_line': ['hk_koyo', '{甲陽線|こうようせん}', '#5a95cf', 'main'],
+    'r_takarazuka_main_line': ['hk_takara', '{宝塚本線|たからづかほんせん}', '#d64b2a', 'main'],
+    'r_minoo_line': ['hk_minoo', '{箕面線|みのおせん}', '#e07b57', 'main'],
+    'r_kyoto_main_line': ['hk_kyoto', '{京都本線|きょうとほんせん}', '#2f8f4e', 'main'],
+    'r_senri_line': ['hk_senri', '{千里線|せんりせん}', '#4caf6b', 'main'],
+    'r_arashiyama_line': ['hk_arashi', '{嵐山線|あらしやません}', '#6bbf7d', 'main']},
+    services=[['大阪梅田', '神戸三宮', 3], ['大阪梅田', '西宮北口', 1], ['宝塚', '西宮北口', 2], ['西宮北口', '今津', 2], ['塚口', '伊丹', 2], ['夙川', '甲陽園', 2],
+              ['大阪梅田', '宝塚', 3], ['大阪梅田', '雲雀丘花屋敷', 1], ['石橋阪大前', '箕面', 2], ['大阪梅田', '京都河原町', 3], ['大阪梅田', '高槻市', 1],
+              ['天神橋筋六丁目', '北千里', 2], ['桂', '嵐山', 2]]),
+  'HANSHIN': dict(ops=['o_hanshin_electric_railway'], lines={
+    'r_hanshin_main_line': ['hs_main', '{阪神本線|はんしんほんせん}', '#f08a00', 'main'],
+    'r_hanshin_namba_line': ['hs_namba', '{阪神|はんしん}なんば{線|せん}', '#6b3fa0', 'main'],
+    'r_mukogawa_line': ['hs_muko', '{武庫川線|むこがわせん}', '#d4a000', 'main']},
+    services=[['大阪梅田', '元町', 3, {'bL': '高速神戸'}], ['大阪梅田', '甲子園', 1], ['尼崎', '大阪難波', 2], ['武庫川', '武庫川団地前', 3]]),
 }
-EXTRA_YOMI = {'太秦天神川': 'うずまさてんじんがわ'}
+EXTRA_YOMI = {'太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ'}
 out = {}
 for co, C in CONF.items():
     raw = N.extract(C['ops'])
