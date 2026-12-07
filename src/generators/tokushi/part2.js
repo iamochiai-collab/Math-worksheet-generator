@@ -112,7 +112,7 @@ var kurashiLib = (() => {
     return out;
   }
   // すでに {漢字|かな} や [[...]] になっているところはそのまま
-  const K = (s) => PRE.reduce((x, [re, to]) => x.replace(re, to), String(s)).split(/(\{[^{}|]+\|[^{}|]*\}|\[\[[^\]]*\]\])/).map((seg, i) => i % 2 ? seg : conv(seg)).join("");
+  const K = (s) => PRE.reduce((x, [re, to]) => x.replace(re, to), String(s)).split(/(\{[^{}|]+\|[^{}|]*\}|\[\[[^\]]*\]\]|\u0001[^\u0003]*\u0003)/).map((seg, i) => i % 2 ? seg : conv(seg)).join("");
   const plain = (s) => String(s ?? "").replace(/\{([^{}|]+)\|[^{}]*\}/g, "$1").replace(/\[\[br\]\]/g, "");
 
   // ===== 数による読みのちがい =====
