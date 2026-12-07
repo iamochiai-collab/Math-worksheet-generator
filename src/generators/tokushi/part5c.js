@@ -20,6 +20,8 @@
   const yuki = (d) => `${nm(d)}ゆき`;
   // 図の中の 駅の名前は、いつも 漢字+ふりがな(ひらがなにすると 長くなって 図に 入らないので)
   const nmF = (s) => s.k === s.r ? s.r : `\u0001${s.k}\u0002${s.r}\u0003`;
+  // 駅の名前の 字の大きさ(長い 名前は 小さく)
+  const nmSize = (s, big, mid, small) => { const n = [...s.k].length; return n > 5 ? small : n > 3 ? mid : big; };
   const yukiF = (d) => `${nmF(d)}ゆき`;
   const symF = (sym) => sym.replace(/\{([^|{}]+)\|([^{}]*)\}/g, "\u0001$1\u0002$2\u0003");
   const HM = (t) => [String(Math.floor(t / 60)), String(t % 60)];
@@ -118,7 +120,60 @@
       };
     })()
   };
-  const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr"];
+  // まっすぐな 路線を 作る(出発駅の 左右に 方面が 1つか 2つ)。sta: [駅, よみ, 運賃, 何分, 路線(L/E)]
+  // dests: [駅, よみ, しるし, 何ばんめの 駅まで(-1 は とまらない), おもさ]、ltd: [駅, よみ, しるし, 名前, 何ばんめまで]
+  function lineRoute({ co, from, lines, note, childUp, eSet, left, right, long }) {
+    const mk = (d) => {
+      const sta = d.sta.map(([k, r, fare, t, line]) => st(k, r, { fare, t, line }));
+      return {
+        line: d.line, label: d.label, sta, ...d.hub != null ? { hub: d.hub } : {},
+        dests: d.dests.map(([k, r, sym, reach, w]) => ({ ...st(k, r), sym, reach, w })),
+        ltd: d.ltd ? { ...st(d.ltd[0], d.ltd[1]), sym: d.ltd[2], name: d.ltd[3], reach: d.ltd[4] } : null
+      };
+    };
+    const dirs = {};
+    if (left) dirs.L = mk(left);
+    dirs.R = mk(right);
+    const F = st(from[0], from[1]);
+    return {
+      co, from: F, long, lines, childUp: !!childUp, lineNote: note, dirs,
+      corr: [...left ? dirs.L.sta.slice().reverse() : [], { ...F, origin: true }, ...dirs.R.sta],
+      segE: (a, b) => eSet.has(a.k) && eSet.has(b.k)
+    };
+  }
+  // 福知山から 山陰線(和田山・豊岡方面)と 福知山線(篠山口・大阪方面)。運賃は 駅探(2026年12月)で たしかめた
+  ROUTES.fukuS = lineRoute({
+    co: "JR", from: ["福知山", "ふくちやま"], long: "L",
+    lines: { L: { mark: "G", name: "{福知山線|ふくちやません}", color: "#e0a400" }, E: { mark: "E", name: "{山陰線|さんいんせん}", color: "#5b4aa6" } },
+    note: "{左|ひだり}は{山陰線|さんいんせん}、{右|みぎ}は{福知山線|ふくちやません}です。",
+    eSet: new Set(["福知山", "上川口", "下夜久野", "上夜久野", "梁瀬", "和田山", "養父"]),
+    left: {
+      line: "E", label: "{和田山|わだやま}・{豊岡|とよおか}{方面|ほうめん}", hub: 4,
+      sta: [["上川口", "かみかわぐち", 200, 6, "E"], ["下夜久野", "しもやくの", 240, 14, "E"], ["上夜久野", "かみやくの", 420, 26, "E"], ["梁瀬", "やなせ", 510, 31, "E"], ["和田山", "わだやま", 590, 37, "E"], ["養父", "やぶ", 680, 44, "E"]],
+      dests: [["和田山", "わだやま", "{和|わ}", 4, 2], ["豊岡", "とよおか", "{豊|とよ}", 5, 3]],
+      ltd: ["城崎温泉", "きのさきおんせん", "{城|き}", "こうのとり", 4]
+    },
+    right: {
+      line: "L", label: "{篠山口|ささやまぐち}・{大阪|おおさか}{方面|ほうめん}",
+      sta: [["丹波竹田", "たんばたけだ", 200, 7, "L"], ["市島", "いちじま", 240, 12, "L"]],
+      dests: [["篠山口", "ささやまぐち", "{篠|ささ}", 1, 3]],
+      ltd: ["新大阪", "しんおおさか", "{新|しん}", "こうのとり", -1]
+    }
+  });
+  // 京都丹後鉄道 宮福線(福知山→宮津)。とちゅうの駅は おもな駅だけ。運賃は 丹鉄の 運賃表(駅探で 宮村・宮津・天橋立を たしかめた)
+  ROUTES.ktrf = lineRoute({
+    co: "{京都丹後鉄道|きょうとたんごてつどう}　", from: ["福知山", "ふくちやま"], long: "R", childUp: true,
+    lines: { L: { mark: "F", name: "{宮福線|みやふくせん}", color: "#2e6fb7" }, E: { mark: "", name: "{宮豊線|みやとよせん}", color: "#c0533a" } },
+    note: "とちゅうの{駅|えき}は、おもな{駅|えき}だけ のせています。",
+    eSet: new Set(["宮津", "天橋立"]),
+    right: {
+      line: "L", label: "{大江|おおえ}・{宮津|みやづ}{方面|ほうめん}", hub: 6,
+      sta: [["牧", "まき", 200, 8, "L"], ["公庄", "ぐじょう", 300, 15, "L"], ["大江", "おおえ", 350, 20, "L"], ["大江山口内宮", "おおえやまぐちないく", 400, 28, "L"], ["喜多", "きた", 650, 43, "L"], ["宮村", "みやむら", 650, 46, "L"], ["宮津", "みやづ", 700, 50, "L"], ["天橋立", "あまのはしだて", 800, 57, "E"]],
+      dests: [["宮津", "みやづ", "{宮|みや}", 6, 3], ["天橋立", "あまのはしだて", "{天|あま}", 7, 2]],
+      ltd: ["天橋立", "あまのはしだて", "{天|あま}", "はしだて", 7]
+    }
+  });
+  const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf"];
   // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
   const routeKey = (p, rng) => p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
   const route = (p, rng) => ROUTES[routeKey(p, rng)];
@@ -197,7 +252,7 @@
     row.forEach((s, i) => {
       const x = X0 + dx * i;
       items.push({ t: "circle", cx: x, cy: yL, r: 1.6, w: 0.5, fill: "#fff" });
-      items.push(T(x, yN, nmF(s), [...s.k].length > 3 ? 3.6 : 4.2, { bold: true }));
+      items.push(T(x, yN, nmF(s), nmSize(s, 4.2, 3.6, 2.8), { bold: true }));
     });
     // 綾部から 分かれる 山陰線(京都がわ)は、下の だんに 左むきに かく
     let H = 56;
@@ -271,7 +326,7 @@
   // 列車の 時刻(駅を 横に、電車を たてに)
   function trainTableFig(R, trains) {
     const D = R.dirs[R.long], sta = [R.from, ...D.sta], cw = (172 - 27) / sta.length;
-    const head = [{ s: "{電車|でんしゃ}", bold: true }, ...sta.map((s) => ({ s: nmF(s), bold: true, size: [...s.k].length > 3 ? 3.2 : 3.7 }))];
+    const head = [{ s: "{電車|でんしゃ}", bold: true }, ...sta.map((s) => ({ s: nmF(s), bold: true, size: nmSize(s, 3.7, 3.2, 2.5) }))];
     const rows = trains.map((tr) => [
       { s: yukiF(tr.d), size: 3.4, bold: true },
       ...sta.map((s, j) => {
@@ -294,7 +349,7 @@
     sta.forEach((s, i) => {
       const x = X0 + dx * i;
       items.push({ t: "circle", cx: x, cy: yL, r: i === 0 ? 2.2 : 1.6, w: 0.5, fill: i === 0 ? "#333" : "#fff" });
-      items.push(T(x, 8, nmF(s), [...s.k].length > 3 ? 3.3 : 3.8, { bold: true }));
+      items.push(T(x, 8, nmF(s), nmSize(s, 3.8, 3.3, 2.7), { bold: true }));
     });
     D.dests.forEach((d, k) => {
       const y = 25 + k * 10, xe = X0 + dx * (d.reach + 1);
@@ -605,5 +660,5 @@
 
   kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
   // 単元に 入れるときの 設定
-  kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
+  kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
 })();
