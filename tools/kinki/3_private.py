@@ -59,14 +59,39 @@ CONF = {
     services=[['江坂', 'なかもず', 3, {'aL': '箕面萱野'}], ['新大阪', '天王寺', 1], ['大日', '八尾南', 2], ['大日', '文の里', 1], ['西梅田', '住之江公園', 3],
               ['夢洲', '長田', 2, {'bL': '学研奈良登美ヶ丘'}], ['コスモスクエア', '長田', 1], ['野田阪神', '南巽', 3], ['天神橋筋六丁目', '天下茶屋', 3, {'aL': '北千里'}],
               ['大正', '門真南', 3], ['井高野', '今里', 3], ['コスモスクエア', '住之江公園', 3]]),
+  'KINTETSU': dict(ops=['o_kintetsu_railway'], kinki=True, lines={
+    'r_namba_line': ['kt_namba', '{難波線|なんばせん}', '#d9474b', 'main'],
+    'r_nara_line_kintetsu': ['kt_nara', '{奈良線|ならせん}', '#d9474b', 'main'],
+    'r_osaka_line': ['kt_osaka', '{大阪線|おおさかせん}', '#c47f2c', 'main'],
+    'r_shigi_line': ['kt_shigi', '{信貴線|しぎせん}', '#c47f2c', 'main'],
+    'r_keihanna_line': ['kt_keihanna', 'けいはんな{線|せん}', '#1aa37a', 'keihanna'],
+    'r_kyoto_line': ['kt_kyoto', '{京都線|きょうとせん}', '#2f6db5', 'main'],
+    'r_kashihara_line': ['kt_kashihara', '{橿原線|かしはらせん}', '#2f6db5', 'main'],
+    'r_tenri_line': ['kt_tenri', '{天理線|てんりせん}', '#2f6db5', 'main'],
+    'r_ikoma_line': ['kt_ikoma', '{生駒線|いこません}', '#7a5ba6', 'main'],
+    'r_tawaramoto_line': ['kt_tawara', '{田原本線|たわらもとせん}', '#9c6bb8', 'main'],
+    'r_minami_osaka_line': ['kt_minami', '{南大阪線|みなみおおさかせん}', '#3c8f3a', 'main'],
+    'r_yoshino_line': ['kt_yoshino', '{吉野線|よしのせん}', '#3c8f3a', 'yoshino'],
+    'r_nagano_line_kintetsu': ['kt_nagano', '{長野線|ながのせん}', '#3c8f3a', 'main'],
+    'r_domyoji_line': ['kt_domyoji', '{道明寺線|どうみょうじせん}', '#3c8f3a', 'main'],
+    'r_gose_line': ['kt_gose', '{御所線|ごせせん}', '#3c8f3a', 'main']},
+    services=[['大阪難波', '近鉄奈良', 3], ['大阪難波', '東花園', 1], ['大阪上本町', '三本松', 2, {'bL': '名張'}], ['大阪上本町', '高安', 1],
+              ['長田', '学研奈良登美ヶ丘', 3, {'aL': 'コスモスクエア'}], ['京都', '近鉄奈良', 2], ['京都', '橿原神宮前', 2], ['大和西大寺', '橿原神宮前', 1],
+              ['平端', '天理', 2], ['王寺', '生駒', 2], ['新王寺', '西田原本', 2], ['河内山本', '信貴山口', 2], ['大阪阿部野橋', '橿原神宮前', 2],
+              ['大阪阿部野橋', '古市', 1], ['大阪阿部野橋', '吉野', 1], ['橿原神宮前', '吉野', 2], ['古市', '河内長野', 2], ['道明寺', '柏原', 2], ['尺土', '近鉄御所', 2]]),
 }
-EXTRA_YOMI = {'太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ', '箕面萱野': 'みのおかやの', '学研奈良登美ヶ丘': 'がくけんならとみがおか'}
+EXTRA_YOMI = {'名張': 'なばり', '太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ', '箕面萱野': 'みのおかやの', '学研奈良登美ヶ丘': 'がくけんならとみがおか'}
 out = {}
 for co, C in CONF.items():
     raw = N.extract(C['ops'])
     lines = {}; yomi = {}; nid = {}
     for rid, (lid, name, color, grp, *mk) in C['lines'].items():
         v = raw[rid]
+        if C.get('kinki'):
+            # 近畿(滋賀・京都・大阪・兵庫・奈良・和歌山)の 中だけ。はじめから つづく ところまで
+            k = 0
+            while k < len(v['sta']) and N.nodes.get(v['sta'][k][3], {}).get('pref') in ('25', '26', '27', '28', '29', '30'): k += 1
+            v = dict(v, sta=v['sta'][:k])
         tram = v.get('type') in ('tram', 'agt')
         t = 0.0; sta = []
         for i, (nm, kana, km, n_) in enumerate(v['sta']):

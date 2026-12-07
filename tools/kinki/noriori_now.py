@@ -66,14 +66,15 @@ def path(a, b, S):
 byline = collections.defaultdict(list)
 for e in edges.values():
     if not e.get('alt'): byline[e.get('seed_line')].append(e)
-def resolve(spec, line):
+def resolve(spec, line, route=None):
     out = []
     for sp in spec:
         if sp in edges: out.append(sp); continue
         m = re.match(r'^(n_[^.@]+)\.\.(n_[^.@]+)(?:@(\w+))?$', sp)
         if not m or m.group(3): continue
         a, b = m.group(1), m.group(2)
-        S = byline[line]
+        # 計統(route)を 書いていない 出来事は、計統 だけの 線路(route_only)を 通らない(noriori の compile と 同じ)
+        S = [e for e in byline[line] if not e.get('route_only') or e.get('route_only') == route]
         p = path(a, b, S)
         if p is None: p = path(a, b, list(edges.values()))
         if p: out += p
@@ -84,9 +85,9 @@ for ev in events:
     if (ev.get('date') or '9') > TODAY: continue
     t = ev['type']
     if t == 'open':
-        for x in resolve(ev['edges'], ev['line']): live[x] = [ev['line'], ev.get('operator')]
+        for x in resolve(ev['edges'], ev['line'], ev.get('route')): live[x] = [ev['line'], ev.get('operator')]
     elif t == 'close':
-        for x in resolve(ev.get('edges', []), ev.get('line')): live.pop(x, None)
+        for x in resolve(ev.get('edges', []), ev.get('line'), ev.get('route')): live.pop(x, None)
     elif t == 'suspend':
         for x in resolve(ev.get('edges', []), ev.get('line')): live.get(x, [0, 0, 0]).append('S') if x in live else None
     elif t == 'resume':
@@ -114,7 +115,8 @@ def extract(ops):
     for rid, r in routes.items():
         line = r['line']
         if r.get('old'): continue
-        p = path(r['from'], r['to'], byline[line]) or path(r['from'], r['to'], [edges[x] for x, v in live.items() if v[0] == line])
+        # いま 走っている 線を 先に(古い 線路を 通らないように)。両はしが 廃止なら 古い 線路も 入れて さがし、生きている 区間を 取り出す
+        p = path(r['from'], r['to'], [edges[x] for x, v in live.items() if v[0] == line]) or path(r['from'], r['to'], byline[line])
         if p is None: continue
         ok = lambda x: x in live and live[x][0] == line and live[x][1] in ops and len(live[x]) == 2
         seq = [r['from']]
@@ -139,6 +141,7 @@ def extract(ops):
                 if stopst.get((rid, n_)) == 'close_stop': continue
                 t, kana = nm(n_)
                 sta.append([t, kana, k_, n_])
+            if len(sta) < 2: continue
             out[rid + ('' if si == 0 else f'#{si}')] = dict(line=line, type=lines[line].get('type'), name=lines[line]['name_ja'], kana=lines[line].get('kana'), op=live[p[sg[0]]][1], sta=sta)
     return out
 if __name__ == '__main__':
