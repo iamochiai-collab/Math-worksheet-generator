@@ -500,9 +500,9 @@
         const a = rng.int(1, 3), c = rng.int(1, 2), cf = child(f, R.childUp), one = a * f + c * cf;
         const note = `こどものきっぷ代は、${eki(s)}までは${comma(cf)}円です。`;
         if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${comma(f)}×${a}＋${comma(cf)}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), meta: { ...meta, a, c, want: one * 2 } });
-        const bill = [1000, 2000, 5000, 10000].find((b) => b > one + 20);
-        if (!bill) continue;
-        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill)}円さつ1まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
+        // 遠い 駅で 1万円を こえるときは 1万円さつを 何まいか
+        const bill1 = [1000, 2000, 5000, 10000].find((b) => b > one + 20), nb = bill1 ? 1 : Math.ceil((one + 20) / 10000), bill = bill1 || nb * 10000;
+        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill / nb)}円さつ${nb}まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
       }
       throw new Error("きっぷの問題が作れない");
     },
@@ -579,7 +579,7 @@
     generate(rng, p) {
       const ek = routeKey(p, rng), R = routeOf(ek), keys = dirKeys(R);
       for (let t = 0; t < 400; t++) {
-        const pl = rng.shuffle(R.plats || [1, 2, 3]), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
+        const pl = rng.shuffle(R.plats && R.plats.length > keys.length ? R.plats : Array.from({ length: Math.max(3, keys.length + 1) }, (_, i) => i + 1)), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
         const useT = p.mode !== "read" && R.tgt?.dir && t < 250;
         const mix = p.mode === "mix" && keys.length > 1, dir = useT ? R.tgt.dir : pickDir(rng, R);
         let trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
