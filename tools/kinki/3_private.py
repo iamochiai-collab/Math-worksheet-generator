@@ -79,8 +79,42 @@ CONF = {
               ['長田', '学研奈良登美ヶ丘', 3, {'aL': 'コスモスクエア'}], ['京都', '近鉄奈良', 2], ['京都', '橿原神宮前', 2], ['大和西大寺', '橿原神宮前', 1],
               ['平端', '天理', 2], ['王寺', '生駒', 2], ['新王寺', '西田原本', 2], ['河内山本', '信貴山口', 2], ['大阪阿部野橋', '橿原神宮前', 2],
               ['大阪阿部野橋', '古市', 1], ['大阪阿部野橋', '吉野', 1], ['橿原神宮前', '吉野', 2], ['古市', '河内長野', 2], ['道明寺', '柏原', 2], ['尺土', '近鉄御所', 2]]),
+  # 2026-12 たした 会社(京都市営地下鉄・神戸市営地下鉄・嵐電・山陽電車・神戸電鉄・北大阪急行・大阪モノレール)
+  'KYOTOSUB': dict(ops=['o_kyoto_municipal_transportation_bureau'], lines={
+    'r_karasuma_line': ['ks_karasuma', '{烏丸線|からすません}', '#2a8a3e', 'main', 'K'],
+    'r_tozai_line_kyoto_city': ['ks_tozai', '{東西線|とうざいせん}', '#e3632d', 'main', 'T']},
+    services=[['国際会館', '竹田', 3], ['六地蔵', '太秦天神川', 3], ['太秦天神川', '御陵', 1, {'bL': 'びわ湖浜大津'}]]),
+  'KOBESUB': dict(ops=['o_kobe_city_transportation_bureau'], lines={
+    'r_seishin_extension_line': ['kb_seishin2', '{西神|せいしん}・{山手線|やまてせん}', '#0f8a3c', 'main', 'S'],
+    'r_seishin_line': ['kb_seishin', '{西神|せいしん}・{山手線|やまてせん}', '#0f8a3c', 'main', 'S'],
+    'r_yamate_line': ['kb_yamate', '{西神|せいしん}・{山手線|やまてせん}', '#0f8a3c', 'main', 'S'],
+    'r_hokushin_line': ['kb_hokushin', '{北神線|ほくしんせん}', '#0f8a3c', 'hoku', 'S'],
+    'r_kaigan_line': ['kb_kaigan', '{海岸線|かいがんせん}', '#1f6fb2', 'main', 'K']},
+    services=[['西神中央', '新神戸', 2], ['西神中央', '谷上', 2], ['名谷', '新神戸', 1], ['三宮・花時計前', '新長田', 3]]),
+  'RANDEN': dict(ops=['o_keifuku_electric_railroad'], lines={
+    'r_arashiyama_main_line': ['rd_arashi', '{嵐山本線|あらしやまほんせん}', '#8a3b2a', 'main'],
+    'r_kitano_line': ['rd_kitano', '{北野線|きたのせん}', '#c0703a', 'main']},
+    services=[['四条大宮', '嵐山', 3], ['北野白梅町', '帷子ノ辻', 3]]),
+  'SANYO': dict(ops=['o_sanyo_electric_railway'], lines={
+    'r_sanyo_main_line_sanyo': ['sy_main', '{山陽|さんよう}{本線|ほんせん}', '#d22e3a', 'main'],
+    'r_aboshi_line': ['sy_aboshi', '{網干線|あぼしせん}', '#e0738a', 'main']},
+    services=[['西代', '山陽姫路', 2, {'aL': '神戸三宮'}], ['西代', '東二見', 2, {'aL': '神戸三宮'}], ['東二見', '山陽姫路', 1], ['飾磨', '山陽網干', 2]]),
+  'SHINTETSU': dict(ops=['o_kobe_electric_railway'], lines={
+    'r_arima_line': ['st_arima', '{有馬線|ありません}', '#e95c26', 'main'],
+    'r_sanda_line': ['st_sanda', '{三田線|さんだせん}', '#e95c26', 'main'],
+    'r_koen_toshi_line': ['st_koen', '{公園都市線|こうえんとしせん}', '#4a9a3a', 'main'],
+    'r_ao_line': ['st_ao', '{粟生線|あおせん}', '#1f73b7', 'main']},
+    services=[['湊川', '三田', 2, {'aL': '新開地'}], ['湊川', '有馬温泉', 1, {'aL': '新開地'}], ['有馬口', '有馬温泉', 2], ['湊川', '粟生', 1, {'aL': '新開地'}],
+              ['湊川', '志染', 1, {'aL': '新開地'}], ['鈴蘭台', '粟生', 1], ['三田', 'ウッディタウン中央', 2]]),
+  'KITAKYU': dict(ops=['o_kita_osaka_kyuko_railway'], lines={
+    'r_namboku_line_kita_osaka_kyuko': ['kk_namboku', '{南北線|なんぼくせん}', '#e5171f', 'main', 'M']},
+    services=[['江坂', '箕面萱野', 3, {'aL': 'なかもず'}], ['江坂', '千里中央', 1, {'aL': 'なかもず'}]]),
+  'MONO': dict(ops=['o_osaka_monorail'], lines={
+    'r_osaka_monorail_main_line': ['mo_main', '{大阪|おおさか}モノレール{線|せん}', '#1a5aa6', 'main'],
+    'r_saito_line': ['mo_saito', '{彩都線|さいとせん}', '#2aa198', 'main']},
+    services=[['大阪空港', '門真市', 3], ['万博記念公園', '彩都西', 2]]),
 }
-EXTRA_YOMI = {'名張': 'なばり', '太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ', '箕面萱野': 'みのおかやの', '学研奈良登美ヶ丘': 'がくけんならとみがおか'}
+EXTRA_YOMI = {'名張': 'なばり', '太秦天神川': 'うずまさてんじんがわ', '高速神戸': 'こうそくこうべ', '箕面萱野': 'みのおかやの', '学研奈良登美ヶ丘': 'がくけんならとみがおか', '新開地': 'しんかいち', '神戸三宮': 'こうべさんのみや', 'なかもず': 'なかもず', 'びわ湖浜大津': 'びわこはまおおつ'}
 out = {}
 for co, C in CONF.items():
     raw = N.extract(C['ops'])
