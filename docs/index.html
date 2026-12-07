@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="第19版(2026-12-07)">
+<meta name="app-version" content="第12版(2026-12-07)">
 <meta name="app-exclude" content="">
 <title>算数プリント</title>
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEX9/f0CbaABaZ1KlrrF3Of1mALL4OoAWpTT5e0YdqWLutLq8/Y3i7P89ehTmr1rqMZ8ssy41uQATItyqsfi7fKRvdSny93b6/H3tkb73KcFcKIpga2Zw9f61JT64rgAUI1fosKs0+L0jQD3qyj3vVowgKw/kLe0z9/2og/3rTD3sTj6ynj6zIP637D55cIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIGSYQAAABXUlEQVR42oWTiZKDIAyGQwQFxLtq726PvY/3f7xFQKvobjPTmY75Ev5cQAhB91s0IIh/OnUcAqIhcGp9XgfoPyoYm0Ab7gCCooCJtQLHTxCUUz/EXODWiTQA9YCi5cLqwGWAnmPuVIIpYQYU55ba3oCRYgBa8UFDyCk0FsABSMtqkoajJzKL8uk7PWAy0DQVuEtTDm1d11LWqzugMxSQlxFuMTrtISsjbWVugaHMlZQKAyljoFmVZZkW3AE41vDkaQgnGTrg9ABYvcbLgO3D5qi/HRJD7lTcA4OGH8a+4Xa5GoCI+RPJO3tbM/Zp2twUPIx9DYl2s4MOVFG3SFF674ObxU0DnY58pwKlnqUHdAmujG2MftmMNdhpHrUz+biszT6VCKMq3LgPOjj5MmVCtfeBPSxYMxq3COf+UPQrZ4b2Evi2Rbf2BJHMTu9+sID/Hi9xx2uul9iLHQfo9L8Bcg+9BOKbqgAAAABJRU5ErkJggg==">
@@ -1082,7 +1082,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <div class="chara chara-maru" aria-hidden="true"></div>
     <h1>算数プリント</h1>
     <span class="subtitle" id="subtitle">小学校1〜6年 ・ 東京書籍『新編 新しい算数』の単元順</span>
-    <span class="version" id="version">第19版(2026-12-07)</span>
+    <span class="version" id="version">第12版(2026-12-07)</span>
     <span class="mini-sum" id="miniSum"></span>
     <button type="button" class="btn-mini" id="btnMini" aria-expanded="true" title="設定のパネルを小さくする">▲ 小さく</button>
   </div>
@@ -1236,7 +1236,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 </details>
 <div class="preview" id="preview"></div>
 <nav class="pager" id="pager" aria-label="ページ" hidden></nav>
-<footer class="site-footer">算数プリント <span id="versionFoot">第19版(2026-12-07)</span></footer>
+<footer class="site-footer">算数プリント <span id="versionFoot">第12版(2026-12-07)</span></footer>
 <script>
 (() => {
   // src/core/rng.js
@@ -53614,6 +53614,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       連絡: "れんらく", 遅れ: "{遅|おく}れ", 送る: "{送|おく}る", 父: "ちち", 母: "はは", 兄: "あに", 姉: "あね", 弟: "おとうと", 妹: "いもうと", 家の人: "{家|いえ}の{人|ひと}", 一週間: "{一週間|いっしゅうかん}", 週間: "しゅうかん", 合わせると: "{合|あ}わせると", 合わせて: "{合|あ}わせて", 同時に: "{同時|どうじ}に", 使用: "しよう"
     };
 
+    // 電車に乗ろう(part5c.js)
+    Object.assign(DICT, {
+      大人: "おとな", 半分: "はんぶん", 着きました: "{着|つ}きました", 着きたい: "{着|つ}きたい", 着く: "{着|つ}く", 着き: "{着|つ}き", 着: "ちゃく", 出る: "{出|で}る", 出かける: "{出|で}かける", 出ます: "{出|で}ます",
+      特急: "とっきゅう", 乗ります: "{乗|の}ります", 乗る: "{乗|の}る", 乗って: "{乗|の}って", 乗れば: "{乗|の}れば", 乗りません: "{乗|の}りません", 乗りかえます: "{乗|の}りかえます", 乗り: "{乗|の}り",
+      発車案内: "はっしゃあんない", 発: "はつ", 何番: "なんばん", 番: "ばん", 種類: "しゅるい", 種別: "しゅべつ", 普通: "ふつう", 正しい: "{正|ただ}しい", 計画: "けいかく", 立てます: "{立|た}てます", 快速: "かいそく"
+    });
     Object.assign(DICT, {
       日用品: "にちようひん", 単品: "たんぴん", 安く: "{安|やす}く", 行って: "{行|い}って", 清掃: "せいそう", 時給: "じきゅう", 倉庫: "そうこ", 手取り: "{手取|てど}り", 受け取る: "{受|う}け{取|と}る", 水道: "すいどう", 自由: "じゆう",
       十の位: "{十|じゅう}の{位|くらい}", 起きます: "{起|お}きます", 伸び: "{伸|の}び", 下: "した", 用: "よう", 対象額: "たいしょうがく", 入れた: "{入|い}れた", 洗剤: "せんざい", 歯: "は", 切り捨て: "{切|き}り{捨|す}て",
@@ -55742,6 +55748,568 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 
     kurashiGens.push(kMenu, kSetMenu, kWage, kLiving);
   })();
+  // ===== くらしの数学:電車に乗ろう(運賃表・時刻表・発車案内・乗りかえ・着く時刻)。2026/12 ふやした =====
+  // 先生の 手づくりプリント「くらしの数学/電車に乗ろう」(西舞鶴 → 福知山)を もとにした。
+  // 運賃は 2026年12月の JR の きっぷ代(大人・片道)。時刻・のりばは れんしゅう用に 毎回 つくる(本物の 時刻表では ない)。
+  // 設定「えき」で、舞鶴(西舞鶴駅から)/れんしゅう用の駅(名前は 架空)を えらべる。
+  (() => {
+    const { BX, K, fun, tm, clock, WDR, NAMES, comma, SA, lv, P: P0, hasAns, T, rect, line, round, table, draw, htable } = kurashiLib;
+    // P に fills(四角に 入れる 答え)と answerFig(答えの 図)を たしたもの
+    const P = (o) => {
+      const pr = P0(o);
+      if (o.fills) pr.answer.fills = o.fills.map(String);
+      if (o.answerFig) pr.answer.figure = o.answerFig;
+      return pr;
+    };
+    const RED = "#d7263d";
+    const pickAsk = (rng, p, ctx) => Number.isInteger(ctx?.index) ? p.asks[ctx.index % p.asks.length] : rng.pick(p.asks);
+    const st = (k, r, o = {}) => ({ k, r, ...o });
+    // 駅の名前(漢字は ふりがなつき)
+    const nm = (s) => s.k === s.r ? s.r : `{${s.k}|${s.r}}`;
+    const eki = (s) => s.k === s.r ? `${s.r}{駅|えき}` : `{${s.k}駅|${s.r}えき}`;
+    const yuki = (d) => `${nm(d)}ゆき`;
+    // 図の中の 駅の名前は、いつも 漢字+ふりがな(ひらがなにすると 長くなって 図に 入らないので)
+    const nmF = (s) => s.k === s.r ? s.r : `\u0001${s.k}\u0002${s.r}\u0003`;
+    const yukiF = (d) => `${nmF(d)}ゆき`;
+    const symF = (sym) => sym.replace(/\{([^|{}]+)\|([^{}]*)\}/g, "\u0001$1\u0002$2\u0003");
+    const HM = (t) => [String(Math.floor(t / 60)), String(t % 60)];
+    const TBOX = `${BX(14)}{時|じ}${BX(14)}{分|ふん}`;
+
+    // ===== 路線のデータ =====
+    // 舞鶴〜綾部〜福知山の JR(舞鶴線 L・山陰線 E)。出発駅は 西舞鶴・東舞鶴・綾部・福知山 から えらぶ。
+    // きっぷ代は 2026年12月に 駅探(ekitan.com)で 1つずつ たしかめた 大人・片道の 運賃。
+    // pos は 東舞鶴から 普通電車で 何分か(本物の 時刻表の だいたいの 走る時間)。時刻・のりばは れんしゅう用。
+    const MZ = [["東舞鶴", "ひがしまいづる", 0], ["西舞鶴", "にしまいづる", 7], ["真倉", "まぐら", 13], ["梅迫", "うめざこ", 21], ["淵垣", "ふちがき", 25], ["綾部", "あやべ", 29], ["高津", "たかつ", 35], ["石原", "いさ", 38], ["福知山", "ふくちやま", 42]];
+    const MZ_FARE = {
+      東舞鶴: { 西舞鶴: 210, 真倉: 240, 梅迫: 330, 淵垣: 420, 綾部: 510, 高津: 590, 石原: 680, 福知山: 770 },
+      西舞鶴: { 東舞鶴: 210, 真倉: 190, 梅迫: 240, 淵垣: 240, 綾部: 330, 高津: 510, 石原: 510, 福知山: 590 },
+      綾部: { 東舞鶴: 510, 西舞鶴: 330, 真倉: 330, 梅迫: 210, 淵垣: 190, 高津: 190, 石原: 200, 福知山: 240 },
+      福知山: { 東舞鶴: 770, 西舞鶴: 590, 真倉: 510, 梅迫: 420, 淵垣: 330, 綾部: 240, 高津: 200, 石原: 190 }
+    };
+    const MZ_E = new Set(["綾部", "高津", "石原", "福知山"]);
+    const MZ_LINES = { L: { mark: "L", name: "{舞鶴線|まいづるせん}", color: "#e8892b" }, E: { mark: "E", name: "{山陰線|さんいんせん}", color: "#5b4aa6" } };
+    const mzPos = Object.fromEntries(MZ.map(([k, , t]) => [k, t])), mzR = Object.fromEntries(MZ.map(([k, r]) => [k, r]));
+    // dirs: { キー: [方面の名前, 路線, 行く駅(近いじゅん), 行き先[[駅, よみ, しるし, どこまで, おもさ]], 特急[駅, よみ, しるし, 名前, どこまで], 乗りかえ駅] }
+    function mzRoute(from, long, dirs) {
+      const D = {};
+      for (const [key, [label, line, to, dests, ltd, hub]] of Object.entries(dirs)) {
+        const sta = to.map((k) => st(k, mzR[k], { fare: MZ_FARE[from][k], t: Math.abs(mzPos[k] - mzPos[from]), line: MZ_E.has(k) && k !== "綾部" ? "E" : "L" }));
+        D[key] = {
+          line, label, sta, ...hub ? { hub: to.indexOf(hub) } : {},
+          dests: dests.map(([k, r, sym, to2, w]) => ({ ...st(k, r), sym, reach: to.indexOf(to2), w })),
+          ltd: { ...st(ltd[0], ltd[1]), sym: ltd[2], name: ltd[3], reach: to.indexOf(ltd[4]) }
+        };
+      }
+      return {
+        co: "JR", from: st(from, mzR[from]), lines: MZ_LINES, long, dirs: D,
+        corr: MZ.map(([k, r]) => ({ ...st(k, r), fare: MZ_FARE[from][k], origin: k === from })),
+        segE: (a, b) => MZ_E.has(a.k) && MZ_E.has(b.k),
+        lineNote: "{路線|ろせん}の{色|いろ}は、{綾部駅|あやべえき}で{変|か}わります。"
+      };
+    }
+    const D_W = ["真倉", "梅迫", "淵垣", "綾部", "高津", "石原", "福知山"];
+    const ROUTES = {
+      maizuru: mzRoute("西舞鶴", "W", {
+        E: ["{東舞鶴|ひがしまいづる}{方面|ほうめん}", "L", ["東舞鶴"], [["東舞鶴", "ひがしまいづる", "{東|ひがし}", "東舞鶴", 4], ["敦賀", "つるが", "{敦|つる}", "東舞鶴", 2]], ["東舞鶴", "ひがしまいづる", "{東|ひがし}", "まいづる", "東舞鶴"]],
+        W: ["{綾部|あやべ}・{福知山|ふくちやま}{方面|ほうめん}", "L", D_W, [["綾部", "あやべ", "{綾|あや}", "綾部", 3], ["福知山", "ふくちやま", "{福|ふく}", "福知山", 3]], ["京都", "きょうと", "{京|きょう}", "まいづる", "綾部"], "綾部"]
+      }),
+      higashi: mzRoute("東舞鶴", "W", {
+        W: ["{西舞鶴|にしまいづる}・{綾部|あやべ}{方面|ほうめん}", "L", ["西舞鶴", ...D_W], [["西舞鶴", "にしまいづる", "{西|にし}", "西舞鶴", 1], ["綾部", "あやべ", "{綾|あや}", "綾部", 3], ["福知山", "ふくちやま", "{福|ふく}", "福知山", 3]], ["京都", "きょうと", "{京|きょう}", "まいづる", "綾部"], "綾部"]
+      }),
+      ayabe: mzRoute("綾部", "N", {
+        N: ["{西舞鶴|にしまいづる}・{東舞鶴|ひがしまいづる}{方面|ほうめん}", "L", ["淵垣", "梅迫", "真倉", "西舞鶴", "東舞鶴"], [["西舞鶴", "にしまいづる", "{西|にし}", "西舞鶴", 2], ["東舞鶴", "ひがしまいづる", "{東|ひがし}", "東舞鶴", 4]], ["東舞鶴", "ひがしまいづる", "{東|ひがし}", "まいづる", "東舞鶴"], "西舞鶴"],
+        S: ["{福知山|ふくちやま}{方面|ほうめん}", "E", ["高津", "石原", "福知山"], [["福知山", "ふくちやま", "{福|ふく}", "福知山", 4], ["豊岡", "とよおか", "{豊|とよ}", "福知山", 1]], ["城崎温泉", "きのさきおんせん", "{城|き}", "きのさき", "福知山"]]
+      }),
+      fuku: mzRoute("福知山", "W", {
+        W: ["{綾部|あやべ}・{東舞鶴|ひがしまいづる}{方面|ほうめん}", "E", ["石原", "高津", "綾部", "淵垣", "梅迫", "真倉", "西舞鶴", "東舞鶴"], [["綾部", "あやべ", "{綾|あや}", "綾部", 3], ["東舞鶴", "ひがしまいづる", "{東|ひがし}", "東舞鶴", 3]], ["京都", "きょうと", "{京|きょう}", "きのさき", "綾部"], "綾部"]
+      }),
+      kaku: (() => {
+        const S = (k, fare, t, line) => st(k, k, { fare, t, line });
+        const E = [S("みなと", 210, 7, "L")], W = [S("さくら", 190, 5, "L"), S("みどり", 240, 11, "L"), S("あおば", 240, 15, "L"), S("ひかり", 330, 20, "L"), S("もみじ", 420, 25, "E"), S("つばさ", 510, 29, "E"), S("おおぞら", 590, 34, "E")];
+        const ES = new Set(["ひかり", "もみじ", "つばさ", "おおぞら"]);
+        return {
+          co: "", from: st("なかまち", "なかまち"), long: "W",
+          lines: { L: { mark: "A", name: "みなと{線|せん}", color: "#2f8fd6" }, E: { mark: "B", name: "やまなみ{線|せん}", color: "#3d9a52" } },
+          lineNote: "{路線|ろせん}の{色|いろ}は、ひかり{駅|えき}で{変|か}わります。",
+          corr: [...E.slice().reverse(), { ...st("なかまち", "なかまち"), origin: true }, ...W],
+          segE: (a, b) => ES.has(a.k) && ES.has(b.k),
+          dirs: {
+            E: { line: "L", label: "みなと{方面|ほうめん}", sta: E, dests: [{ ...st("みなと", "みなと"), sym: "み", reach: 0, w: 4 }, { ...st("うみべ", "うみべ"), sym: "う", reach: 0, w: 2 }], ltd: { ...st("みなと", "みなと"), sym: "み", name: "かもめ", reach: 0 } },
+            W: { line: "L", label: "ひかり・おおぞら{方面|ほうめん}", hub: 3, sta: W, dests: [{ ...st("ひかり", "ひかり"), sym: "ひ", reach: 3, w: 3 }, { ...st("おおぞら", "おおぞら"), sym: "お", reach: 6, w: 3 }], ltd: { ...st("はなまち", "はなまち"), sym: "は", name: "そよかぜ", reach: 3 } }
+          }
+        };
+      })()
+    };
+    const REAL = ["maizuru", "higashi", "ayabe", "fuku"];
+    // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
+    const routeKey = (p, rng) => p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
+    const route = (p, rng) => ROUTES[routeKey(p, rng)];
+    const dirKeys = (R) => Object.keys(R.dirs);
+    // 方面を えらぶ(遠くまで 行く 方面を 多めに)
+    const pickDir = (rng, R) => dirKeys(R).length === 1 || rng.chance(0.65) ? R.long : rng.pick(dirKeys(R).filter((k) => k !== R.long));
+    const allSta = (R) => dirKeys(R).flatMap((dir) => R.dirs[dir].sta.map((s, i) => ({ ...s, dir, i })));
+    // 乗りかえ駅までの 電車と、いちばん 遠くまで 行く 電車
+    const shortOf = (D) => D.dests.find((d) => d.reach === D.hub) || D.dests[0];
+    const longOf = (D) => D.dests.reduce((a, d) => d.reach > a.reach ? d : a);
+    const offT = (D, tr, i) => tr.ltd ? Math.round(D.sta[i].t * 0.8) : D.sta[i].t;
+    const reaches = (tr, i) => tr.d.reach >= i;
+    const wpick = (rng, list) => {
+      let r = rng.next() * list.reduce((a, x) => a + (x.w || 1), 0);
+      for (const x of list) if ((r -= x.w || 1) < 0) return x;
+      return list[list.length - 1];
+    };
+    // 1時間に 何本かの 電車をつくる(同じ方面は 8分 いじょう あける)
+    function makeTrains(rng, R, dir, h0, nh, o = {}) {
+      const D = R.dirs[dir], out = [];
+      let last = -99, lastLtd = -999;
+      for (let h = h0; h < h0 + nh; h++) {
+        const n = rng.pick(o.many ? [2, 2, 3] : [1, 2, 2, 3]);
+        const mins = [];
+        for (let t = 0; t < 60 && mins.length < n; t++) {
+          const m = rng.int(0, 59), T0 = h * 60 + m;
+          if (T0 - last < 8 && !mins.length) continue;
+          if (mins.some((x) => Math.abs(x - m) < 9)) continue;
+          mins.push(m);
+        }
+        mins.sort((a, b) => a - b);
+        for (const m of mins) {
+          const dep = h * 60 + m;
+          const ltd = !!o.ltd && dep - lastLtd > 80 && rng.chance(0.28);
+          if (ltd) lastLtd = dep;
+          out.push({ dir, dep, ltd, d: ltd ? D.ltd : wpick(rng, D.dests) });
+          last = dep;
+        }
+      }
+      return out;
+    }
+    const dayWords = (rng, holiday) => holiday ? rng.pick(["{土曜日|どようび}", "{日曜日|にちようび}", "{祝日|しゅくじつ}"]) : WDR[rng.int(1, 5)];
+    const symLegend = (D, ltd) => [...D.dests, ...ltd ? [D.ltd] : []].filter((d, i, a) => a.findIndex((x) => x.sym === d.sym) === i).map((d) => `${symF(d.sym)}＝${yukiF(d)}`).join("　") + (ltd ? "　■は{特急|とっきゅう}" : "");
+
+    // ===== 図の部品 =====
+    // 路線の しるし(色の 四角に L・E)
+    const markBox = (x, y, L, s = 6) => [rect(x, y, s, s, { w: 0, fill: L.color }), T(x + s / 2, y + s * 0.78, L.mark, s * 0.72, { bold: true, color: "#fff" })];
+
+    // 運賃表(駅を 横に ならべて、上に 運賃)
+    function fareMap(R) {
+      const row = R.corr;
+      const n = row.length, X0 = 11, X1 = 161, dx = (X1 - X0) / (n - 1), items = [];
+      items.push(round(0.5, 0.5, 171, 55, 2, { w: 0.4, fill: "#f7f5ef" }));
+      items.push(T(5, 9, `${R.co}きっぷ{運賃|うんちん}`, 5.6, { anchor: "start", bold: true }));
+      items.push(T(5, 15.5, `${eki(R.from)}から　／　{大人|おとな}・{片道|かたみち}`, 3.4, { anchor: "start" }));
+      let lx = 92;
+      for (const key of ["L", "E"]) {
+        const L = R.lines[key];
+        items.push(...markBox(lx, 4.5, L, 5.5), T(lx + 7.5, 9, L.name, 3.6, { anchor: "start", bold: true }));
+        lx += 38;
+      }
+      const yF = 21, yL = 34, yN = 43;
+      row.forEach((s, i) => {
+        const x = X0 + dx * i;
+        if (s.origin) items.push(rect(x - 7.6, yF, 15.2, 7.5, { w: 0, fill: "#b8282e" }), T(x, yF + 5.5, "{出発|しゅっぱつ}", 3.8, { bold: true, color: "#fff" }));
+        else items.push(rect(x - 7.6, yF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yF + 5.5, `${s.fare}{円|えん}`, 3.6, { bold: true }));
+      });
+      for (let i = 0; i < n - 1; i++) {
+        const a = row[i], b = row[i + 1];
+        items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2.2, { color: R.lines[R.segE(a, b) ? "E" : "L"].color }));
+      }
+      row.forEach((s, i) => {
+        const x = X0 + dx * i;
+        items.push({ t: "circle", cx: x, cy: yL, r: 1.6, w: 0.5, fill: "#fff" });
+        items.push(T(x, yN, nmF(s), [...s.k].length > 3 ? 3.6 : 4.2, { bold: true }));
+      });
+      items.push(T(5, 51, R.lineNote, 2.9, { anchor: "start" }));
+      items.push(T(168, 51, "(2026{年|ねん}12{月|がつ}の{運賃|うんちん})", 2.9, { anchor: "end" }));
+      return draw(172, 56, items);
+    }
+
+    // 駅の 時刻表(平日・土休日)
+    function timetableFig(R, dir, cols, hours) {
+      const D = R.dirs[dir], L = R.lines[D.line], items = [];
+      const rowH = 9.5, top = 26, colW = (168 - (cols.length - 1) * 2) / cols.length, H = top + hours.length * rowH + 10;
+      items.push(rect(0.5, 0.5, 171, H - 0.5, { w: 0.5, fill: "#f7f5ef" }));
+      items.push(...markBox(4, 3, L, 6.5), T(13, 8.6, `${L.name}　${eki(R.from)}　{時刻表|じこくひょう}`, 5, { anchor: "start", bold: true }));
+      items.push(rect(2, 12, 168, 7, { w: 0, fill: "#d6e2ea" }), T(5, 17.2, D.label, 4, { anchor: "start", bold: true }));
+      const anyLtd = cols.some((c) => c.trains.some((x) => x.ltd));
+      cols.forEach((c, ci) => {
+        const x0 = 2 + ci * (colW + 2);
+        items.push(rect(x0, 19.5, colW, 6.2, { w: 0, fill: c.fill }), T(x0 + 3, 24.2, c.label, 3.8, { anchor: "start", bold: true }));
+        hours.forEach((h, hi) => {
+          const y = top + hi * rowH;
+          items.push(rect(x0, y, colW, rowH, { w: 0, fill: hi % 2 ? "#eef1ee" : "#ffffff" }), rect(x0, y, 11, rowH, { w: 0, fill: "#d3dbe0" }), T(x0 + 5.5, y + 6.9, h, 5, { bold: true }));
+          const list = c.trains.filter((tr) => Math.floor(tr.dep / 60) === h);
+          const ew = Math.min(20, (colW - 13) / 3);
+          list.forEach((tr, k) => {
+            const x = x0 + 13 + k * ew, mm = String(tr.dep % 60).padStart(2, "0");
+            if (tr.ltd) items.push(rect(x - 1, y + 1.4, ew - 2, rowH - 2.8, { w: 0, fill: "#c0262d" }));
+            const col = tr.ltd ? { color: "#fff" } : {};
+            items.push(T(x + 0.4, y + 6.9, mm, 4.8, { anchor: "start", bold: true, ...col }), T(x + 6.8, y + 6.9, symF(tr.d.sym), 3.6, { anchor: "start", ...col }));
+          });
+        });
+      });
+      items.push(T(4, H - 3, symLegend(D, anyLtd), 3.1, { anchor: "start" }));
+      return draw(172, H, items);
+    }
+
+    // 発車案内(くろい 板)
+    function boardFig(R, title, mark, rows) {
+      const rowH = 9.6, top = 17, H = top + rows.length * rowH + 2.5, items = [];
+      items.push(rect(0.5, 0.5, 171, H - 0.5, { w: 1.2, fill: "#1d1d1d" }));
+      if (mark) items.push(...markBox(4, 3.2, mark, 6.5));
+      items.push(T(mark ? 13 : 5, 8.8, title, 5, { anchor: "start", bold: true, color: "#fff" }));
+      const hy = 15.2, hc = { color: "#c9c9c9" };
+      items.push(T(17, hy, "{種別|しゅべつ}", 2.9, hc), T(47, hy, "{列車名|れっしゃめい}", 2.9, hc), T(84, hy, "{時刻|じこく}", 2.9, hc), T(122, hy, "{行先|ゆきさき}", 2.9, hc), T(158, hy, "のりば", 2.9, hc));
+      rows.forEach((r, i) => {
+        const y = top + i * rowH;
+        items.push(line(3, y + rowH - 0.3, 169, y + rowH - 0.3, 0.25, { color: "#444" }));
+        if (r.ltd) items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0, fill: "#c62d32" }));
+        else items.push(rect(5, y + 1.6, 24, rowH - 3.2, { w: 0.5, color: "#fff", fill: "none" }));
+        items.push(T(17, y + 7.1, r.ltd ? "{特急|とっきゅう}" : "{普通|ふつう}", 4.4, { bold: true, color: "#fff" }));
+        if (r.ltd) items.push(T(47, y + 6.9, r.d.name, 3.4, { color: "#fff" }));
+        items.push(T(84, y + 7.7, clock(r.dep), 6.2, { bold: true, color: "#fff" }));
+        items.push(T(122, y + 7.6, nmF(r.d), 5, { bold: true, color: "#ffd66b" }));
+        items.push(T(158, y + 7.7, r.plat, 5.8, { bold: true, color: "#fff" }));
+      });
+      return draw(172, H, items);
+    }
+
+    // 列車の 時刻(駅を 横に、電車を たてに)
+    function trainTableFig(R, trains) {
+      const D = R.dirs[R.long], sta = [R.from, ...D.sta], cw = (172 - 27) / sta.length;
+      const head = [{ s: "{電車|でんしゃ}", bold: true }, ...sta.map((s) => ({ s: nmF(s), bold: true, size: [...s.k].length > 3 ? 3.2 : 3.7 }))];
+      const rows = trains.map((tr) => [
+        { s: yukiF(tr.d), size: 3.4, bold: true },
+        ...sta.map((s, j) => {
+          if (j === 0) return { s: `${clock(tr.dep)}{発|はつ}`, size: 3.5, bold: true };
+          const i = j - 1;
+          if (!reaches(tr, i)) return { s: "―", size: 3.5 };
+          const t = tr.dep + D.sta[i].t;
+          return { s: i === tr.d.reach ? `${clock(t)}{着|ちゃく}` : clock(t), size: 3.5, ...i === tr.d.reach ? { bold: true } : {} };
+        })
+      ]);
+      const tb = table(0.5, 0.5, [27, ...sta.map(() => cw - 0.01)], [12, ...trains.map(() => 12)], [head, ...rows], { head: 1, headCol: 1, size: 3.5 });
+      return draw(172, tb.h + 7, [...tb.items, T(2, tb.h + 5.8, "{発|はつ}＝{出|で}る{時刻|じこく}　{着|ちゃく}＝{着|つ}く{時刻|じこく}　―＝この{駅|えき}までは{行|い}きません", 3, { anchor: "start" })]);
+    }
+
+    // 路線(出発駅 → 乗りかえの 駅 → 終点)と、電車の 行き先の 矢印。{ items, h }
+    function lineItems(R) {
+      const D = R.dirs[R.long], sta = [{ ...R.from, origin: true }, ...D.sta], n = sta.length, X0 = 10, X1 = 160, dx = (X1 - X0) / (n - 1), items = [];
+      const yL = 13;
+      for (let i = 0; i < n - 1; i++) items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2, { color: R.lines[R.segE(sta[i], sta[i + 1]) ? "E" : "L"].color }));
+      sta.forEach((s, i) => {
+        const x = X0 + dx * i;
+        items.push({ t: "circle", cx: x, cy: yL, r: i === 0 ? 2.2 : 1.6, w: 0.5, fill: i === 0 ? "#333" : "#fff" });
+        items.push(T(x, 8, nmF(s), [...s.k].length > 3 ? 3.3 : 3.8, { bold: true }));
+      });
+      D.dests.forEach((d, k) => {
+        const y = 25 + k * 10, xe = X0 + dx * (d.reach + 1);
+        items.push(line(X0, y, xe - 2.5, y, 0.9), { t: "poly", pts: [[xe, y], [xe - 3, y - 1.7], [xe - 3, y + 1.7]], w: 0.3, fill: "#000" }, T((X0 + xe) / 2, y - 2, yukiF(d), 3.5, { bold: true }));
+      });
+      return { items, h: 25 + (D.dests.length - 1) * 10 + 5 };
+    }
+
+    // ○を つける えらびかた(○の 中心を かえす)
+    function choiceRow(y, labels, W = 172) {
+      const n = labels.length, cw = W / n, items = [], centers = [];
+      labels.forEach((lb, i) => {
+        const cx = cw * i + 10;
+        items.push({ t: "circle", cx, cy: y - 1.5, r: 2.6, w: 0.5, fill: "#fff" }, T(cx + 4.5, y, lb, 4.4, { anchor: "start" }));
+        centers.push([cx, y - 1.5]);
+      });
+      return { items, centers };
+    }
+    const ring = ([cx, cy]) => ({ t: "circle", cx, cy, r: 4.6, w: 0.8, color: RED, fill: "none" });
+
+    // ===== 1 きっぷを 買う(運賃表) =====
+    const child = (f) => Math.floor(f / 2 / 10) * 10;
+    const kTrainFare = {
+      id: "t.kTrainFare",
+      instruction: null,
+      defaults: { asks: ["one"], eki: "maizuru" },
+      levels: lv({ asks: ["one"] }, { asks: ["round", "people", "child"] }, { asks: ["change", "family", "change"] }),
+      generate(rng, p, ctx) {
+        const ek = routeKey(p, rng), R = ROUTES[ek], ask = pickAsk(rng, p, ctx);
+        for (let t = 0; t < 200; t++) {
+          const s = rng.pick(allSta(R)), f = s.fare, fig = fareMap(R);
+          const who = rng.pick(NAMES);
+          const head = `${who}さんは、${eki(R.from)}から${eki(s)}まで、電車に乗ります。下は、${eki(R.from)}からの運賃表です。[[br]]`;
+          const meta = { eki: ek, dir: s.dir, i: s.i, ask };
+          const key = `ktf:${meta.eki}:${s.k}:${ask}:${who}`;
+          if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, ans: `${f}円`, meta: { ...meta, want: f } });
+          if (ask === "round") return P({ key, text: `${head}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${f}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), meta: { ...meta, want: f * 2 } });
+          if (ask === "people") {
+            const n = rng.int(2, 4);
+            return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${f}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), meta: { ...meta, n, want: f * n } });
+          }
+          if (ask === "child") {
+            const c = child(f);
+            return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、1の位を切り捨てて0にします)。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${f}÷2＝${f / 2}${f / 2 !== c ? `→${c}` : ""}`, `${c}円`), meta: { ...meta, want: c } });
+          }
+          const a = rng.int(1, 3), c = rng.int(1, 2), cf = child(f), one = a * f + c * cf;
+          const note = `こどものきっぷ代は、${eki(s)}までは${cf}円です。`;
+          if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${f}×${a}＋${cf}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), meta: { ...meta, a, c, want: one * 2 } });
+          const bill = [1000, 2000, 5000].find((b) => b > one + 20);
+          if (!bill) continue;
+          return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill)}円さつ1まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${f}×${a}＋${cf}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
+        }
+        throw new Error("きっぷの問題が作れない");
+      },
+      verify(pr) {
+        const m = pr.meta, R = ROUTES[m.eki], f = R.dirs[m.dir].sta[m.i].fare, cf = child(f);
+        const want = { one: f, round: f * 2, people: f * (m.n || 0), child: cf, family: (m.a * f + m.c * cf) * 2, change: m.bill - (m.a * f + m.c * cf) }[m.ask];
+        if (want !== m.want || !(want > 0)) return "きっぷ代が合わない";
+        return hasAns(pr, comma(want));
+      }
+    };
+
+    // ===== 2 時刻表を 読む =====
+    const kTrainTable = {
+      id: "t.kTrainTable",
+      instruction: null,
+      defaults: { mode: "next", eki: "maizuru" },
+      levels: lv({ mode: "next" }, { mode: "dest" }, { mode: "wait" }),
+      generate(rng, p) {
+        const ek = routeKey(p, rng), R = ROUTES[ek], hard = p.mode !== "next";
+        for (let t = 0; t < 400; t++) {
+          const dir = pickDir(rng, R), D = R.dirs[dir];
+          const h0 = rng.int(7, 18), hours = [h0, h0 + 1, h0 + 2];
+          const wk = makeTrains(rng, R, dir, h0, 3, { ltd: hard, many: true });
+          const hd = hard ? makeTrains(rng, R, dir, h0, 3, { ltd: true }) : null;
+          const holiday = hard && rng.chance(0.4), list = holiday ? hd : wk;
+          const arr = rng.int(h0 * 60 + 10, h0 * 60 + 95);
+          if (list.some((x) => x.dep === arr) || Math.floor(arr / 60) === 12) continue;
+          const ti = hard ? rng.int(0, D.sta.length - 1) : -1;
+          const ok = (x) => x.dep > arr && !x.ltd && (ti < 0 || reaches(x, ti));
+          const ans = list.filter(ok)[0];
+          if (!ans || ans.dep - arr > 45) continue;
+          if (hard) {
+            // とちゅうに 乗れない 電車(特急・とちゅうまでしか 行かない)が あること、もう1つの 欄では 答えが かわること
+            if (!list.some((x) => x.dep > arr && x.dep < ans.dep)) continue;
+            const other = (holiday ? wk : hd).filter(ok)[0];
+            if (other && other.dep === ans.dep) continue;
+          } else if (list.filter((x) => x.dep > arr && x.dep < ans.dep).length) continue;
+          if (Math.floor(arr / 60) === Math.floor(ans.dep / 60) && rng.chance(0.3)) continue;
+          const cols = hard ? [{ label: "{平日|へいじつ}", fill: "#b9cfe0", trains: wk }, { label: "{土|ど}・{休日|きゅうじつ}", fill: "#ead8bd", trains: hd }] : [{ label: "{平日|へいじつ}", fill: "#b9cfe0", trains: wk }];
+          const fig = timetableFig(R, dir, cols, hours);
+          const [h, m] = HM(ans.dep), wait = ans.dep - arr;
+          const meta = { eki: ek, dir, arr, holiday, ti, ans: ans.dep, dest: ans.d.k, wait, wk: wk.map((x) => [x.dep, x.ltd, x.d.reach]), hd: hd && hd.map((x) => [x.dep, x.ltd, x.d.reach]) };
+          const key = `ktt:${meta.eki}:${dir}:${arr}:${ti}:${wk.map((x) => x.dep).join(",")}`;
+          if (!hard) {
+            return P({ key, noBox: true, figure: fig,
+              text: `${eki(R.from)}の、${D.label}の時刻表(平日)です。今日は平日です。${tm(arr)}に、駅に着きました。いちばん早く出る電車は、何時何分に出ますか。[[br]]${TBOX}`,
+              ans: `${h}時${m}分`, fills: [h, m], meta });
+          }
+          const tgt = D.sta[ti], day = dayWords(rng, holiday);
+          const hint = p.mode === "dest" ? `(${tm(arr, true)}は、${tm(arr)}です)` : "";
+          const q = `今日は${day}です。${tm(arr, true)}に、${eki(R.from)}に着きました。${hint}${eki(tgt)}へ行きます。特急には乗りません。[[br]]`;
+          if (p.mode === "dest") return P({ key, noBox: true, figure: fig, text: `${q}乗る電車の、出る時刻と行き先を書きましょう。[[br]]出る時刻　${TBOX}　　行き先　${BX(30)}ゆき`, ans: `${h}時${m}分　${nm(ans.d)}ゆき`, fills: [h, m, nm(ans.d)], meta });
+          return P({ key, noBox: true, figure: fig, text: `${q}乗る電車の出る時刻と、駅で待つ時間を書きましょう。[[br]]出る時刻　${TBOX}　　待つ時間　${BX(16)}分`, ans: `${h}時${m}分　${wait}分`, fills: [h, m, String(wait)], meta });
+        }
+        throw new Error("時刻表の問題が作れない");
+      },
+      verify(pr) {
+        const m = pr.meta, list = (m.holiday ? m.hd : m.wk).filter(([d, ltd, reach]) => d > m.arr && !ltd && (m.ti < 0 || reach >= m.ti));
+        if (!list.length || list[0][0] !== m.ans) return "乗る電車が合わない";
+        if (m.ans - m.arr !== m.wait) return "待つ時間が合わない";
+        return hasAns(pr, `${Math.floor(m.ans / 60)}時${m.ans % 60}分`);
+      }
+    };
+
+    // ===== 3 発車案内と のりば =====
+    const kTrainBoard = {
+      id: "t.kTrainBoard",
+      instruction: null,
+      defaults: { mode: "read", eki: "maizuru" },
+      levels: lv({ mode: "read" }, { mode: "go" }, { mode: "mix" }),
+      generate(rng, p) {
+        const ek = routeKey(p, rng), R = ROUTES[ek], keys = dirKeys(R);
+        for (let t = 0; t < 400; t++) {
+          const pl = rng.shuffle([1, 2, 3]), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
+          const mix = p.mode === "mix" && keys.length > 1, dir = pickDir(rng, R);
+          let trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
+          trains.sort((a, b) => a.dep - b.dep);
+          const now = trains[0].dep - rng.int(3, 15);
+          const rows = trains.slice(0, 4).map((x) => ({ ...x, plat: x.ltd && !mix ? pl[2] : plat[x.dir] }));
+          const three = p.mode === "mix";
+          if (new Set(rows.map((x) => x.dep)).size !== rows.length) continue;
+          const D = R.dirs[dir];
+          const title = mix ? `{発車案内|はっしゃあんない}　${eki(R.from)}` : D.label, mark = mix ? null : R.lines[D.line];
+          const fig = boardFig(R, title, mark, rows);
+          const meta = { eki: ek, rows: rows.map((x) => [x.dep, x.ltd, x.dir, x.d.reach, x.plat, x.d.k]) };
+          const key = `ktb:${meta.eki}:${p.mode}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
+          if (p.mode === "read") {
+            const r = rng.pick(rows), [h, m] = HM(r.dep);
+            return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の発車案内です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
+              ans: `${r.plat}番　${r.ltd ? "特急" : "普通"}`, fills: [String(r.plat), r.ltd ? "{特急|とっきゅう}" : "{普通|ふつう}"], meta: { ...meta, ask: "read", pick: r.dep } });
+          }
+          const sd = mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
+          const ok = (x) => x.dir === sd && !x.ltd && reaches(x, ti);
+          const ai = rows.findIndex(ok);
+          if (ai < (three ? 2 : 1)) continue;
+          const ans = rows[ai], [h, m] = HM(ans.dep);
+          const head = `${eki(R.from)}の発車案内です。今、${tm(now)}です。${eki(tgt)}へ行きます。特急には乗りません。[[br]]`;
+          const meta2 = { ...meta, ask: p.mode, sd, ti, ans: ans.dep };
+          if (!three) return P({ key: key + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻と、のりばを書きましょう。[[br]]出る時刻　${TBOX}　　のりば　${BX(16)}番`, ans: `${h}時${m}分　${ans.plat}番`, fills: [h, m, String(ans.plat)], meta: meta2 });
+          return P({ key: key + sd + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻・行き先・のりばを書きましょう。[[br]]出る時刻${TBOX}　行き先${BX(26)}ゆき　のりば${BX(12)}番`, ans: `${h}時${m}分　${nm(ans.d)}ゆき　${ans.plat}番`, fills: [h, m, nm(ans.d), String(ans.plat)], meta: meta2 });
+        }
+        throw new Error("発車案内の問題が作れない");
+      },
+      verify(pr) {
+        const m = pr.meta;
+        if (m.ask === "read") {
+          const r = m.rows.find((x) => x[0] === m.pick);
+          return r ? hasAns(pr, `${r[4]}番`) : "えらんだ電車が ない";
+        }
+        const r = m.rows.find(([, ltd, dir, reach]) => dir === m.sd && !ltd && reach >= m.ti);
+        if (!r || r[0] !== m.ans) return "乗る電車が合わない";
+        return hasAns(pr, `${r[4]}番`, `${Math.floor(r[0] / 60)}時${r[0] % 60}分`);
+      }
+    };
+
+    // ===== 4 乗りかえ =====
+    const kTrainTransfer = {
+      id: "t.kTrainTransfer",
+      instruction: null,
+      defaults: { mode: "need", eki: "maizuru" },
+      levels: lv({ mode: "need" }, { mode: "which" }, { mode: "wait" }),
+      generate(rng, p, ctx) {
+        const ek = routeKey(p, rng), R = ROUTES[ek], D = R.dirs[R.long], hub = D.sta[D.hub];
+        const dShort = shortOf(D), dLong = longOf(D);
+        if (p.mode === "need") {
+          // いる/いらない が かたよらないように、じゅんばんに
+          const need = Number.isInteger(ctx?.index) ? ctx.index % 2 === 0 : rng.chance(0.5);
+          const d = need ? dShort : rng.pick(D.dests), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
+          const tgt = D.sta[ti], yes = d.reach < ti, who = rng.pick(NAMES);
+          const L = lineItems(R), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
+          const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえは　いる？", 3.8, { anchor: "start", bold: true }), ...ch.items]);
+          return P({ key: `ktx:n:${ek}:${d.k}:${ti}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(d)}の電車に乗って、${eki(tgt)}へ行きます。とちゅうの${eki(hub)}などで、乗りかえはいりますか。正しいほうの○に、○をつけましょう。`,
+            ans: yes ? "いる" : "いらない", answerFig: { ...fig, items: [...fig.items, ring(ch.centers[yes ? 0 : 1])] }, meta: { mode: "need", eki: ek, reach: d.reach, ti, yes } });
+        }
+        if (p.mode === "which") {
+          const ti = rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
+          const opts = rng.shuffle([["long", `${yukiF(dLong)}(普通)`], ["short", `${yukiF(dShort)}(普通)`], ["ltd", `${yukiF(D.ltd)}(特急)`]]);
+          const L = lineItems(R), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
+          const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}る{電車|でんしゃ}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
+          const ri = opts.findIndex((o) => o[0] === "long");
+          return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。特急には乗りません。どの電車に乗ればよいですか。○をつけましょう。`,
+            ans: `${nm(dLong)}ゆき`, answerFig: { ...fig, items: [...fig.items, ring(ch.centers[ri])] }, meta: { mode: "which", eki: ek, ti, ri, opts: opts.map((o) => o[0]) } });
+        }
+        // 乗りかえで 待つ 時間と、着く 時刻
+        for (let t = 0; t < 200; t++) {
+          const ti = rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti];
+          const dep = rng.int(7 * 60, 19 * 60), ta = dep + hub.t, tb = ta + rng.int(4, 24), tt = tb + tgt.t - hub.t;
+          if (Math.floor(ta / 60) === Math.floor(tb / 60) && rng.chance(0.5)) continue;
+          const fig = htable(["{乗|の}る{電車|でんしゃ}", "{出|で}る{駅|えき}・{時刻|じこく}", "", "{着|つ}く{駅|えき}・{時刻|じこく}"], [[`①${yuki(dShort)}`, `${nm(R.from)}　${clock(dep)}`, "→", `${nm(hub)}　${clock(ta)}`], [`②${yuki(dLong)}`, `${nm(hub)}　${clock(tb)}`, "→", `${nm(tgt)}　？`]]);
+          const [h, m] = HM(tt);
+          return P({ key: `ktx:t:${ek}:${dep}:${tb}:${ti}`, noBox: true, figure: fig,
+            text: `${eki(R.from)}から${eki(tgt)}へ行きます。下の表のように、①の電車で${eki(hub)}まで行き、②の電車に乗りかえます。②の電車は、${eki(hub)}から${eki(tgt)}まで${tgt.t - hub.t}${fun(tgt.t - hub.t)}かかります。[[br]]${eki(hub)}で待つ時間　${BX(16)}分[[br]]${eki(tgt)}に着く時刻　${TBOX}`,
+            ans: `${tb - ta}分　${h}時${m}分`, fills: [String(tb - ta), h, m], meta: { mode: "wait", ta, tb, tt, run: tgt.t - hub.t } });
+        }
+        throw new Error("乗りかえの問題が作れない");
+      },
+      verify(pr) {
+        const m = pr.meta;
+        if (m.mode === "need") return (m.reach < m.ti) === m.yes ? null : "乗りかえの答えが合わない";
+        if (m.mode === "which") return m.opts[m.ri] === "long" ? null : "電車の答えが合わない";
+        if (m.tt !== m.tb + m.run) return "着く時刻が合わない";
+        return hasAns(pr, `${m.tb - m.ta}分`, `${Math.floor(m.tt / 60)}時${m.tt % 60}分`);
+      }
+    };
+
+    // ===== 5 着く時刻と かかる時間 =====
+    const kTrainArrive = {
+      id: "t.kTrainArrive",
+      instruction: null,
+      defaults: { mode: "read", eki: "maizuru" },
+      levels: lv({ mode: "read" }, { mode: "span" }, { mode: "latest" }),
+      generate(rng, p) {
+        const ek = routeKey(p, rng), R = ROUTES[ek], D = R.dirs[R.long], last = D.sta.length - 1, dShort = shortOf(D), dLong = longOf(D);
+        for (let t = 0; t < 300; t++) {
+          if (p.mode !== "latest") {
+            const d = rng.pick(D.dests), dep = rng.int(6 * 60, 20 * 60 + 30), tr = { dep, d, ltd: false };
+            const ti = rng.int(0, d.reach), tgt = D.sta[ti], arr = dep + tgt.t;
+            if (p.mode === "span" && Math.floor(dep / 60) === Math.floor(arr / 60) && rng.chance(0.55)) continue;
+            if (p.mode === "read" && ti === 0 && rng.chance(0.6)) continue;
+            const fig = trainTableFig(R, [tr]), [h, m] = HM(arr);
+            const head = `下は、${eki(R.from)}を${tm(dep)}に出る、${yuki(d)}の電車の時刻です。[[br]]`;
+            const meta = { mode: p.mode, dep, arr, run: tgt.t };
+            if (p.mode === "read") return P({ key: `kta:r:${ek}:${dep}:${d.k}:${ti}`, noBox: true, figure: fig, text: `${head}${eki(tgt)}に着く時刻は、何時何分ですか。[[br]]${TBOX}`, ans: `${h}時${m}分`, fills: [h, m], meta });
+            return P({ key: `kta:s:${ek}:${dep}:${d.k}:${ti}`, figure: fig, text: `${head}${eki(R.from)}から${eki(tgt)}まで、何分かかりますか。`, lines: true, ans: SA(`${clock(arr)}－${clock(dep)}`, `${tgt.t}分`), meta });
+          }
+          // ○時○分までに 着くには、いちばん おそい 電車は どれ
+          const ti = rng.int(Math.max(1, D.hub - 1), last), tgt = D.sta[ti];
+          const deps = [], h0 = rng.int(7, 18);
+          let x = h0 * 60 + rng.int(0, 25);
+          for (let k = 0; k < 3; k++) {
+            deps.push(x);
+            x += rng.int(18, 42);
+          }
+          const trains = deps.map((dep, k) => ({ dep, ltd: false, d: k === 1 && ti > D.hub ? dShort : rng.chance(0.75) || ti > dShort.reach ? dLong : dShort }));
+          if (!trains.every((tr, k) => k === 1 && ti > D.hub || reaches(tr, ti))) continue;
+          const okT = trains.filter((tr) => reaches(tr, ti));
+          const pick = okT[rng.int(0, okT.length - 2 >= 0 ? okT.length - 2 : 0)];
+          if (!pick) continue;
+          const arrP = pick.dep + tgt.t, nextOk = okT.find((tr) => tr.dep > pick.dep);
+          if (!nextOk) continue;
+          const dl = rng.int(arrP, nextOk.dep + tgt.t - 1);
+          if (dl % 5 && rng.chance(0.7)) continue;
+          // あとの 電車で とちゅうまでしか 行かない ものが あると よい(ひっかけ)
+          const fig = trainTableFig(R, trains), [h, m] = HM(pick.dep), [ah, am] = HM(arrP);
+          return P({ key: `kta:l:${ek}:${deps.join(",")}:${ti}:${dl}`, noBox: true, figure: fig,
+            text: `下は、${eki(R.from)}を出る電車の時刻です。${eki(tgt)}に、${tm(dl)}までに着きたいです。いちばんおそく出る電車に乗ります。[[br]]${eki(R.from)}を出る時刻　${TBOX}[[br]]${eki(tgt)}に着く時刻　${TBOX}`,
+            ans: `${h}時${m}分　${ah}時${am}分`, fills: [h, m, ah, am], meta: { mode: "latest", ti, dl, run: tgt.t, trains: trains.map((tr) => [tr.dep, tr.d.reach]), ans: pick.dep } });
+        }
+        throw new Error("着く時刻の問題が作れない");
+      },
+      verify(pr) {
+        const m = pr.meta;
+        if (m.mode === "latest") {
+          const ok = m.trains.filter(([dep, reach]) => reach >= m.ti && dep + m.run <= m.dl);
+          if (!ok.length || ok[ok.length - 1][0] !== m.ans) return "乗る電車が合わない";
+          return hasAns(pr, `${Math.floor(m.ans / 60)}時${m.ans % 60}分`);
+        }
+        if (m.arr - m.dep !== m.run) return "時間が合わない";
+        return m.mode === "read" ? hasAns(pr, `${Math.floor(m.arr / 60)}時${m.arr % 60}分`) : hasAns(pr, `${m.run}分`);
+      }
+    };
+
+    // ===== 記録シート:おでかけメモ =====
+    const wl = (x, y, w, label, unit = "", size = 4) => {
+      const len = (s) => [...K(s).replace(/\{([^|{}]+)\|([^{}]*)\}/g, (mm, a, b) => b.length > a.length ? b : a)].length;
+      const lw = label ? len(label) * size * 0.98 + 3 : 0, uw = unit ? len(unit) * size + 2 : 0;
+      const x1 = Math.min(x + lw, x + w - uw - 12);
+      return [...label ? [T(x, y, label, size, { anchor: "start" })] : [], line(x1, y + 1.2, x + w - uw, y + 1.2, 0.4), ...unit ? [T(x + w, y, unit, size, { anchor: "end" })] : []];
+    };
+    const rTrain = {
+      id: "t.rTrain",
+      instruction: null,
+      defaults: {},
+      levels: lv({}, {}, {}),
+      generate() {
+        const it = [];
+        const sec = (y, s) => it.push(rect(0.5, y - 5, 171, 7, { w: 0, fill: "#e8e8e8" }), T(3, y, s, 4, { anchor: "start", bold: true }));
+        sec(6, "① どこへ行く?");
+        it.push(...wl(2, 17, 70, "", "駅から"), ...wl(80, 17, 70, "", "駅まで"));
+        sec(29, "② きっぷ代(運賃表で調べる)");
+        it.push(...wl(2, 40, 82, "大人1人・片道", "円"), ...wl(90, 40, 80, "往復", "円"));
+        sec(52, "③ 乗る電車(時刻表・発車案内で調べる)");
+        it.push(...wl(2, 63, 40, "", "時"), ...wl(44, 63, 26, "", "分発"), ...wl(76, 63, 50, "", "ゆき"), ...wl(130, 63, 40, "のりば", "番"));
+        it.push(T(2, 75, "種類(○をつける)　　普通　・　快速　・　特急", 4, { anchor: "start" }));
+        sec(87, "④ 乗りかえ");
+        it.push(T(2, 98, "いる　・　いらない", 4, { anchor: "start" }), ...wl(60, 98, 110, "いるときは", "駅で乗りかえ"));
+        sec(110, "⑤ 着く時刻・かかる時間");
+        it.push(...wl(2, 121, 40, "", "時"), ...wl(44, 121, 26, "", "分着"), ...wl(90, 121, 80, "かかる時間", "分"));
+        sec(133, "⑥ 帰りの電車");
+        it.push(...wl(2, 144, 40, "", "時"), ...wl(44, 144, 26, "", "分発"), ...wl(90, 144, 80, "家に着く時刻", ""));
+        const fig = draw(172, 150, it);
+        return P({ key: "rec:t.rTrain", text: "電車で出かける計画を立てます。行きたい駅を決めて、運賃表・時刻表(インターネットや駅)で調べて書きましょう。", figure: fig, ans: "{自分|じぶん}で{調|しら}べて{書|か}きます", noBox: true, meta: {} });
+      },
+      verify() { return null; }
+    };
+
+    kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
+    // 単元に 入れるときの 設定
+    kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から"], ["higashi", "東舞鶴駅から"], ["ayabe", "綾部駅から"], ["fuku", "福知山駅から"], ["mix", "4つの駅をまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
+  })();
   // 特別支援:長さ・重さ・かさの たんいを 絵と せんで むすぶ(あり ― mm、えんぴつ ― cm、くるま ― m、やまへの みち ― km/たまご ― g …/コップ ― dL …)。
   // 左に ものの絵と名前、右に たんい。どちらも おなじ数で、つかわない たんいは 出さない(まよわないように)。
   // ★1 は cm・m、★2 は mm・cm・m、★3 は km まで。小単元の設定「たんい」でも えらべる。
@@ -56171,12 +56739,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   tokushi.push(...kurashiGens);
   (() => {
     const W = ["word", "test", "matome"], D = ["drill", "test", "matome"], F = ["figure", "test", "matome"], R = ["record", "matome"];
-    const u = (name, domain, ...from) => ({ name, domain, from: from.map(([id, label, kinds]) => [id, null, { label, kinds }]) });
+    const u = (name, domain, ...from) => ({ name, domain, from: from.map(([id, label, kinds, extra]) => [id, null, { label, kinds, ...extra }]) });
+    const TR = { options: [kurashiLib.TRAIN_OPT] };
     const D1 = "Ⅰ {自分|じぶん}の{身|み}の{回|まわ}りのこと", D2 = "Ⅱ {毎日|まいにち}の{生活|せいかつ}", D3 = "Ⅲ {楽|たの}しむ({余暇|よか})", D4 = "Ⅳ {生活|せいかつ}を{豊|ゆた}かに", D5 = "Ⅴ {将来|しょうらい}の{生活|せいかつ}に{向|む}けて";
     tokushiStages.push({
       key: 28, name: "くらしの数学", ruby: "くらしの{数学|すうがく}", short: "", btn: "くらし", part: "高等部", styleGrade: 6, fill: true,
       pdf: { href: "pdf/kurashi-matome.pdf", label: "くらしの数学 まとめPDF(62ページ・答えつき)をひらく" },
-      note: "買い物・料理・予定・時間・お金の使い方・荷物・電気・通勤・仕事・給与明細など、くらしや働く場面の数学(数や場面は毎回かわります)",
+      note: "買い物・料理・予定・時間・電車・お金の使い方・荷物・電気・通勤・仕事・給与明細など、くらしや働く場面の数学(数や場面は毎回かわります)",
       units: [
         u("{健康的|けんこうてき}な{生活|せいかつ}", D1, ["t.kCalorie", "1{日|にち}の{摂取|せっしゅ}カロリー", W], ["t.kSleep", "{睡眠|すいみん}{時間|じかん}", W], ["t.rWeek", "1{週間|しゅうかん}の{生活|せいかつ}の{記録|きろく}", R], ["t.rHoliday", "{休日|きゅうじつ}の{過|す}ごし{方|かた}", R], ["t.rMenu", "{昨日|きのう}の{献立|こんだて}とカロリー", R]),
         u("{身体計測|しんたいけいそく}の{結果|けっか}", D1, ["t.kGrowth", "{身長|しんちょう}と{体重|たいじゅう}の{記録|きろく}", W], ["t.rGrowth", "{自分|じぶん}の{身長|しんちょう}と{体重|たいじゅう}", R]),
@@ -56189,6 +56758,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         u("{週|しゅう}の{予定|よてい}・{年間|ねんかん}の{予定|よてい}", D2, ["t.kCalendar", "{手帳|てちょう}(カレンダー)", W], ["t.rCalendar", "{自分|じぶん}の{予定|よてい}", R]),
         u("{遊|あそ}びに{行|い}こう", D3, ["t.kClockSpan", "{時計|とけい}とたった{時間|じかん}", F], ["t.kTravel", "{行|い}き{方|かた}を{調|しら}べる", W], ["t.kHMcalc", "{時間|じかん}の{計算|けいさん}", D], ["t.kWake", "{起|お}きる{時刻|じこく}・{出|で}る{時刻|じこく}", W], ["t.rTrip", "{行|い}きたい{場所|ばしょ}を{調|しら}べる", R]),
         u("{友達|ともだち}との{待|ま}ち{合|あ}わせ", D3, ["t.kMeet", "{待|ま}ち{合|あ}わせの{時刻|じこく}", W], ["t.kBusFare", "バス{代|だい}と{昼食代|ちゅうしょくだい}", W]),
+        u("{電車|でんしゃ}に{乗|の}ろう", D3, ["t.kTrainFare", "きっぷを{買|か}う({運賃表|うんちんひょう})", W, TR], ["t.kTrainTable", "{時刻表|じこくひょう}を{読|よ}む", W, TR], ["t.kTrainBoard", "{発車案内|はっしゃあんない}とのりば", W, TR], ["t.kTrainTransfer", "{乗|の}りかえ", W, TR], ["t.kTrainArrive", "{着|つ}く{時刻|じこく}とかかる{時間|じかん}", W, TR], ["t.rTrain", "おでかけメモ", R]),
         u("ショッピングセンターに{行|い}こう", D3, ["t.kUnitTime", "{時間|じかん}の{単位|たんい}", D], ["t.kClockAfter", "{何分後|なんぷんご}・{何分前|なんぷんまえ}", F], ["t.kCharge", "ICカードのチャージ", W], ["t.kWallet", "{財布|さいふ}のお{金|かね}で{払|はら}う", F]),
         u("レストランへ{行|い}こう", D3, ["t.kMenu", "メニューを{見|み}て{注文|ちゅうもん}する", W], ["t.kSetMenu", "セットと{単品|たんぴん}", W], ["t.kSplit", "{割|わ}り{勘|かん}", W]),
         u("カタログや{広告|こうこく}", D3, ["t.kFit", "{広告|こうこく}を{読|よ}む", W], ["t.rRoom", "{部屋|へや}の{家具|かぐ}の{配置|はいち}", R]),
@@ -65904,9 +66474,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ★ 機能を 足したら ここにも 1行 足すこと。国語プリントと おなじく、かならず 学年の タグと「つくる ›」(g・unit・sub・kind)か tag を つける
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/12/07", t: "くらしの数学に「電車に乗ろう」(運賃表できっぷを買う・時刻表を読む・発車案内とのりば・乗りかえ・着く時刻とかかる時間・おでかけメモ)を ふやしました。設定「えき」で 舞鶴(西舞鶴駅から)/れんしゅう用の駅 を えらべます", g: 28, unit: "s28-12", sub: 1, kind: "word" },
     { d: "26/12/07", t: "あたらしく なったこと:国語プリントと おなじように、学年の しるしと「つくる ›」を つけました(おすと その プリントが ひらきます)", tag: "ホーム" },
     { d: "26/12/06", t: "1年 とけいに「じかんを えらぶ」「とけいを えらぶ」「めもりは なんぷん」を ふやしました(特別支援・分野べつの とけいにも)", g: 1, unit: "g1-16", sub: 4, kind: "figure" },
-    { d: "26/12/05", t: "くらしの数学「レストランへ行こう」(メニューを見て注文する・セットと単品)と「給与明細」(アルバイト代・手取りと1か月のくらし)を ふやしました", g: 28, unit: "s28-13", sub: 1, kind: "word" },
+    { d: "26/12/05", t: "くらしの数学「レストランへ行こう」(メニューを見て注文する・セットと単品)と「給与明細」(アルバイト代・手取りと1か月のくらし)を ふやしました", g: 28, unit: "s28-14", sub: 1, kind: "word" },
     { d: "26/12/05", t: "中2「確率」(場合の数・起こらない確率)、中3「円」(2つの角を求める・円周角の定理の逆)、「標本調査」(標本の平均値から推定・標本の取り出し方)を ふやしました", g: 8, unit: "c2-07", kind: "drill" },
     { d: "26/12/05", t: "1年「かたちあそび」(かたちを かぞえる・かたちあて)と「どちらがひろい」(かさねて くらべる・ますの かずで 3つを くらべる)を ふやしました。特別支援 小学部2段階にも", g: 1, unit: "g1-12", sub: 3, kind: "figure" },
     { d: "26/12/05", t: "2年「たし算の筆算」「ひき算の筆算」(虫くい算・まちがいさがし・数カード)と 3年「わり算」(九九で答えを見つける・0や1のわり算・図を見て式を書く)を ふやしました", g: 2, unit: "g2-02", sub: 3, kind: "figure" },

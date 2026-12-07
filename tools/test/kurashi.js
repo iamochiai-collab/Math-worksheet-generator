@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
         const gen = T.getGenerator(topic.generator), p = T.topicParams(topic, level);
         for (let i = 0; i < 80; i++) {
           const pr = gen.generate(T.makeRng(500 + i * 7919), p, { index: i });
-          for (const s of col(pr)) for (const ch of String(s ?? '').replace(/\{[^{}|]+\|[^{}]*\}/g, '')) if (isK(ch)) { out.raw[ch] = (out.raw[ch] || 0) + 1; if (!out.ex[ch]) out.ex[ch] = String(s).slice(0, 70); }
+          for (const s of col(pr)) for (const ch of String(s ?? '').replace(/\{[^{}|]+\|[^{}]*\}/g, '').replace(/\u0001[^\u0002]*\u0002[^\u0003]*\u0003/g, '')) if (isK(ch)) { out.raw[ch] = (out.raw[ch] || 0) + 1; if (!out.ex[ch]) out.ex[ch] = String(s).slice(0, 70); }
         }
       }
       // いちばん多い問題数で作ってみる
