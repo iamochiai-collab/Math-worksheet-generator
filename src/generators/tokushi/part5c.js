@@ -726,8 +726,8 @@
 
   kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
   // 単元に 入れるときの 設定
-  kurashiLib.TRAIN_OPTS = () => [kurashiLib.TRAIN_OPT,
-    { key: "hatsu", label: "出発駅をさがす", search: NET.LIST, placeholder: "駅名(例:西舞鶴)", note: "えらぶと、上の「出発する駅」より こちらが先" },
+  // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
+  kurashiLib.TRAIN_OPTS = () => [
+    { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
     { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" }];
-  kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["kyoto", "京都駅から(嵯峨野線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
 })();

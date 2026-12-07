@@ -157,10 +157,15 @@
     return R;
   }
   function make(X, T) {
+    // 「西舞鶴(丹鉄)」のように 書くと 丹鉄の 駅
+    const KT = /\(丹鉄\)$/;
+    const xK = KT.test(X), tK = KT.test(T || "");
+    X = X.replace(KT, ""), T = (T || "").replace(KT, "");
     if (!YOMI[X] || !cosOf(X).length) return null;
     if (T === X || (T && !cosOf(T).length)) T = "";
     // 会社:T が 丹鉄だけの 駅なら 丹鉄。X が 丹鉄だけなら 丹鉄。ほかは JR(T が 会社ちがいなら T は つかわない)
-    let co = cosOf(X).includes("JR") ? "JR" : "KTR";
+    let co = xK && has("KTR", X) ? "KTR" : cosOf(X).includes("JR") ? "JR" : "KTR";
+    if (tK && has("KTR", X) && has("KTR", T)) co = "KTR";
     if (T && !has(co, T)) co = has("KTR", X) && has("KTR", T) ? "KTR" : co;
     if (T && !has(co, T)) T = "";
     const lines = {}, useLine = (id) => (lines[id] ||= { mark: LINES[id].mark, name: ruby(LINES[id].name), color: LINES[id].color });
@@ -300,6 +305,7 @@
     return R;
   }
   // 検索の 候補(駅名と、よみ・会社)
-  const LIST = Object.keys(YOMI).filter((k) => cosOf(k).length).map((k) => [k, `${YOMI[k]}(${cosOf(k).map((c) => c === "JR" ? "JR" : "丹鉄").join("・")})`]);
+  // JR と 丹鉄の 両方の 駅(西舞鶴・福知山)は、「西舞鶴」(JR)と「西舞鶴(丹鉄)」の 2つ
+  const LIST = Object.keys(YOMI).filter((k) => cosOf(k).length).flatMap((k) => cosOf(k).length > 1 ? [[k, `${YOMI[k]}(JR)`], [`${k}(丹鉄)`, `${YOMI[k]}(京都丹後鉄道)`]] : [[k, `${YOMI[k]}(${cosOf(k)[0] === "JR" ? "JR" : "京都丹後鉄道"})`]]);
   kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR };
 })();

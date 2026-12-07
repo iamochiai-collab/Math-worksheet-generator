@@ -55910,10 +55910,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       return R;
     }
     function make(X, T) {
+      // 「西舞鶴(丹鉄)」のように 書くと 丹鉄の 駅
+      const KT = /\(丹鉄\)$/;
+      const xK = KT.test(X), tK = KT.test(T || "");
+      X = X.replace(KT, ""), T = (T || "").replace(KT, "");
       if (!YOMI[X] || !cosOf(X).length) return null;
       if (T === X || (T && !cosOf(T).length)) T = "";
       // 会社:T が 丹鉄だけの 駅なら 丹鉄。X が 丹鉄だけなら 丹鉄。ほかは JR(T が 会社ちがいなら T は つかわない)
-      let co = cosOf(X).includes("JR") ? "JR" : "KTR";
+      let co = xK && has("KTR", X) ? "KTR" : cosOf(X).includes("JR") ? "JR" : "KTR";
+      if (tK && has("KTR", X) && has("KTR", T)) co = "KTR";
       if (T && !has(co, T)) co = has("KTR", X) && has("KTR", T) ? "KTR" : co;
       if (T && !has(co, T)) T = "";
       const lines = {}, useLine = (id) => (lines[id] ||= { mark: LINES[id].mark, name: ruby(LINES[id].name), color: LINES[id].color });
@@ -56053,7 +56058,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       return R;
     }
     // 検索の 候補(駅名と、よみ・会社)
-    const LIST = Object.keys(YOMI).filter((k) => cosOf(k).length).map((k) => [k, `${YOMI[k]}(${cosOf(k).map((c) => c === "JR" ? "JR" : "丹鉄").join("・")})`]);
+    // JR と 丹鉄の 両方の 駅(西舞鶴・福知山)は、「西舞鶴」(JR)と「西舞鶴(丹鉄)」の 2つ
+    const LIST = Object.keys(YOMI).filter((k) => cosOf(k).length).flatMap((k) => cosOf(k).length > 1 ? [[k, `${YOMI[k]}(JR)`], [`${k}(丹鉄)`, `${YOMI[k]}(京都丹後鉄道)`]] : [[k, `${YOMI[k]}(${cosOf(k)[0] === "JR" ? "JR" : "京都丹後鉄道"})`]]);
     kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR };
   })();
   // ===== くらしの数学:電車に乗ろう(運賃表・時刻表・発車案内・乗りかえ・着く時刻)。2026/12 ふやした =====
@@ -56784,10 +56790,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 
     kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
     // 単元に 入れるときの 設定
-    kurashiLib.TRAIN_OPTS = () => [kurashiLib.TRAIN_OPT,
-      { key: "hatsu", label: "出発駅をさがす", search: NET.LIST, placeholder: "駅名(例:西舞鶴)", note: "えらぶと、上の「出発する駅」より こちらが先" },
+    // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
+    kurashiLib.TRAIN_OPTS = () => [
+      { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
       { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" }];
-    kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["kyoto", "京都駅から(嵯峨野線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
   })();
   // 特別支援:長さ・重さ・かさの たんいを 絵と せんで むすぶ(あり ― mm、えんぴつ ― cm、くるま ― m、やまへの みち ― km/たまご ― g …/コップ ― dL …)。
   // 左に ものの絵と名前、右に たんい。どちらも おなじ数で、つかわない たんいは 出さない(まよわないように)。
@@ -66974,7 +66980,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
     { d: "26/12/07", t: "「電車に乗ろう」で、出発駅と行き先の駅を 駅名で さがして えらべるように しました(入っている 約45駅から。きっぷ代は 本物)", g: 28, unit: "s28-12", sub: 1, kind: "word" },
-    { d: "26/12/07", t: "くらしの数学に「電車に乗ろう」(運賃表できっぷを買う・時刻表を読む・発車案内とのりば・乗りかえ・着く時刻とかかる時間・おでかけメモ)を ふやしました。設定「出発する駅」で 西舞鶴・東舞鶴・綾部・福知山(JR)、西舞鶴(京都丹後鉄道)、福知山(山陰線 和田山・福知山線)、福知山(京都丹後鉄道 宮福線)、京都(嵯峨野線)を えらべます(本物の 駅と きっぷ代)", g: 28, unit: "s28-12", sub: 1, kind: "word" },
+    { d: "26/12/07", t: "くらしの数学に「電車に乗ろう」(運賃表できっぷを買う・時刻表を読む・発車案内とのりば・乗りかえ・着く時刻とかかる時間・おでかけメモ)を ふやしました。出発駅・行き先は 駅名で さがして えらべます(本物の 駅と きっぷ代)", g: 28, unit: "s28-12", sub: 1, kind: "word" },
     { d: "26/12/07", t: "あたらしく なったこと:国語プリントと おなじように、学年の しるしと「つくる ›」を つけました(おすと その プリントが ひらきます)", tag: "ホーム" },
     { d: "26/12/06", t: "1年 とけいに「じかんを えらぶ」「とけいを えらぶ」「めもりは なんぷん」を ふやしました(特別支援・分野べつの とけいにも)", g: 1, unit: "g1-16", sub: 4, kind: "figure" },
     { d: "26/12/05", t: "くらしの数学「レストランへ行こう」(メニューを見て注文する・セットと単品)と「給与明細」(アルバイト代・手取りと1か月のくらし)を ふやしました", g: 28, unit: "s28-14", sub: 1, kind: "word" },
