@@ -66,7 +66,7 @@
     return {
       co: "JR", from: st(from, mzR[from]), lines: MZ_LINES, long, dirs: D,
       corr: MZ.map(([k, r]) => ({ ...st(k, r), fare: MZ_FARE[from][k], origin: k === from })),
-      branch: { at: "綾部", sta: MZ_K.map(([k, r]) => ({ ...st(k, r), fare: MZ_FARE[from][k] })) },
+      branch: { at: "綾部", line: "E", label: "{山陰線|さんいんせん}({園部|そのべ}・{京都|きょうと}{方面|ほうめん})", sta: MZ_K.map(([k, r]) => ({ ...st(k, r), fare: MZ_FARE[from][k] })) },
       segE: (a, b) => MZ_E.has(a.k) && MZ_E.has(b.k),
       lineNote: "{路線|ろせん}の{色|いろ}は、{綾部駅|あやべえき}で{変|か}わります。"
     };
@@ -173,7 +173,28 @@
       ltd: ["天橋立", "あまのはしだて", "{天|あま}", "はしだて", 7]
     }
   });
-  const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf"];
+  // 京都駅から 嵯峨野線(山陰線)。とちゅうの駅は おもな駅だけ。綾部から 舞鶴線(下の だん)。
+  // 運賃は 駅探(2026年12月)で たしかめた(普通・快速の 経路、園部で 乗りかえ)
+  ROUTES.kyoto = (() => {
+    const W = [["二条", "にじょう", 180, 7], ["嵯峨嵐山", "さがあらしやま", 240, 16], ["亀岡", "かめおか", 410, 27], ["園部", "そのべ", 590, 44]].map(([k, r, fare, t]) => st(k, r, { fare, t, line: "E" }));
+    const far = [["和知", "わち", 990], ["綾部", "あやべ", 1340], ["福知山", "ふくちやま", 1520]].map(([k, r, fare]) => ({ ...st(k, r), fare }));
+    return {
+      co: "JR", from: st("京都", "きょうと"), long: "W",
+      lines: { L: { mark: "L", name: "{舞鶴線|まいづるせん}", color: "#e8892b" }, E: { mark: "E", name: "{嵯峨野線|さがのせん}", color: "#5b4aa6" } }, plats: [31, 32, 33],
+      lineNote: "とちゅうの{駅|えき}は、おもな{駅|えき}だけ のせています。",
+      corr: [{ ...st("京都", "きょうと"), origin: true }, ...W, ...far],
+      branch: { at: "綾部", line: "L", label: "{舞鶴線|まいづるせん}", sta: [{ ...st("西舞鶴", "にしまいづる"), fare: 1690 }, { ...st("東舞鶴", "ひがしまいづる"), fare: 1980 }] },
+      segE: () => true,
+      dirs: {
+        W: {
+          line: "E", label: "{亀岡|かめおか}・{園部|そのべ}{方面|ほうめん}", hub: 2, sta: W,
+          dests: [{ ...st("亀岡", "かめおか"), sym: "{亀|かめ}", reach: 2, w: 2 }, { ...st("園部", "そのべ"), sym: "{園|その}", reach: 3, w: 3 }],
+          ltd: { ...st("福知山", "ふくちやま"), sym: "{福|ふく}", name: "きのさき", reach: 3 }
+        }
+      }
+    };
+  })();
+  const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf", "kyoto"];
   // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
   const routeKey = (p, rng) => p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
   const route = (p, rng) => ROUTES[routeKey(p, rng)];
@@ -243,7 +264,7 @@
     row.forEach((s, i) => {
       const x = X0 + dx * i;
       if (s.origin) items.push(rect(x - 7.6, yF, 15.2, 7.5, { w: 0, fill: "#b8282e" }), T(x, yF + 5.5, "{出発|しゅっぱつ}", 3.8, { bold: true, color: "#fff" }));
-      else items.push(rect(x - 7.6, yF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yF + 5.5, `${s.fare}{円|えん}`, 3.6, { bold: true }));
+      else items.push(rect(x - 7.6, yF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yF + 5.5, `${comma(s.fare)}{円|えん}`, s.fare >= 1000 ? 3.1 : 3.6, { bold: true }));
     });
     for (let i = 0; i < n - 1; i++) {
       const a = row[i], b = row[i + 1];
@@ -258,13 +279,14 @@
     let H = 56;
     if (R.branch) {
       const ia = row.findIndex((s) => s.k === R.branch.at), xa = X0 + dx * ia, yB = 56, yBF = 59.5, yBN = 52.5;
-      items.push(line(xa, yN + 1.5, xa, yB, 2.2, { color: R.lines.E.color }), line(xa, yB, xa - dx * R.branch.sta.length, yB, 2.2, { color: R.lines.E.color }));
+      const bc = R.lines[R.branch.line].color;
+      items.push(line(xa, yN + 1.5, xa, yB, 2.2, { color: bc }), line(xa, yB, xa - dx * R.branch.sta.length, yB, 2.2, { color: bc }));
       R.branch.sta.forEach((s, j) => {
         const x = xa - dx * (j + 1);
         items.push({ t: "circle", cx: x, cy: yB, r: 1.6, w: 0.5, fill: "#fff" }, T(x, yBN, nmF(s), [...s.k].length > 2 ? 3.6 : 4.2, { bold: true }));
-        items.push(rect(x - 7.6, yBF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yBF + 5.5, `${s.fare}{円|えん}`, 3.6, { bold: true }));
+        items.push(rect(x - 7.6, yBF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yBF + 5.5, `${comma(s.fare)}{円|えん}`, s.fare >= 1000 ? 3.1 : 3.6, { bold: true }));
       });
-      items.push(T(xa - dx * R.branch.sta.length - 3, yB + 1.2, "◀", 3, { anchor: "end" }), T(xa + 4, yB + 1.3, "{山陰線|さんいんせん}({園部|そのべ}・{京都|きょうと}{方面|ほうめん})", 3, { anchor: "start" }));
+      items.push(T(xa - dx * R.branch.sta.length - 3, yB + 1.2, "◀", 3, { anchor: "end" }), T(xa + 4, yB + 1.3, R.branch.label, 3, { anchor: "start" }));
       H = 76;
     }
     items.push(T(5, H - 5, R.lineNote, 2.9, { anchor: "start" }));
@@ -386,22 +408,22 @@
         const head = `${who}さんは、${eki(R.from)}から${eki(s)}まで、電車に乗ります。下は、${eki(R.from)}からの運賃表です。[[br]]`;
         const meta = { eki: ek, k: s.k, ask };
         const key = `ktf:${meta.eki}:${s.k}:${ask}:${who}`;
-        if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, ans: `${f}円`, meta: { ...meta, want: f } });
-        if (ask === "round") return P({ key, text: `${head}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${f}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), meta: { ...meta, want: f * 2 } });
+        if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, ans: `${comma(f)}円`, meta: { ...meta, want: f } });
+        if (ask === "round") return P({ key, text: `${head}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), meta: { ...meta, want: f * 2 } });
         if (ask === "people") {
           const n = rng.int(2, 4);
-          return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${f}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), meta: { ...meta, n, want: f * n } });
+          return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), meta: { ...meta, n, want: f * n } });
         }
         if (ask === "child") {
           const c = child(f, R.childUp);
-          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${f}÷2＝${f / 2}${f / 2 !== c ? `→${c}` : ""}`, `${c}円`), meta: { ...meta, want: c } });
+          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)}${f / 2 !== c ? `→${c}` : ""}`, `${c}円`), meta: { ...meta, want: c } });
         }
         const a = rng.int(1, 3), c = rng.int(1, 2), cf = child(f, R.childUp), one = a * f + c * cf;
-        const note = `こどものきっぷ代は、${eki(s)}までは${cf}円です。`;
-        if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${f}×${a}＋${cf}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), meta: { ...meta, a, c, want: one * 2 } });
-        const bill = [1000, 2000, 5000].find((b) => b > one + 20);
+        const note = `こどものきっぷ代は、${eki(s)}までは${comma(cf)}円です。`;
+        if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で、往復します。${note}きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${comma(f)}×${a}＋${comma(cf)}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), meta: { ...meta, a, c, want: one * 2 } });
+        const bill = [1000, 2000, 5000, 10000].find((b) => b > one + 20);
         if (!bill) continue;
-        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill)}円さつ1まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${f}×${a}＋${cf}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
+        return P({ key: `${key}:${a}:${c}`, text: `${head}大人${a}人とこども${c}人で行きます。${note}片道のきっぷを${comma(bill)}円さつ1まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), meta: { ...meta, a, c, bill, want: bill - one } });
       }
       throw new Error("きっぷの問題が作れない");
     },
@@ -475,7 +497,7 @@
     generate(rng, p) {
       const ek = routeKey(p, rng), R = ROUTES[ek], keys = dirKeys(R);
       for (let t = 0; t < 400; t++) {
-        const pl = rng.shuffle([1, 2, 3]), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
+        const pl = rng.shuffle(R.plats || [1, 2, 3]), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
         const mix = p.mode === "mix" && keys.length > 1, dir = pickDir(rng, R);
         let trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
         trains.sort((a, b) => a.dep - b.dep);
@@ -660,5 +682,5 @@
 
   kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
   // 単元に 入れるときの 設定
-  kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
+  kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["kyoto", "京都駅から(嵯峨野線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
 })();
