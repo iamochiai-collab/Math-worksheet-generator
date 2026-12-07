@@ -782,6 +782,6 @@
   // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
   kurashiLib.TRAIN_OPTS = () => [
     { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
-    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" },
+    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)", warn: (v) => NET.warn(v.hatsu === "auto" ? "" : v.hatsu, v.chaku === "auto" ? "" : v.chaku) },
     { key: "jibun", label: "ほかの駅を自分で入れる", text: true, rows: 5, placeholder: "1行目に出発駅、2行目から行き先の駅ときっぷ代と何分かを、近いじゅんに。\n例)\n西舞鶴 にしまいづる\n真倉 まぐら 190円 6分\n綾部 あやべ 330円 22分", note: "入れると、上の2つより こちらが先" }];
 })();

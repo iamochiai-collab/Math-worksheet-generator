@@ -43,9 +43,11 @@ events.sort(key=lambda e: e.get('date') or '')
 names = collections.defaultdict(list)
 for n in load('names'):
     if n['entity_type'] == 'node' and n['lang'] == 'ja': names[n['id']].append(n)
-def nm(nid):
-    c = [n for n in names[nid] if (n.get('valid_from') or '0') <= TODAY and (n.get('valid_to') in (None, 'ongoing') or n['valid_to'] > TODAY)]
-    c = c or names[nid]
+def nm(nid, line=None):
+    # いまの 名前。線ごとの 名前(line つき)は その 線の ときだけ。期間の ない ふつうの 名前を 先に
+    ok = lambda n: (n.get('valid_from') or '0') <= TODAY and (n.get('valid_to') in (None, 'ongoing') or n['valid_to'] > TODAY)
+    c = [n for n in names[nid] if ok(n) and n.get('line') == line and line] or [n for n in names[nid] if ok(n) and not n.get('line')] or names[nid]
+    c = sorted(c, key=lambda n: (n.get('valid_from') or '0'))
     return (c[-1]['text'], c[-1].get('kana')) if c else (nid, None)
 other = lambda e, n: e['b'] if e['a'] == n else e['a']
 def path(a, b, S):
@@ -139,7 +141,7 @@ def extract(ops):
                 nd = nodes.get(n_, {})
                 if nd.get('kind') != 'station': continue
                 if stopst.get((rid, n_)) == 'close_stop': continue
-                t, kana = nm(n_)
+                t, kana = nm(n_, line)
                 sta.append([t, kana, k_, n_])
             if len(sta) < 2: continue
             out[rid + ('' if si == 0 else f'#{si}')] = dict(line=line, type=lines[line].get('type'), name=lines[line]['name_ja'], kana=lines[line].get('kana'), op=live[p[sg[0]]][1], sta=sta)

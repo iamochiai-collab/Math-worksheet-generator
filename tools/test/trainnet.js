@@ -11,7 +11,9 @@ const K = {
   京都: { 二条: 180, 嵯峨嵐山: 240, 亀岡: 410, 園部: 590, 和知: 990, 綾部: 1340, 福知山: 1520, 西舞鶴: 1690, 東舞鶴: 1980, 安栖里: 1170, 養父: 2310 },
   二条: { 亀岡: 320, 嵯峨嵐山: 200 }, 嵯峨嵐山: { 亀岡: 200 }, 亀岡: { 園部: 240 }
 };
-const KT = { 西舞鶴: { 四所: 200, 東雲: 250, 丹後神崎: 350, 丹後由良: 350, 栗田: 450, 宮津: 600, 天橋立: 650 }, 福知山: { 宮村: 650, 宮津: 700, 天橋立: 800 } };
+const KT = { 西舞鶴: { 四所: 200, 東雲: 250, 丹後神崎: 350, 丹後由良: 350, 栗田: 450, 宮津: 600, 天橋立: 650, 京丹後大宮: 1000, 網野: 1200, 夕日ヶ浦木津温泉: 1300, 久美浜: 1500, 豊岡: 1500 },
+  福知山: { 宮村: 650, 宮津: 700, 天橋立: 800, 京丹後大宮: 1100, 網野: 1300, 夕日ヶ浦木津温泉: 1450, 久美浜: 1500, 豊岡: 1500 },
+  宮津: { 栗田: 200, 夕日ヶ浦木津温泉: 850, 久美浜: 1100 }, 天橋立: { 夕日ヶ浦木津温泉: 700 }, 豊岡: { 久美浜: 300, 網野: 650, 天橋立: 1200, 栗田: 1400, 丹後由良: 1450 } };
 let bad = 0, n = 0;
 for (const [co, T] of [["JR", K], ["KTR", KT]]) for (const a in T) for (const b in T[a]) { n++; const f = fare(co, a, b); if (f !== T[a][b]) { bad++; console.log('NG', co, a, b, f, T[a][b]); } }
 console.log('checked', n, 'bad', bad);
@@ -44,3 +46,14 @@ const PV = [
 for (const [co, a, b, y] of PV) { n++; const f = fare(co, a, b), g = fare(co, b, a); if (f !== y || g !== f) { bad++; console.log('NG', co, a, b, f, g, y); } }
 console.log('私鉄 checked', n, 'bad', bad);
 if (bad) process.exit(1);
+// 行き先が べつの 会社の ときの おしらせ
+{
+  const { warn } = kurashiLib.trainNet;
+  let wb = 0;
+  for (const [h, t, want] of [["あびこ", "兵庫", true], ["あびこ", "なんば", false], ["", "", false], ["西舞鶴", "宮津", false], ["西舞鶴(丹鉄)", "綾部", true], ["京都", "三条(京阪)", true], ["", "豊岡", false], ["梅田", "神戸三宮", true], ["大阪梅田", "神戸三宮", false]]) {
+    const m = warn(h, t);
+    if (!!m !== want) { wb++; console.log("NG warn", h, t, m); }
+  }
+  console.log("warn bad", wb);
+  if (wb) process.exitCode = 1;
+}

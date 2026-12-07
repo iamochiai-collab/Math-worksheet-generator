@@ -82,6 +82,8 @@ body {
 .opt-text textarea { width: 100%; max-width: 32em; font: inherit; font-size: 14px; }
 .opt-search input.bad { border-color: #d7263d; background: #fff4f4; }
 .opt-search .opt-note { font-size: 11px; color: #777; margin-left: 4px; }
+.opt-warn { flex-basis: 100%; font-size: 13px; color: #b3261e; background: #fff4f4; border: 1px solid #f0b4b4; border-radius: 6px; padding: 4px 8px; }
+.opt-warn:empty { display: none; }
 .opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
 .opt-checks-label { font-weight: 700; margin-right: 2px; }
 .opt-check { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
@@ -55793,8 +55795,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ...KINKI.yomi,
       四所: "ししょ", 東雲: "しののめ", 丹後神崎: "たんごかんざき", 丹後由良: "たんごゆら", 栗田: "くんだ", 宮津: "みやづ", 天橋立: "あまのはしだて",
       牧: "まき", 公庄: "ぐじょう", 大江: "おおえ", 大江山口内宮: "おおえやまぐちないく", 喜多: "きた", 宮村: "みやむら",
+      福知山市民病院口: "ふくちやましみんびょういんぐち", 荒河かしの木台: "あらがかしのきだい", 下天津: "しもあまづ", 大江高校前: "おおえこうこうまえ", 二俣: "ふたまた", 辛皮: "からかわ",
+      岩滝口: "いわたきぐち", 与謝野: "よさの", 京丹後大宮: "きょうたんごおおみや", 峰山: "みねやま", 網野: "あみの", 夕日ヶ浦木津温泉: "ゆうひがうらきつおんせん", 小天橋: "しょうてんきょう",
+      かぶと山: "かぶとやま", 久美浜: "くみはま", コウノトリの郷: "こうのとりのさと",
       // 行き先だけに 出る 駅(この あみの 外)
-      岡山: "おかやま", 鳥取: "とっとり", 津山: "つやま", 網野: "あみの"
+      岡山: "おかやま", 鳥取: "とっとり", 津山: "つやま"
     };
     const DISP = (k) => String(k).replace(/\((福知山線)\)$/, "");
     // 会社ごとの よみ(同じ 字でも よみが ちがう 駅が ある:JR の 木幡=こはた、京阪の 木幡=こわた)
@@ -55809,7 +55814,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       松井山手: "{松|まつ}", 四条畷: "{四|し}", 木津: "{木|き}", 天王寺: "{天|てん}", 桜島: "{桜|さくら}", JR難波: "{難|なん}", 加茂: "{加|か}", 王寺: "{王|おう}", 亀山: "{亀|かめ}", 新大阪: "{新|しん}",
       久宝寺: "{久|きゅう}", 和歌山: "{和|わ}", 日根野: "{日|ひ}", 関西空港: "{空|くう}", 鳳: "{鳳|おおとり}", 東羽衣: "{羽|は}", 五条: "{五|ご}", 高田: "{高|たか}", 桜井: "{桜|さくら}", 御坊: "{御|ご}",
       紀伊田辺: "{田|た}", 新宮: "{新|しん}", 和歌山市: "{市|し}", 西脇市: "{西|にし}", 厄神: "{厄|やく}", 谷川: "{谷|たに}", 寺前: "{寺|てら}", 播磨新宮: "{播|は}", 佐用: "{佐|さ}", 津山: "{津|つ}",
-      播州赤穂: "{赤|あ}", 相生: "{相|あい}", 兵庫: "{兵|ひょう}", 和田岬: "{岬|みさき}", 宮津: "{宮|みや}", 天橋立: "{天|あま}", 網野: "{網|あみ}", 居組: "{居|い}", 上郡: "{上|かみ}", 野洲: "{野|や}",
+      播州赤穂: "{赤|あ}", 相生: "{相|あい}", 兵庫: "{兵|ひょう}", 和田岬: "{岬|みさき}", 宮津: "{宮|みや}", 天橋立: "{天|あま}", 網野: "{網|あみ}", 久美浜: "{久|く}", 居組: "{居|い}", 上郡: "{上|かみ}", 野洲: "{野|や}",
       草津: "{草|くさ}", 京橋: "{橋|はし}", 高槻: "{高|たか}", 養父: "{養|や}", 市島: "{市|いち}",
       // 京阪
       淀屋橋: "{淀|よど}", 出町柳: "{出|で}", 中之島: "{中|なか}", 樟葉: "{樟|くず}", 萱島: "{萱|かや}", 枚方市: "{枚|ひら}", 私市: "{私|きさ}", 宇治: "{宇|う}", 中書島: "{中|ちゅう}",
@@ -55834,8 +55839,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const [id, L] of Object.entries(KINKI.lines)) LINES[id] = { co: "JR", kind: L.kind, mark: L.mark, name: LNAME[id], color: L.color, sta: L.sta };
     Object.assign(LINES, {
       miyamai: { co: "KTR", mark: "M", name: "{宮舞線|みやまいせん}", color: "#1f8a70", sta: [["西舞鶴", 0, 0], ["四所", 54, 7], ["東雲", 89, 12], ["丹後神崎", 127, 17], ["丹後由良", 144, 21], ["栗田", 202, 28], ["宮津", 247, 34]] },
-      miyatoyo: { co: "KTR", mark: "", name: "{宮豊線|みやとよせん}", color: "#c0533a", sta: [["宮津", 0, 0], ["天橋立", 44, 6]] },
-      miyafuku: { co: "KTR", mark: "F", name: "{宮福線|みやふくせん}", color: "#2e6fb7", gap: ["福知山", "牧", "公庄", "大江", "大江山口内宮", "喜多"], sta: [["福知山", 0, 0], ["牧", 51, 8], ["公庄", 100, 15], ["大江", 125, 20], ["大江山口内宮", 176, 28], ["喜多", 273, 43], ["宮村", 289, 46], ["宮津", 304, 50]] }
+      miyatoyo: { co: "KTR", mark: "", name: "{宮豊線|みやとよせん}", color: "#c0533a", sta: [["宮津", 0, 0], ["天橋立", 44, 6], ["岩滝口", 81, 11], ["与謝野", 110, 15], ["京丹後大宮", 180, 24], ["峰山", 236, 32], ["網野", 308, 41], ["夕日ヶ浦木津温泉", 364, 49], ["小天橋", 418, 56], ["かぶと山", 450, 60], ["久美浜", 473, 64], ["コウノトリの郷", 559, 75], ["豊岡", 589, 79]] },
+      miyafuku: { co: "KTR", mark: "F", name: "{宮福線|みやふくせん}", color: "#2e6fb7", sta: [["福知山", 0, 0], ["福知山市民病院口", 15, 2], ["荒河かしの木台", 29, 5], ["牧", 51, 8], ["下天津", 76, 12], ["公庄", 100, 15], ["大江", 125, 20], ["大江高校前", 134, 21], ["二俣", 154, 25], ["大江山口内宮", 176, 28], ["辛皮", 213, 34], ["喜多", 273, 43], ["宮村", 289, 46], ["宮津", 304, 50]] }
     });
     for (const [co, d] of Object.entries(PRIV)) for (const [id, L] of Object.entries(d.lines)) LINES[id] = { co, kind: "kan", mark: L.mark || "", grp: L.grp, name: L.name, color: L.color, sta: L.sta };
     // 電車(普通と 特急)。a から b まで(両方向に 走る。via を 通る)。aL・bL は 行き先の 名前(あみの 外まで 行くとき)。w は 本数の おもさ
@@ -55869,7 +55874,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       J("大阪", "敦賀", 0, { ltd: "サンダーバード", stops: ["大阪", "新大阪", "京都", "敦賀"] }),
       J("京都", "関西空港", 0, { via: ["天王寺"], ltd: "はるか", stops: ["京都", "新大阪", "天王寺", "日根野", "関西空港"] }),
       // 京都丹後鉄道
-      { co: "KTR", a: "西舞鶴", b: "宮津", w: 3 }, { co: "KTR", a: "西舞鶴", b: "天橋立", bL: "網野", w: 2 },
+      { co: "KTR", a: "西舞鶴", b: "宮津", w: 2 }, { co: "KTR", a: "西舞鶴", b: "天橋立", w: 1 }, { co: "KTR", a: "西舞鶴", b: "網野", w: 1 }, { co: "KTR", a: "西舞鶴", b: "豊岡", w: 1 },
+      { co: "KTR", a: "宮津", b: "豊岡", w: 2 }, { co: "KTR", a: "天橋立", b: "網野", w: 1 }, { co: "KTR", a: "網野", b: "豊岡", w: 2 },
       { co: "KTR", a: "福知山", b: "宮津", w: 3 }, { co: "KTR", a: "福知山", b: "天橋立", w: 2 },
       { co: "KTR", ltd: "はしだて", a: "福知山", aL: "京都", b: "天橋立", stops: ["福知山", "大江", "宮津", "天橋立"] },
       // 私鉄(普通だけ)
@@ -55896,7 +55902,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 日根野〜りんくうタウン 160円、りんくうタウン〜関西空港 170円、日根野〜関西空港 220円(下の fare の 中)
     // 200km を こえると、市内の 駅は まん中の 駅から はかる
     const CITY_C = { 7: "京都", 8: "大阪", 9: "神戸" };
-    const KTRB = [[3, 150], [6, 200], [9, 250], [12, 300], [15, 350], [18, 400], [21, 450], [24, 500], [27, 600], [30, 650], [33, 700], [36, 800], [39, 850], [42, 950], [46, 1000], [50, 1100], [54, 1150], [58, 1200], [62, 1300]];
+    const KTRB = [[3, 150], [6, 200], [9, 250], [12, 300], [15, 350], [18, 400], [21, 450], [24, 500], [27, 600], [30, 650], [33, 700], [36, 800], [39, 850], [42, 950], [46, 1000], [50, 1100], [54, 1150], [58, 1200], [62, 1300], [66, 1400], [70, 1450], [999, 1500]];
     // 京阪(2025年10月から)。京阪線と 大津線(京津線・石山坂本線)は 別の 表
     const KH_MAIN = [[3, 180], [7, 240], [12, 320], [17, 360], [22, 400], [28, 420], [34, 440], [40, 460], [46, 480], [52, 490], [54, 500]];
     const KH_OTSU = [[5, 200], [10, 280], [15, 380]];
@@ -56179,10 +56185,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       k = String(k || "").trim().replace(/[（]/g, "(").replace(/[）]/g, ")").replace(/駅$/, "").replace(/\(JR\)$/, "");
       return k;
     };
-    function make(X, T) {
-      // 「西舞鶴(丹鉄)」「三条(京阪)」のように 書くと その 会社の 駅
-      const TAG = new RegExp(`\\((${COS.filter((c) => CO[c].tag).map((c) => CO[c].tag).join("|")})\\)$`);
-      const coTag = (s) => (s.match(TAG) || [])[1], coOf = (t) => COS.find((c) => CO[c].tag === t);
+    // 「西舞鶴(丹鉄)」「三条(京阪)」のように 書くと その 会社の 駅
+    const TAG = new RegExp(`\\((${COS.filter((c) => CO[c].tag).map((c) => CO[c].tag).join("|")})\\)$`);
+    const coTag = (s) => (s.match(TAG) || [])[1], coOf = (t) => COS.find((c) => CO[c].tag === t);
+    const coName = (c) => CO[c].long || "JR";
+    // 出発駅と 行き先から 会社を きめる。行き先が その 会社に なければ lost に 入れて T は つかわない
+    function pick(X, T) {
       X = norm(X), T = norm(T);
       const xt = coTag(X), tt = coTag(T || "");
       X = X.replace(TAG, ""), T = (T || "").replace(TAG, "");
@@ -56192,9 +56200,24 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       let co = xt && has(coOf(xt), X) ? coOf(xt) : has("JR", X) ? "JR" : cosOf(X)[0];
       if (tt && has(coOf(tt), X) && has(coOf(tt), T)) co = coOf(tt);
       if (T && !has(co, T) && !xt) co = cosOf(X).find((c) => has(c, T)) || co;
-      if (T && !has(co, T)) T = "";
+      let lost = "";
+      if (T && (!has(co, T) || fare(co, X, T) == null)) lost = T, T = "";
+      return { X, T, co, lost, tco: tt ? coOf(tt) : null };
+    }
+    // 出発駅と 行き先の 会社が ちがう ときの おしらせ(なければ "")
+    function warn(X, T) {
+      if (!norm(T)) return "";
+      const p = pick(norm(X) || "西舞鶴", T);
+      if (!p || !p.lost) return "";
+      const tc = p.tco ? [p.tco] : cosOf(p.lost);
+      return `${p.lost}は ${tc.map(coName).join("・")}の 駅なので、${p.X}(${coName(p.co)})からは 行けません。会社を のりかえる 問題は まだ ないので、同じ 会社の 駅を えらんでください`;
+    }
+    function make(X, T) {
+      const p = pick(X, T);
+      if (!p) return null;
+      let co;
+      ({ X, T, co } = p);
       CUR = co;
-      if (T && fare(co, X, T) == null) T = "";
       const lines = {}, useLine = (id) => (lines[id] ||= { mark: LINES[id].mark, name: ruby(LINES[id].name), color: LINES[id].color });
       const edgeLine = (a, b) => (ADJ[co][a] || []).find((e) => e.to === b)?.line;
       let cut = false;
@@ -56351,7 +56374,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const cs = cosOf(k);
       return cs.map((co) => [cs.length > 1 && co !== "JR" ? `${k}(${CO[co].tag})` : k, `${yomiOf(k, co)}(${CO[co].long || "JR"})`]);
     });
-    kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR, path, minutes };
+    kurashiLib.trainNet = { build, fare, LIST, YOMI, nmR, path, minutes, warn };
   })();
   // ===== くらしの数学:電車に乗ろう(運賃表・時刻表・発車案内・乗りかえ・着く時刻)。2026/12 ふやした =====
   // 先生の 手づくりプリント「くらしの数学/電車に乗ろう」(西舞鶴 → 福知山)を もとにした。
@@ -57137,7 +57160,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
     kurashiLib.TRAIN_OPTS = () => [
       { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
-      { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" },
+      { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)", warn: (v) => NET.warn(v.hatsu === "auto" ? "" : v.hatsu, v.chaku === "auto" ? "" : v.chaku) },
       { key: "jibun", label: "ほかの駅を自分で入れる", text: true, rows: 5, placeholder: "1行目に出発駅、2行目から行き先の駅ときっぷ代と何分かを、近いじゅんに。\n例)\n西舞鶴 にしまいづる\n真倉 まぐら 190円 6分\n綾部 あやべ 330円 22分", note: "入れると、上の2つより こちらが先" }];
   })();
   // 特別支援:長さ・重さ・かさの たんいを 絵と せんで むすぶ(あり ― mm、えんぴつ ― cm、くるま ― m、やまへの みち ― km/たまご ― g …/コップ ― dL …)。
@@ -66418,7 +66441,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     w.innerHTML = (sub?.options || []).map((o) => o.text
       ? `<label class="opt-text"><span>${esc2(o.label)}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</span><textarea data-opt="${esc2(o.key)}" rows="${o.rows || 4}" placeholder="${esc2(o.placeholder || "")}"></textarea></label>`
       : o.search
-      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>`
+      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>${o.warn ? `<span class="opt-warn" data-warn="${esc2(o.key)}"></span>` : ""}`
       : o.checks
       ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
       : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
@@ -66426,9 +66449,17 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (prev[t2.dataset.opt]) t2.value = prev[t2.dataset.opt];
       t2.addEventListener("input", () => setTimeout(updateSummary, 0));
     }
+    // warn:ほかの 入力と あわせて おかしい ときに 下に 赤で おしらせ(電車の 行き先が べつの 会社 など)
+    const warns = (sub?.options || []).filter((o) => o.warn);
+    const runWarn = () => {
+      if (!warns.length) return;
+      const v = {};
+      for (const i2 of w.querySelectorAll(".opt-search input, .opt-text textarea")) v[i2.dataset.opt] = i2.value.trim() || "auto";
+      for (const o of warns) { const e = w.querySelector(`.opt-warn[data-warn="${o.key}"]`); if (e) { let m = ""; try { m = o.warn(v) || ""; } catch (er) { m = ""; } e.textContent = m; } }
+    };
     for (const i2 of w.querySelectorAll(".opt-search input")) {
       const names = new Set([...(i2.list?.options || [])].map((o) => o.value));
-      const check = () => i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim()));
+      const check = () => { i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim())); runWarn(); };
       if (prev[i2.dataset.opt]) i2.value = prev[i2.dataset.opt];
       check();
       i2.title = "候補に ない 名前は つかえません";

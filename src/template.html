@@ -82,6 +82,8 @@ body {
 .opt-text textarea { width: 100%; max-width: 32em; font: inherit; font-size: 14px; }
 .opt-search input.bad { border-color: #d7263d; background: #fff4f4; }
 .opt-search .opt-note { font-size: 11px; color: #777; margin-left: 4px; }
+.opt-warn { flex-basis: 100%; font-size: 13px; color: #b3261e; background: #fff4f4; border: 1px solid #f0b4b4; border-radius: 6px; padding: 4px 8px; }
+.opt-warn:empty { display: none; }
 .opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
 .opt-checks-label { font-weight: 700; margin-right: 2px; }
 .opt-check { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
@@ -40624,7 +40626,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     w.innerHTML = (sub?.options || []).map((o) => o.text
       ? `<label class="opt-text"><span>${esc2(o.label)}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</span><textarea data-opt="${esc2(o.key)}" rows="${o.rows || 4}" placeholder="${esc2(o.placeholder || "")}"></textarea></label>`
       : o.search
-      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>`
+      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>${o.warn ? `<span class="opt-warn" data-warn="${esc2(o.key)}"></span>` : ""}`
       : o.checks
       ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
       : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
@@ -40632,9 +40634,17 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (prev[t2.dataset.opt]) t2.value = prev[t2.dataset.opt];
       t2.addEventListener("input", () => setTimeout(updateSummary, 0));
     }
+    // warn:ほかの 入力と あわせて おかしい ときに 下に 赤で おしらせ(電車の 行き先が べつの 会社 など)
+    const warns = (sub?.options || []).filter((o) => o.warn);
+    const runWarn = () => {
+      if (!warns.length) return;
+      const v = {};
+      for (const i2 of w.querySelectorAll(".opt-search input, .opt-text textarea")) v[i2.dataset.opt] = i2.value.trim() || "auto";
+      for (const o of warns) { const e = w.querySelector(`.opt-warn[data-warn="${o.key}"]`); if (e) { let m = ""; try { m = o.warn(v) || ""; } catch (er) { m = ""; } e.textContent = m; } }
+    };
     for (const i2 of w.querySelectorAll(".opt-search input")) {
       const names = new Set([...(i2.list?.options || [])].map((o) => o.value));
-      const check = () => i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim()));
+      const check = () => { i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim())); runWarn(); };
       if (prev[i2.dataset.opt]) i2.value = prev[i2.dataset.opt];
       check();
       i2.title = "候補に ない 名前は つかえません";
