@@ -78,6 +78,8 @@ body {
 .panel .more, .panel .basic { display: contents; }
 .panel .opt-wrap { display: contents; }
 .opt-search input { width: 11em; }
+.opt-text { display: flex; flex-direction: column; flex-basis: 100%; gap: 2px; }
+.opt-text textarea { width: 100%; max-width: 32em; font: inherit; font-size: 14px; }
 .opt-search input.bad { border-color: #d7263d; background: #fff4f4; }
 .opt-search .opt-note { font-size: 11px; color: #777; margin-left: 4px; }
 .opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
@@ -56271,11 +56273,62 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf", "kyoto"];
     // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
+    // ===== 先生が 自分で 入れる 駅(日本中 どこでも)=====
+    // 1行目:出発駅「駅名 よみ」、2行目から:「駅名 よみ きっぷ代 何分」(出発駅から 近い じゅん。よみ・何分は なくてもよい)
+    const ownCache = new Map();
+    function ownRoute(text) {
+      if (ownCache.has(text)) return ownCache.get(text);
+      const rows = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s,、，\u3000]+/).filter(Boolean));
+      let R = null;
+      if (rows.length >= 2) {
+        const parse = (tk) => {
+          const o = { k: tk[0], r: tk[0] };
+          const nums = [];
+          for (const t of tk.slice(1)) {
+            if (/^[ぁ-ゖー]+$/.test(t)) o.r = t;
+            else if (/^[\d,，]+(円|えん)?$/.test(t) || /^[\d,，]+(分|ふん|ぷん)$/.test(t)) nums.push(t);
+          }
+          for (const t of nums) {
+            const v = Number(t.replace(/[^\d]/g, ""));
+            if (/(分|ふん|ぷん)$/.test(t)) o.t = v;
+            else if (/(円|えん)$/.test(t) || o.fare == null) o.fare = v;
+            else o.t = v;
+          }
+          return o;
+        };
+        const from = parse(rows[0]);
+        const sta = [];
+        let last = 0;
+        for (const tk of rows.slice(1, 9)) {
+          const o = parse(tk);
+          if (!(o.fare > 0) || o.k === from.k) continue;
+          o.t = o.t > last ? o.t : last + 5;
+          last = o.t;
+          sta.push(st(o.k, o.r, { fare: o.fare, t: o.t, line: "L" }));
+        }
+        if (sta.length) {
+          const n = sta.length, end = sta[n - 1], hub = n >= 3 ? Math.floor((n - 1) / 2) : null;
+          const dests = [{ ...st(end.k, end.r), sym: symOf(end), reach: n - 1, w: 3 }, ...hub != null ? [{ ...st(sta[hub].k, sta[hub].r), sym: symOf(sta[hub]), reach: hub, w: 2 }] : []];
+          const L = { mark: "", name: "", color: "#4a78a8" };
+          R = {
+            co: "", own: true, from: st(from.k, from.r), long: "W", lines: { L }, seg: () => L, lineNote: "", corr: [{ ...st(from.k, from.r), origin: true }, ...sta], branch: null,
+            dirs: { W: { line: "L", label: `${nm(end)}{方面|ほうめん}`, sta, dests, ltd: null, ...hub != null ? { hub } : {} } }
+          };
+        }
+      }
+      ownCache.set(text, R);
+      return R;
+    }
+    // 時刻表の しるし(はじめの 1字。よみの はじめの 1字を ふりがなに)
+    const symOf = (s) => s.k === s.r ? [...s.k][0] : `\u0001${[...s.k][0]}\u0002${[...s.r][0]}\u0003`;
+
     // 出発駅・行き先を 検索で えらんだときは、駅の あみ(part5b_trainnet.js)から 路線の データを 作る(キーは net:出発>行き先)
     const NET = kurashiLib.trainNet;
-    const routeOf = (ek) => String(ek).startsWith("net:") ? NET.build(...String(ek).slice(4).split(">")) : ROUTES[ek];
+    const routeOf = (ek) => String(ek).startsWith("own:") ? ownRoute(String(ek).slice(4)) : String(ek).startsWith("net:") ? NET.build(...String(ek).slice(4).split(">")) : ROUTES[ek];
     const optOn = (v) => v && v !== "auto";
     const routeKey = (p, rng) => {
+      // 先生が 自分で 入れた 駅(いちばん 先)
+      if (optOn(p.jibun) && ownRoute(String(p.jibun))) return `own:${String(p.jibun)}`;
       if (optOn(p.hatsu)) {
         const t = optOn(p.chaku) ? String(p.chaku).trim() : "", h = String(p.hatsu).trim();
         if (NET.build(h, t)) return `net:${h}>${t}`;
@@ -56342,7 +56395,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const plainLen = (t) => [...String(t).replace(/\u0001([^\u0002]*)\u0002[^\u0003]*\u0003/g, "$1").replace(/\{([^|{}]+)\|[^{}]*\}/g, "$1")].length;
       // この 運賃表に 出てくる 路線だけ
       const used = [...row.slice(1).map((b, i) => R.seg(row[i], b)), ...R.branch ? [R.lines[R.branch.line]] : []];
-      const LS = used.filter((L, i, a) => L && a.findIndex((x) => x.name === L.name) === i).slice(0, 3);
+      const LS = used.filter((L, i, a) => L && L.name && a.findIndex((x) => x.name === L.name) === i).slice(0, 3);
       const lw = LS.map((L) => 7.5 + plainLen(L.name) * 3.7 + 5), total = lw.reduce((a, b) => a + b, 0);
       let lx = longCo || total > 120 ? 168 - total : Math.min(92, 168 - total), ly2 = longCo || total > 120 ? 11 : ly;
       LS.forEach((L, i) => {
@@ -56382,7 +56435,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         H = 76;
       }
       items.push(T(5, H - 5, R.lineNote, 2.9, { anchor: "start" }));
-      items.push(T(168, H - 5, "(2026{年|ねん}12{月|がつ}の{運賃|うんちん})", 2.9, { anchor: "end" }));
+      if (!R.own) items.push(T(168, H - 5, "(2026{年|ねん}12{月|がつ}の{運賃|うんちん})", 2.9, { anchor: "end" }));
       items[0] = round(0.5, 0.5, 171, H - 1, 2, { w: 0.4, fill: "#f7f5ef" });
       return draw(172, H, items);
     }
@@ -56793,7 +56846,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
     kurashiLib.TRAIN_OPTS = () => [
       { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
-      { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" }];
+      { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" },
+      { key: "jibun", label: "ほかの駅を自分で入れる", text: true, rows: 5, placeholder: "1行目に出発駅、2行目から行き先の駅ときっぷ代と何分かを、近いじゅんに。\n例)\n西舞鶴 にしまいづる\n真倉 まぐら 190円 6分\n綾部 あやべ 330円 22分", note: "入れると、上の2つより こちらが先" }];
   })();
   // 特別支援:長さ・重さ・かさの たんいを 絵と せんで むすぶ(あり ― mm、えんぴつ ― cm、くるま ― m、やまへの みち ― km/たまご ― g …/コップ ― dL …)。
   // 左に ものの絵と名前、右に たんい。どちらも おなじ数で、つかわない たんいは 出さない(まよわないように)。
@@ -66065,15 +66119,22 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const prev = {};
     for (const s2 of w.querySelectorAll("select")) prev[s2.dataset.opt] = s2.value;
     for (const c2 of w.querySelectorAll(".opt-checks")) prev[c2.dataset.opt] = optChecksGet(c2);
-    for (const i2 of w.querySelectorAll(".opt-search input")) prev[i2.dataset.opt] = i2.value;
+    for (const i2 of w.querySelectorAll(".opt-search input, .opt-text textarea")) prev[i2.dataset.opt] = i2.value;
     w.dataset.key = key;
     // checks:いくつでも えらべる(チェック)。何も えらばない ときは "auto"(★に合わせる)
     // search:駅名などを 打って さがす(候補から えらぶ)。空なら "auto"
-    w.innerHTML = (sub?.options || []).map((o) => o.search
+    // text:自分で 何行か 入れる(電車に乗ろうの 駅 など)。空なら "auto"
+    w.innerHTML = (sub?.options || []).map((o) => o.text
+      ? `<label class="opt-text"><span>${esc2(o.label)}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</span><textarea data-opt="${esc2(o.key)}" rows="${o.rows || 4}" placeholder="${esc2(o.placeholder || "")}"></textarea></label>`
+      : o.search
       ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>`
       : o.checks
       ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
       : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    for (const t2 of w.querySelectorAll(".opt-text textarea")) {
+      if (prev[t2.dataset.opt]) t2.value = prev[t2.dataset.opt];
+      t2.addEventListener("input", () => setTimeout(updateSummary, 0));
+    }
     for (const i2 of w.querySelectorAll(".opt-search input")) {
       const names = new Set([...(i2.list?.options || [])].map((o) => o.value));
       const check = () => i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim()));
@@ -66113,7 +66174,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const o = {};
     for (const s2 of $("optWrap").querySelectorAll("select")) o[s2.dataset.opt] = s2.value;
     for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) o[c2.dataset.opt] = optChecksGet(c2);
-    for (const i2 of $("optWrap").querySelectorAll(".opt-search input")) o[i2.dataset.opt] = i2.value.trim() || "auto";
+    for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) o[i2.dataset.opt] = i2.value.trim() || "auto";
     return Object.keys(o).length ? o : null;
   };
   function refreshCounts() {
@@ -67727,7 +67788,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     refreshCounts();
     // 「あたらしく なったこと」から:その設定(ほじょの数字 など)を えらんだ じょうたいで ひらく
     if (opts) for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (opts[c2.dataset.opt] != null) optChecksSet(c2, opts[c2.dataset.opt]);
-    if (opts) for (const i2 of $("optWrap").querySelectorAll(".opt-search input")) if (opts[i2.dataset.opt] != null) i2.value = opts[i2.dataset.opt] === "auto" ? "" : String(opts[i2.dataset.opt]);
+    if (opts) for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (opts[i2.dataset.opt] != null) i2.value = opts[i2.dataset.opt] === "auto" ? "" : String(opts[i2.dataset.opt]);
     if (opts) for (const s2 of $("optWrap").querySelectorAll("select")) {
       const v = opts[s2.dataset.opt];
       if (v == null || ![...s2.options].some((o) => o.value === String(v))) continue;
@@ -68127,7 +68188,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       el.level.value = f.l;
       for (const s2 of $("optWrap").querySelectorAll("select")) if (f.o && f.o[s2.dataset.opt] != null) s2.value = String(f.o[s2.dataset.opt]);
       for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (f.o && f.o[c2.dataset.opt] != null) optChecksSet(c2, f.o[c2.dataset.opt]);
-      for (const i2 of $("optWrap").querySelectorAll(".opt-search input")) if (f.o && f.o[i2.dataset.opt] != null) i2.value = f.o[i2.dataset.opt] === "auto" ? "" : String(f.o[i2.dataset.opt]);
+      for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (f.o && f.o[i2.dataset.opt] != null) i2.value = f.o[i2.dataset.opt] === "auto" ? "" : String(f.o[i2.dataset.opt]);
     } catch (e) {
     }
   }
@@ -68349,6 +68410,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!el.subWrap.hidden && el.subunit.value !== "0") parts.push(opt(el.subunit).replace(/^\d+\s*/, ""));
     parts.push(opt(el.kind), opt(el.level));
     for (const s2 of $("optWrap").querySelectorAll("select")) if (s2.value !== "auto") parts.push(opt(s2));
+    for (const t2 of $("optWrap").querySelectorAll(".opt-text textarea")) if (t2.value.trim()) parts.push("自分で入れた駅");
     for (const i2 of $("optWrap").querySelectorAll(".opt-search input")) if (i2.value.trim()) parts.push(`${i2.closest("label")?.firstChild?.textContent || ""} ${i2.value.trim()}`);
     for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (optChecksGet(c2) !== "auto") parts.push([...c2.querySelectorAll("input:checked")].map((i) => i.parentElement.textContent.trim()).join("・"));
     if (!el.count.disabled) parts.push(opt(el.count));

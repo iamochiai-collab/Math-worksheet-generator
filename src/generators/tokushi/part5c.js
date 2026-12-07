@@ -207,11 +207,62 @@
   }
   const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf", "kyoto"];
   // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
+  // ===== 先生が 自分で 入れる 駅(日本中 どこでも)=====
+  // 1行目:出発駅「駅名 よみ」、2行目から:「駅名 よみ きっぷ代 何分」(出発駅から 近い じゅん。よみ・何分は なくてもよい)
+  const ownCache = new Map();
+  function ownRoute(text) {
+    if (ownCache.has(text)) return ownCache.get(text);
+    const rows = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s,、，\u3000]+/).filter(Boolean));
+    let R = null;
+    if (rows.length >= 2) {
+      const parse = (tk) => {
+        const o = { k: tk[0], r: tk[0] };
+        const nums = [];
+        for (const t of tk.slice(1)) {
+          if (/^[ぁ-ゖー]+$/.test(t)) o.r = t;
+          else if (/^[\d,，]+(円|えん)?$/.test(t) || /^[\d,，]+(分|ふん|ぷん)$/.test(t)) nums.push(t);
+        }
+        for (const t of nums) {
+          const v = Number(t.replace(/[^\d]/g, ""));
+          if (/(分|ふん|ぷん)$/.test(t)) o.t = v;
+          else if (/(円|えん)$/.test(t) || o.fare == null) o.fare = v;
+          else o.t = v;
+        }
+        return o;
+      };
+      const from = parse(rows[0]);
+      const sta = [];
+      let last = 0;
+      for (const tk of rows.slice(1, 9)) {
+        const o = parse(tk);
+        if (!(o.fare > 0) || o.k === from.k) continue;
+        o.t = o.t > last ? o.t : last + 5;
+        last = o.t;
+        sta.push(st(o.k, o.r, { fare: o.fare, t: o.t, line: "L" }));
+      }
+      if (sta.length) {
+        const n = sta.length, end = sta[n - 1], hub = n >= 3 ? Math.floor((n - 1) / 2) : null;
+        const dests = [{ ...st(end.k, end.r), sym: symOf(end), reach: n - 1, w: 3 }, ...hub != null ? [{ ...st(sta[hub].k, sta[hub].r), sym: symOf(sta[hub]), reach: hub, w: 2 }] : []];
+        const L = { mark: "", name: "", color: "#4a78a8" };
+        R = {
+          co: "", own: true, from: st(from.k, from.r), long: "W", lines: { L }, seg: () => L, lineNote: "", corr: [{ ...st(from.k, from.r), origin: true }, ...sta], branch: null,
+          dirs: { W: { line: "L", label: `${nm(end)}{方面|ほうめん}`, sta, dests, ltd: null, ...hub != null ? { hub } : {} } }
+        };
+      }
+    }
+    ownCache.set(text, R);
+    return R;
+  }
+  // 時刻表の しるし(はじめの 1字。よみの はじめの 1字を ふりがなに)
+  const symOf = (s) => s.k === s.r ? [...s.k][0] : `\u0001${[...s.k][0]}\u0002${[...s.r][0]}\u0003`;
+
   // 出発駅・行き先を 検索で えらんだときは、駅の あみ(part5b_trainnet.js)から 路線の データを 作る(キーは net:出発>行き先)
   const NET = kurashiLib.trainNet;
-  const routeOf = (ek) => String(ek).startsWith("net:") ? NET.build(...String(ek).slice(4).split(">")) : ROUTES[ek];
+  const routeOf = (ek) => String(ek).startsWith("own:") ? ownRoute(String(ek).slice(4)) : String(ek).startsWith("net:") ? NET.build(...String(ek).slice(4).split(">")) : ROUTES[ek];
   const optOn = (v) => v && v !== "auto";
   const routeKey = (p, rng) => {
+    // 先生が 自分で 入れた 駅(いちばん 先)
+    if (optOn(p.jibun) && ownRoute(String(p.jibun))) return `own:${String(p.jibun)}`;
     if (optOn(p.hatsu)) {
       const t = optOn(p.chaku) ? String(p.chaku).trim() : "", h = String(p.hatsu).trim();
       if (NET.build(h, t)) return `net:${h}>${t}`;
@@ -278,7 +329,7 @@
     const plainLen = (t) => [...String(t).replace(/\u0001([^\u0002]*)\u0002[^\u0003]*\u0003/g, "$1").replace(/\{([^|{}]+)\|[^{}]*\}/g, "$1")].length;
     // この 運賃表に 出てくる 路線だけ
     const used = [...row.slice(1).map((b, i) => R.seg(row[i], b)), ...R.branch ? [R.lines[R.branch.line]] : []];
-    const LS = used.filter((L, i, a) => L && a.findIndex((x) => x.name === L.name) === i).slice(0, 3);
+    const LS = used.filter((L, i, a) => L && L.name && a.findIndex((x) => x.name === L.name) === i).slice(0, 3);
     const lw = LS.map((L) => 7.5 + plainLen(L.name) * 3.7 + 5), total = lw.reduce((a, b) => a + b, 0);
     let lx = longCo || total > 120 ? 168 - total : Math.min(92, 168 - total), ly2 = longCo || total > 120 ? 11 : ly;
     LS.forEach((L, i) => {
@@ -318,7 +369,7 @@
       H = 76;
     }
     items.push(T(5, H - 5, R.lineNote, 2.9, { anchor: "start" }));
-    items.push(T(168, H - 5, "(2026{年|ねん}12{月|がつ}の{運賃|うんちん})", 2.9, { anchor: "end" }));
+    if (!R.own) items.push(T(168, H - 5, "(2026{年|ねん}12{月|がつ}の{運賃|うんちん})", 2.9, { anchor: "end" }));
     items[0] = round(0.5, 0.5, 171, H - 1, 2, { w: 0.4, fill: "#f7f5ef" });
     return draw(172, H, items);
   }
@@ -729,5 +780,6 @@
   // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
   kurashiLib.TRAIN_OPTS = () => [
     { key: "hatsu", label: "出発駅", search: NET.LIST, placeholder: "駅名(なければ西舞鶴)" },
-    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" }];
+    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" },
+    { key: "jibun", label: "ほかの駅を自分で入れる", text: true, rows: 5, placeholder: "1行目に出発駅、2行目から行き先の駅ときっぷ代と何分かを、近いじゅんに。\n例)\n西舞鶴 にしまいづる\n真倉 まぐら 190円 6分\n綾部 あやべ 330円 22分", note: "入れると、上の2つより こちらが先" }];
 })();
