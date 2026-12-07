@@ -4,7 +4,7 @@ tokushi.push(...kurashiGens);
 (() => {
   const W = ["word", "test", "matome"], D = ["drill", "test", "matome"], F = ["figure", "test", "matome"], R = ["record", "matome"];
   const u = (name, domain, ...from) => ({ name, domain, from: from.map(([id, label, kinds, extra]) => [id, null, { label, kinds, ...extra }]) });
-  const TR = { options: [kurashiLib.TRAIN_OPT] };
+  const TR = { options: kurashiLib.TRAIN_OPTS() };
   const D1 = "Ⅰ {自分|じぶん}の{身|み}の{回|まわ}りのこと", D2 = "Ⅱ {毎日|まいにち}の{生活|せいかつ}", D3 = "Ⅲ {楽|たの}しむ({余暇|よか})", D4 = "Ⅳ {生活|せいかつ}を{豊|ゆた}かに", D5 = "Ⅴ {将来|しょうらい}の{生活|せいかつ}に{向|む}けて";
   tokushiStages.push({
     key: 28, name: "くらしの数学", ruby: "くらしの{数学|すうがく}", short: "", btn: "くらし", part: "高等部", styleGrade: 6, fill: true,

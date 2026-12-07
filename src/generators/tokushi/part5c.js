@@ -203,11 +203,21 @@
     for (const L of Object.values(R.lines)) L.name = symF(L.name);
     if (R.branch?.label) R.branch.label = symF(R.branch.label);
     for (const D of Object.values(R.dirs)) D.label = symF(D.label);
+    R.seg = (a, b) => R.lines[R.segE(a, b) ? "E" : "L"];
   }
   const REAL = ["maizuru", "higashi", "ayabe", "fuku", "ktr", "fukuS", "ktrf", "kyoto"];
   // p.eki → 路線のキー("mix" は 4つの 駅から ランダム)
-  const routeKey = (p, rng) => p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
-  const route = (p, rng) => ROUTES[routeKey(p, rng)];
+  // 出発駅・行き先を 検索で えらんだときは、駅の あみ(part5b_trainnet.js)から 路線の データを 作る(キーは net:出発>行き先)
+  const NET = kurashiLib.trainNet;
+  const routeOf = (ek) => String(ek).startsWith("net:") ? NET.build(...String(ek).slice(4).split(">")) : ROUTES[ek];
+  const optOn = (v) => v && v !== "auto";
+  const routeKey = (p, rng) => {
+    if (optOn(p.hatsu)) {
+      const t = optOn(p.chaku) ? String(p.chaku).trim() : "", h = String(p.hatsu).trim();
+      if (NET.build(h, t)) return `net:${h}>${t}`;
+    }
+    return p.eki === "mix" ? rng.pick(REAL) : ROUTES[p.eki] ? p.eki : "maizuru";
+  };
   const dirKeys = (R) => Object.keys(R.dirs);
   // 方面を えらぶ(遠くまで 行く 方面を 多めに)
   const pickDir = (rng, R) => dirKeys(R).length === 1 || rng.chance(0.65) ? R.long : rng.pick(dirKeys(R).filter((k) => k !== R.long));
@@ -264,12 +274,17 @@
     items.push(T(5, 15.5, `${eki(R.from)}から　／　{大人|おとな}・{片道|かたみち}`, 3.4, { anchor: "start" }));
     // 会社の名前が 長いときは、路線の しるしを 2だんめの 右に
     const longCo = R.co.length > 4, ly = longCo ? 11 : 4.5;
-    let lx = longCo ? 96 : 92;
-    for (const key of ["L", "E"]) {
-      const L = R.lines[key];
-      items.push(...markBox(lx, ly, L, 5.5), T(lx + 7.5, ly + 4.5, L.name, 3.6, { anchor: "start", bold: true }));
-      lx += 38;
-    }
+    // 路線の しるし(名前の 長さで ならべる。入りきらないときは 2だんめ)
+    const plainLen = (t) => [...String(t).replace(/\u0001([^\u0002]*)\u0002[^\u0003]*\u0003/g, "$1").replace(/\{([^|{}]+)\|[^{}]*\}/g, "$1")].length;
+    // この 運賃表に 出てくる 路線だけ
+    const used = [...row.slice(1).map((b, i) => R.seg(row[i], b)), ...R.branch ? [R.lines[R.branch.line]] : []];
+    const LS = used.filter((L, i, a) => L && a.findIndex((x) => x.name === L.name) === i).slice(0, 3);
+    const lw = LS.map((L) => 7.5 + plainLen(L.name) * 3.7 + 5), total = lw.reduce((a, b) => a + b, 0);
+    let lx = longCo || total > 120 ? 168 - total : Math.min(92, 168 - total), ly2 = longCo || total > 120 ? 11 : ly;
+    LS.forEach((L, i) => {
+      items.push(...markBox(lx, ly2, L, 5.5), T(lx + 7.5, ly2 + 4.5, L.name, 3.6, { anchor: "start", bold: true }));
+      lx += lw[i];
+    });
     const yF = 21, yL = 34, yN = 43;
     row.forEach((s, i) => {
       const x = X0 + dx * i;
@@ -278,7 +293,7 @@
     });
     for (let i = 0; i < n - 1; i++) {
       const a = row[i], b = row[i + 1];
-      items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2.2, { color: R.lines[R.segE(a, b) ? "E" : "L"].color }));
+      items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2.2, { color: R.seg(a, b).color }));
     }
     row.forEach((s, i) => {
       const x = X0 + dx * i;
@@ -290,13 +305,16 @@
     if (R.branch) {
       const ia = row.findIndex((s) => s.k === R.branch.at), xa = X0 + dx * ia, yB = 56, yBF = 59.5, yBN = 52.5;
       const bc = R.lines[R.branch.line].color;
-      items.push(line(xa, yN + 1.5, xa, yB, 2.2, { color: bc }), line(xa, yB, xa - dx * R.branch.sta.length, yB, 2.2, { color: bc }));
-      R.branch.sta.forEach((s, j) => {
-        const x = xa - dx * (j + 1);
+      // 左に 入らないときは 右に かく
+      const sgn = ia >= R.branch.sta.length || ia >= n - 1 - ia ? -1 : 1, bn = Math.min(R.branch.sta.length, sgn < 0 ? ia : n - 1 - ia);
+      const bsta = R.branch.sta.slice(0, bn);
+      items.push(line(xa, yN + 1.5, xa, yB, 2.2, { color: bc }), line(xa, yB, xa + sgn * dx * bsta.length, yB, 2.2, { color: bc }));
+      bsta.forEach((s, j) => {
+        const x = xa + sgn * dx * (j + 1);
         items.push({ t: "circle", cx: x, cy: yB, r: 1.6, w: 0.5, fill: "#fff" }, T(x, yBN, nmF(s), [...s.k].length > 2 ? 3.6 : 4.2, { bold: true }));
         items.push(rect(x - 7.6, yBF, 15.2, 7.5, { w: 0.4, fill: "#fff" }), T(x, yBF + 5.5, `${comma(s.fare)}{円|えん}`, s.fare >= 1000 ? 3.1 : 3.6, { bold: true }));
       });
-      items.push(T(xa - dx * R.branch.sta.length - 3, yB + 1.2, "◀", 3, { anchor: "end" }), T(xa + 4, yB + 1.3, R.branch.label, 3, { anchor: "start" }));
+      items.push(T(xa + sgn * (dx * bsta.length + 3), yB + 1.2, sgn < 0 ? "◀" : "▶", 3, { anchor: sgn < 0 ? "end" : "start" }), T(xa - sgn * 4, yB + 1.3, R.branch.label, 3, { anchor: sgn < 0 ? "start" : "end" }));
       H = 76;
     }
     items.push(T(5, H - 5, R.lineNote, 2.9, { anchor: "start" }));
@@ -374,10 +392,10 @@
   }
 
   // 路線(出発駅 → 乗りかえの 駅 → 終点)と、電車の 行き先の 矢印。{ items, h }
-  function lineItems(R) {
-    const D = R.dirs[R.long], sta = [{ ...R.from, origin: true }, ...D.sta], n = sta.length, X0 = 10, X1 = 160, dx = (X1 - X0) / (n - 1), items = [];
+  function lineItems(R, dk = R.long) {
+    const D = R.dirs[dk], sta = [{ ...R.from, origin: true }, ...D.sta], n = sta.length, X0 = 10, X1 = 160, dx = (X1 - X0) / (n - 1), items = [];
     const yL = 13;
-    for (let i = 0; i < n - 1; i++) items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2, { color: R.lines[R.segE(sta[i], sta[i + 1]) ? "E" : "L"].color }));
+    for (let i = 0; i < n - 1; i++) items.push(line(X0 + dx * i, yL, X0 + dx * (i + 1), yL, 2, { color: R.seg(sta[i], sta[i + 1]).color }));
     sta.forEach((s, i) => {
       const x = X0 + dx * i;
       items.push({ t: "circle", cx: x, cy: yL, r: i === 0 ? 2.2 : 1.6, w: 0.5, fill: i === 0 ? "#333" : "#fff" });
@@ -411,9 +429,9 @@
     defaults: { asks: ["one"], eki: "maizuru" },
     levels: lv({ asks: ["one"] }, { asks: ["round", "people", "child"] }, { asks: ["change", "family", "change"] }),
     generate(rng, p, ctx) {
-      const ek = routeKey(p, rng), R = ROUTES[ek], ask = pickAsk(rng, p, ctx);
+      const ek = routeKey(p, rng), R = routeOf(ek), ask = pickAsk(rng, p, ctx);
       for (let t = 0; t < 200; t++) {
-        const s = rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
+        const s = (R.tgt && fareList(R).find((x) => x.k === R.tgt.k)) || rng.pick(fareList(R)), f = s.fare, fig = fareMap(R);
         const who = rng.pick(NAMES);
         const head = `${who}さんは、${eki(R.from)}から${eki(s)}まで、電車に乗ります。下は、${eki(R.from)}からの運賃表です。[[br]]`;
         const meta = { eki: ek, k: s.k, ask };
@@ -426,7 +444,7 @@
         }
         if (ask === "child") {
           const c = child(f, R.childUp);
-          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)}${f / 2 !== c ? `→${c}` : ""}`, `${c}円`), meta: { ...meta, want: c } });
+          return P({ key, text: `${head}こどものきっぷ代は、大人の半分です(1の位が5になるときは、${R.childUp ? "1の位を切り上げます" : "1の位を切り捨てて0にします"})。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)}${f / 2 !== c ? `→${comma(c)}` : ""}`, `${comma(c)}円`), meta: { ...meta, want: c } });
         }
         const a = rng.int(1, 3), c = rng.int(1, 2), cf = child(f, R.childUp), one = a * f + c * cf;
         const note = `こどものきっぷ代は、${eki(s)}までは${comma(cf)}円です。`;
@@ -438,7 +456,7 @@
       throw new Error("きっぷの問題が作れない");
     },
     verify(pr) {
-      const m = pr.meta, f = fareOf(ROUTES[m.eki], m.k), cf = child(f, ROUTES[m.eki].childUp);
+      const m = pr.meta, f = fareOf(routeOf(m.eki), m.k), cf = child(f, routeOf(m.eki).childUp);
       const want = { one: f, round: f * 2, people: f * (m.n || 0), child: cf, family: (m.a * f + m.c * cf) * 2, change: m.bill - (m.a * f + m.c * cf) }[m.ask];
       if (want !== m.want || !(want > 0)) return "きっぷ代が合わない";
       return hasAns(pr, comma(want));
@@ -452,22 +470,25 @@
     defaults: { mode: "next", eki: "maizuru" },
     levels: lv({ mode: "next" }, { mode: "dest" }, { mode: "wait" }),
     generate(rng, p) {
-      const ek = routeKey(p, rng), R = ROUTES[ek], hard = p.mode !== "next";
+      const ek = routeKey(p, rng), R = routeOf(ek), hard = p.mode !== "next";
       for (let t = 0; t < 400; t++) {
-        const dir = pickDir(rng, R), D = R.dirs[dir];
+        const useT = hard && R.tgt?.dir && t < 250;
+        const dir = useT ? R.tgt.dir : pickDir(rng, R), D = R.dirs[dir];
         const h0 = rng.int(7, 18), hours = [h0, h0 + 1, h0 + 2];
         const wk = makeTrains(rng, R, dir, h0, 3, { ltd: hard, many: true });
         const hd = hard ? makeTrains(rng, R, dir, h0, 3, { ltd: true }) : null;
         const holiday = hard && rng.chance(0.4), list = holiday ? hd : wk;
         const arr = rng.int(h0 * 60 + 10, h0 * 60 + 95);
         if (list.some((x) => x.dep === arr) || Math.floor(arr / 60) === 12) continue;
-        const ti = hard ? rng.int(0, D.sta.length - 1) : -1;
+        const ti = hard ? (useT ? R.tgt.i : rng.int(0, D.sta.length - 1)) : -1;
         const ok = (x) => x.dep > arr && !x.ltd && (ti < 0 || reaches(x, ti));
         const ans = list.filter(ok)[0];
         if (!ans || ans.dep - arr > 45) continue;
         if (hard) {
           // とちゅうに 乗れない 電車(特急・とちゅうまでしか 行かない)が あること、もう1つの 欄では 答えが かわること
-          if (!list.some((x) => x.dep > arr && x.dep < ans.dep)) continue;
+          // ひっかけ(特急・とちゅうまでの 電車)が ありえる ときだけ、とちゅうに 入れる
+          const canTrick = !!D.ltd || D.dests.some((d) => d.reach < Math.max(ti, 0));
+          if (canTrick && !list.some((x) => x.dep > arr && x.dep < ans.dep)) continue;
           const other = (holiday ? wk : hd).filter(ok)[0];
           if (other && other.dep === ans.dep) continue;
         } else if (list.filter((x) => x.dep > arr && x.dep < ans.dep).length) continue;
@@ -505,10 +526,11 @@
     defaults: { mode: "read", eki: "maizuru" },
     levels: lv({ mode: "read" }, { mode: "go" }, { mode: "mix" }),
     generate(rng, p) {
-      const ek = routeKey(p, rng), R = ROUTES[ek], keys = dirKeys(R);
+      const ek = routeKey(p, rng), R = routeOf(ek), keys = dirKeys(R);
       for (let t = 0; t < 400; t++) {
         const pl = rng.shuffle(R.plats || [1, 2, 3]), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
-        const mix = p.mode === "mix" && keys.length > 1, dir = pickDir(rng, R);
+        const useT = p.mode !== "read" && R.tgt?.dir && t < 250;
+        const mix = p.mode === "mix" && keys.length > 1, dir = useT ? R.tgt.dir : pickDir(rng, R);
         let trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
         trains.sort((a, b) => a.dep - b.dep);
         const now = trains[0].dep - rng.int(3, 15);
@@ -525,10 +547,11 @@
           return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の発車案内です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
             ans: `${r.plat}番　${r.ltd ? "特急" : "普通"}`, fills: [String(r.plat), r.ltd ? "{特急|とっきゅう}" : "\u0001普通\u0002ふつう\u0003"], meta: { ...meta, ask: "read", pick: r.dep } });
         }
-        const sd = mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
+        const sd = useT ? R.tgt.dir : mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = useT ? R.tgt.i : rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
         const ok = (x) => x.dir === sd && !x.ltd && reaches(x, ti);
         const ai = rows.findIndex(ok);
-        if (ai < (three ? 2 : 1)) continue;
+        const canTrick = rows.some((x) => x.ltd || x.dir !== sd || !reaches(x, ti));
+        if (ai < 0 || canTrick && ai < (three ? 2 : 1)) continue;
         const ans = rows[ai], [h, m] = HM(ans.dep);
         const head = `${eki(R.from)}の発車案内です。今、${tm(now)}です。${eki(tgt)}へ行きます。${rows.some((x) => x.ltd) ? "特急には乗りません。" : ""}[[br]]`;
         const meta2 = { ...meta, ask: p.mode, sd, ti, ans: ans.dep };
@@ -556,22 +579,29 @@
     defaults: { mode: "need", eki: "maizuru" },
     levels: lv({ mode: "need" }, { mode: "which" }, { mode: "wait" }),
     generate(rng, p, ctx) {
-      const ek = routeKey(p, rng), R = ROUTES[ek], D = R.dirs[R.long], hub = D.sta[D.hub];
+      let ek = routeKey(p, rng), R = routeOf(ek);
+      // 乗りかえの ある 方面(なければ 西舞鶴の データで 作る)
+      let dk = R.dirs[R.long].hub != null ? R.long : dirKeys(R).find((k) => R.dirs[k].hub != null);
+      if (!dk) ek = "maizuru", R = ROUTES.maizuru, dk = R.long;
+      const D = R.dirs[dk], hub = D.sta[D.hub];
       const dShort = shortOf(D), dLong = longOf(D);
+      // えらんだ 行き先が 乗りかえの 駅より 先なら、その 駅で
+      const tAfter = R.tgt?.dir === dk && R.tgt.i > D.hub ? R.tgt.i : -1;
       if (p.mode === "need") {
         // いる/いらない が かたよらないように、じゅんばんに
         const need = Number.isInteger(ctx?.index) ? ctx.index % 2 === 0 : rng.chance(0.5);
-        const d = need ? dShort : rng.pick(D.dests), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
+        let d = need ? dShort : rng.pick(D.dests), ti = need ? rng.int(D.hub + 1, D.sta.length - 1) : d === dShort ? rng.int(0, D.hub) : rng.int(0, D.sta.length - 1);
+        if (tAfter >= 0) ti = tAfter, d = need ? dShort : dLong;
         const tgt = D.sta[ti], yes = d.reach < ti, who = rng.pick(NAMES);
-        const L = lineItems(R), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
+        const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, ["いる", "いらない"], 110);
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}りかえは　いる？", 3.8, { anchor: "start", bold: true }), ...ch.items]);
         return P({ key: `ktx:n:${ek}:${d.k}:${ti}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から、${yuki(d)}の電車に乗って、${eki(tgt)}へ行きます。とちゅうの${eki(hub)}などで、乗りかえはいりますか。正しいほうの○に、○をつけましょう。`,
           ans: yes ? "いる" : "いらない", answerFig: { ...fig, items: [...fig.items, ring(ch.centers[yes ? 0 : 1])] }, meta: { mode: "need", eki: ek, reach: d.reach, ti, yes } });
       }
       if (p.mode === "which") {
-        const ti = rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
+        const ti = tAfter >= 0 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti], who = rng.pick(NAMES);
         const opts = rng.shuffle([["long", `${yukiF(dLong)}(普通)`], ["short", `${yukiF(dShort)}(普通)`], ...D.ltd ? [["ltd", `${yukiF(D.ltd)}(特急)`]] : []]);
-        const L = lineItems(R), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
+        const L = lineItems(R, dk), y0 = L.h + 6, ch = choiceRow(y0 + 10, opts.map((o) => o[1]));
         const fig = draw(172, y0 + 13, [...L.items, line(0.5, y0 - 4.5, 171.5, y0 - 4.5, 0.3, { dash: "2 1.5" }), T(2, y0 + 1.5, "{乗|の}る{電車|でんしゃ}", 3.8, { anchor: "start", bold: true }), ...ch.items]);
         const ri = opts.findIndex((o) => o[0] === "long");
         return P({ key: `ktx:w:${ek}:${ti}:${opts.map((o) => o[0]).join(",")}:${who}`, noBox: true, figure: fig, text: `${who}さんは、${eki(R.from)}から${eki(tgt)}へ、乗りかえをしないで行きます。${D.ltd ? "特急には乗りません。" : ""}どの電車に乗ればよいですか。○をつけましょう。`,
@@ -579,7 +609,7 @@
       }
       // 乗りかえで 待つ 時間と、着く 時刻
       for (let t = 0; t < 200; t++) {
-        const ti = rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti];
+        const ti = tAfter >= 0 && t < 150 ? tAfter : rng.int(D.hub + 1, D.sta.length - 1), tgt = D.sta[ti];
         const dep = rng.int(7 * 60, 19 * 60), ta = dep + hub.t, tb = ta + rng.int(4, 24), tt = tb + tgt.t - hub.t;
         if (Math.floor(ta / 60) === Math.floor(tb / 60) && rng.chance(0.5)) continue;
         const fig = htable(["{乗|の}る{電車|でんしゃ}", "{出|で}る{駅|えき}・{時刻|じこく}", "", "{着|つ}く{駅|えき}・{時刻|じこく}"], [[`①${yuki(dShort)}`, `${nm(R.from)}　${clock(dep)}`, "→", `${nm(hub)}　${clock(ta)}`], [`②${yuki(dLong)}`, `${nm(hub)}　${clock(tb)}`, "→", `${nm(tgt)}　？`]]);
@@ -606,11 +636,15 @@
     defaults: { mode: "read", eki: "maizuru" },
     levels: lv({ mode: "read" }, { mode: "span" }, { mode: "latest" }),
     generate(rng, p) {
-      const ek = routeKey(p, rng), R = ROUTES[ek], D = R.dirs[R.long], last = D.sta.length - 1, dShort = shortOf(D), dLong = longOf(D);
+      let ek = routeKey(p, rng), R = routeOf(ek);
+      if (R.dirs[R.long].sta.length < 2) ek = "maizuru", R = ROUTES.maizuru;
+      const D = R.dirs[R.long], last = D.sta.length - 1, dShort = shortOf(D), dLong = longOf(D), hubI = D.hub != null ? D.hub : last;
+      const tI = R.tgt?.dir === R.long ? R.tgt.i : -1;
       for (let t = 0; t < 300; t++) {
         if (p.mode !== "latest") {
-          const d = rng.pick(D.dests), dep = rng.int(6 * 60, 20 * 60 + 30), tr = { dep, d, ltd: false };
-          const ti = rng.int(0, d.reach), tgt = D.sta[ti], arr = dep + tgt.t;
+          const useT = tI >= 0 && t < 200, okD = D.dests.filter((x) => !useT || x.reach >= tI);
+          const d = rng.pick(okD.length ? okD : D.dests), dep = rng.int(6 * 60, 20 * 60 + 30), tr = { dep, d, ltd: false };
+          const ti = useT && okD.length ? tI : rng.int(0, d.reach), tgt = D.sta[ti], arr = dep + tgt.t;
           if (p.mode === "span" && Math.floor(dep / 60) === Math.floor(arr / 60) && rng.chance(0.55)) continue;
           if (p.mode === "read" && ti === 0 && rng.chance(0.6)) continue;
           const fig = trainTableFig(R, [tr]), [h, m] = HM(arr);
@@ -620,15 +654,15 @@
           return P({ key: `kta:s:${ek}:${dep}:${d.k}:${ti}`, figure: fig, text: `${head}${eki(R.from)}から${eki(tgt)}まで、何分かかりますか。`, lines: true, ans: SA(`${clock(arr)}－${clock(dep)}`, `${tgt.t}分`), meta });
         }
         // ○時○分までに 着くには、いちばん おそい 電車は どれ
-        const ti = rng.int(Math.max(1, D.hub - 1), last), tgt = D.sta[ti];
+        const ti = tI >= 1 && t < 200 ? tI : rng.int(Math.min(last, Math.max(1, hubI - 1)), last), tgt = D.sta[ti];
         const deps = [], h0 = rng.int(7, 18);
         let x = h0 * 60 + rng.int(0, 25);
         for (let k = 0; k < 3; k++) {
           deps.push(x);
           x += rng.int(18, 42);
         }
-        const trains = deps.map((dep, k) => ({ dep, ltd: false, d: k === 1 && ti > D.hub ? dShort : rng.chance(0.75) || ti > dShort.reach ? dLong : dShort }));
-        if (!trains.every((tr, k) => k === 1 && ti > D.hub || reaches(tr, ti))) continue;
+        const trains = deps.map((dep, k) => ({ dep, ltd: false, d: k === 1 && ti > hubI ? dShort : rng.chance(0.75) || ti > dShort.reach ? dLong : dShort }));
+        if (!trains.every((tr, k) => k === 1 && ti > hubI || reaches(tr, ti))) continue;
         const okT = trains.filter((tr) => reaches(tr, ti));
         const pick = okT[rng.int(0, okT.length - 2 >= 0 ? okT.length - 2 : 0)];
         if (!pick) continue;
@@ -692,5 +726,8 @@
 
   kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainArrive, rTrain);
   // 単元に 入れるときの 設定
+  kurashiLib.TRAIN_OPTS = () => [kurashiLib.TRAIN_OPT,
+    { key: "hatsu", label: "出発駅をさがす", search: NET.LIST, placeholder: "駅名(例:西舞鶴)", note: "えらぶと、上の「出発する駅」より こちらが先" },
+    { key: "chaku", label: "行き先の駅", search: NET.LIST, placeholder: "駅名(なくてもよい)" }];
   kurashiLib.TRAIN_OPT = { key: "eki", label: "出発する駅", choices: [["auto", "西舞鶴駅から(JR)"], ["higashi", "東舞鶴駅から(JR)"], ["ayabe", "綾部駅から(JR)"], ["fuku", "福知山駅から(JR)"], ["ktr", "西舞鶴駅から(京都丹後鉄道)"], ["fukuS", "福知山駅から(山陰線 和田山・福知山線)"], ["ktrf", "福知山駅から(京都丹後鉄道 宮福線)"], ["kyoto", "京都駅から(嵯峨野線)"], ["mix", "ぜんぶまぜる"], ["kaku", "れんしゅう用の駅(名前は架空)"]] };
 })();
