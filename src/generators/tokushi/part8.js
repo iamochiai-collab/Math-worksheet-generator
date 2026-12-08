@@ -5,6 +5,8 @@ tokushi.push(...kurashiGens);
   const W = ["word", "test", "matome"], D = ["drill", "test", "matome"], F = ["figure", "test", "matome"], R = ["record", "matome"];
   const u = (name, domain, ...from) => ({ name, domain, from: from.map(([id, label, kinds, extra]) => [id, null, { label, kinds, ...extra }]) });
   const TR = { options: kurashiLib.TRAIN_OPTS() };
+  // 発車案内:1つ(乗る 方面だけ)か 2つ(反対の 方面も)
+  const TRB = { options: [...kurashiLib.TRAIN_OPTS(), { key: "ban", label: "発車案内の数", choices: [["1", "1つ(乗る方面だけ)"], ["2", "2つ(反対の方面も)"]] }] };
   const D1 = "Ⅰ {自分|じぶん}の{身|み}の{回|まわ}りのこと", D2 = "Ⅱ {毎日|まいにち}の{生活|せいかつ}", D3 = "Ⅲ {楽|たの}しむ({余暇|よか})", D4 = "Ⅳ {生活|せいかつ}を{豊|ゆた}かに", D5 = "Ⅴ {将来|しょうらい}の{生活|せいかつ}に{向|む}けて";
   tokushiStages.push({
     key: 28, name: "くらしの数学", ruby: "くらしの{数学|すうがく}", short: "", btn: "くらし", part: "高等部", styleGrade: 6, fill: true,
@@ -22,7 +24,7 @@ tokushi.push(...kurashiGens);
       u("{週|しゅう}の{予定|よてい}・{年間|ねんかん}の{予定|よてい}", D2, ["t.kCalendar", "{手帳|てちょう}(カレンダー)", W], ["t.rCalendar", "{自分|じぶん}の{予定|よてい}", R]),
       u("{遊|あそ}びに{行|い}こう", D3, ["t.kClockSpan", "{時計|とけい}とたった{時間|じかん}", F], ["t.kTravel", "{行|い}き{方|かた}を{調|しら}べる", W], ["t.kHMcalc", "{時間|じかん}の{計算|けいさん}", D], ["t.kWake", "{起|お}きる{時刻|じこく}・{出|で}る{時刻|じこく}", W], ["t.rTrip", "{行|い}きたい{場所|ばしょ}を{調|しら}べる", R]),
       u("{友達|ともだち}との{待|ま}ち{合|あ}わせ", D3, ["t.kMeet", "{待|ま}ち{合|あ}わせの{時刻|じこく}", W], ["t.kBusFare", "バス{代|だい}と{昼食代|ちゅうしょくだい}", W]),
-      u("{電車|でんしゃ}に{乗|の}ろう", D3, ["t.kTrainFare", "きっぷを{買|か}う({運賃表|うんちんひょう})", W, TR], ["t.kTrainTable", "{時刻表|じこくひょう}を{読|よ}む", W, TR], ["t.kTrainBoard", "{発車案内|はっしゃあんない}とのりば", W, TR], ["t.kTrainTransfer", "{乗|の}りかえ", W, TR], ["t.kTrainCross", "{会社|かいしゃ}を{乗|の}りかえる", W, TR], ["t.kTrainArrive", "{着|つ}く{時刻|じこく}とかかる{時間|じかん}", W, TR], ["t.rTrain", "おでかけメモ", R]),
+      u("{電車|でんしゃ}に{乗|の}ろう", D3, ["t.kTrainFare", "きっぷを{買|か}う({運賃表|うんちんひょう})", W, TR], ["t.kTrainTable", "{時刻表|じこくひょう}を{読|よ}む", W, TR], ["t.kTrainBoard", "{発車案内|はっしゃあんない}とのりば", W, TRB], ["t.kTrainTransfer", "{乗|の}りかえ", W, TR], ["t.kTrainCross", "{会社|かいしゃ}を{乗|の}りかえる", W, TR], ["t.kTrainArrive", "{着|つ}く{時刻|じこく}とかかる{時間|じかん}", W, TR], ["t.rTrain", "おでかけメモ", R]),
       u("ショッピングセンターに{行|い}こう", D3, ["t.kUnitTime", "{時間|じかん}の{単位|たんい}", D], ["t.kClockAfter", "{何分後|なんぷんご}・{何分前|なんぷんまえ}", F], ["t.kCharge", "ICカードのチャージ", W], ["t.kWallet", "{財布|さいふ}のお{金|かね}で{払|はら}う", F]),
       u("レストランへ{行|い}こう", D3, ["t.kMenu", "メニューを{見|み}て{注文|ちゅうもん}する", W], ["t.kSetMenu", "セットと{単品|たんぴん}", W], ["t.kSplit", "{割|わ}り{勘|かん}", W]),
       u("カタログや{広告|こうこく}", D3, ["t.kFit", "{広告|こうこく}を{読|よ}む", W], ["t.rRoom", "{部屋|へや}の{家具|かぐ}の{配置|はいち}", R]),

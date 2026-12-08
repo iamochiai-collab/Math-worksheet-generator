@@ -449,6 +449,18 @@
 
   // 発車案内(くろい 板)
   function boardFig(R, title, mark, rows) {
+    const b = boardItems(title, mark, rows, 0);
+    return draw(172, b.h, b.items);
+  }
+  const shiftY = (it, dy) => { const o = { ...it }; if (o.pts) o.pts = o.pts.map(([x, y]) => [x, y + dy]); for (const k of ["y", "y1", "y2", "cy"]) if (typeof o[k] === "number") o[k] += dy; return o; };
+  // 発車案内を 2つ(乗る 方面と 反対の 方面)。boards:[{ title, mark, rows }]
+  function boardsFig(boards) {
+    const items = [];
+    let y = 0;
+    for (const bd of boards) { const b = boardItems(bd.title, bd.mark, bd.rows, y); items.push(...b.items); y += b.h + 4; }
+    return draw(172, y - 4, items);
+  }
+  function boardItems(title, mark, rows, y0) {
     const rowH = 9.6, top = 17, H = top + rows.length * rowH + 2.5, items = [];
     items.push(rect(0.5, 0.5, 171, H - 0.5, { w: 1.2, fill: "#1d1d1d" }));
     if (mark) items.push(...markBox(4, 3.2, mark, 6.5));
@@ -468,7 +480,7 @@
       items.push(T(122, y + 7.6, nmF(r.d), 5, { bold: true, color: "#ffd66b" }));
       items.push(T(158, y + 7.7, r.plat, 5.8, { bold: true, color: "#fff" }));
     });
-    return draw(172, H, items);
+    return { h: H, items: y0 ? items.map((it) => shiftY(it, y0)) : items };
   }
 
   // 列車の 時刻(駅を 横に、電車を たてに)
@@ -640,30 +652,46 @@
       for (let t = 0; t < 400; t++) {
         const pl = rng.shuffle(R.plats && R.plats.length > keys.length ? R.plats : Array.from({ length: Math.max(3, keys.length + 1) }, (_, i) => i + 1)), plat = Object.fromEntries(keys.map((k, i) => [k, pl[i]])), h0 = rng.int(7, 19);
         const useT = p.mode !== "read" && R.tgt?.dir && t < 250;
-        const mix = p.mode === "mix" && keys.length > 1, dir = useT ? R.tgt.dir : pickDir(rng, R);
-        let trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
-        trains.sort((a, b) => a.dep - b.dep);
-        const now = trains[0].dep - rng.int(3, 15);
-        const rows = trains.slice(0, 4).map((x) => ({ ...x, plat: x.ltd && !mix ? pl[2] : plat[x.dir] }));
+        const dir = useT ? R.tgt.dir : pickDir(rng, R), D = R.dirs[dir];
+        // 2つ:乗る 方面と 反対の 方面の 発車案内(同じ 線の 方面を さきに)
+        const base = (k) => k.replace(/g\d+$/, ""), others = keys.filter((k) => base(k) !== base(dir)), opp = String(p.ban) === "2" && others.length ? (others.find((k) => R.dirs[k].line === D.line) || rng.pick(others)) : null;
+        const mix = !opp && p.mode === "mix" && keys.length > 1;
         const three = p.mode === "mix";
+        let rows, fig, boards = null;
+        if (opp) {
+          const mk = (k) => { const tr = makeTrains(rng, R, k, h0, 3, { ltd: true, many: true }); tr.sort((a, b) => a.dep - b.dep); return tr.slice(0, 4).map((x) => ({ ...x, plat: plat[x.dir] })); };
+          const bd = rng.shuffle([dir, opp]).map((k) => ({ k, rows: mk(k) }));
+          rows = bd.flatMap((b) => b.rows).sort((a, b) => a.dep - b.dep);
+          boards = bd.map((b) => ({ title: R.dirs[b.k].label, mark: R.lines[R.dirs[b.k].line], rows: b.rows }));
+        } else {
+          const trains = mix ? keys.flatMap((k) => makeTrains(rng, R, k, h0, 2, { ltd: true })) : makeTrains(rng, R, dir, h0, 3, { ltd: true, many: true });
+          trains.sort((a, b) => a.dep - b.dep);
+          rows = trains.slice(0, 4).map((x) => ({ ...x, plat: x.ltd && !mix ? pl[2] : plat[x.dir] }));
+        }
+        const now = rows[0].dep - rng.int(3, 15);
         if (new Set(rows.map((x) => x.dep)).size !== rows.length) continue;
-        const D = R.dirs[dir];
-        const title = mix ? `{発車案内|はっしゃあんない}　${eki(R.from)}` : D.label, mark = mix ? null : R.lines[D.line];
-        const fig = boardFig(R, title, mark, rows);
+        if (opp) fig = boardsFig(boards);
+        else {
+          const title = mix ? `{発車案内|はっしゃあんない}　${eki(R.from)}` : D.label, mark = mix ? null : R.lines[D.line];
+          fig = boardFig(R, title, mark, rows);
+        }
+        const AN = opp ? "2つの発車案内" : "発車案内";
         const meta = { eki: ek, rows: rows.map((x) => [x.dep, x.ltd, x.dir, x.d.reach, x.plat, x.d.k, x.d.skip || []]) };
-        const key = `ktb:${meta.eki}:${p.mode}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
+        const key = `ktb:${meta.eki}:${p.mode}${opp ? "2" : ""}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
         if (p.mode === "read") {
           const r = rng.pick(rows), [h, m] = HM(r.dep);
-          return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の発車案内です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
+          return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の${AN}です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,
             ans: `${r.plat}番　${kindP(r)}`, fills: [String(r.plat), kindR(r)], meta: { ...meta, ask: "read", pick: r.dep } });
         }
-        const sd = useT ? R.tgt.dir : mix ? rng.pick(keys) : dir, SD = R.dirs[sd], ti = useT ? R.tgt.i : rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
+        const sd = useT ? R.tgt.dir : mix || opp ? rng.pick(opp ? [dir, opp] : keys) : dir, SD = R.dirs[sd], ti = useT ? R.tgt.i : rng.int(0, SD.sta.length - 1), tgt = SD.sta[ti];
         const ok = (x) => x.dir === sd && !x.ltd && reaches(x, ti);
         const ai = rows.findIndex(ok);
         const canTrick = rows.some((x) => x.ltd || x.dir !== sd || !reaches(x, ti));
         if (ai < 0 || canTrick && ai < (three ? 2 : 1)) continue;
+        // 2つの ときは、反対の 方面にも 同じ 駅へ 行く 電車が ない ように(行き先の 駅が 両方に ある 環状線 など)
+        if (opp && rows.some((x) => { if (x.dir === sd || x.ltd) return false; const j = R.dirs[x.dir].sta.findIndex((s2) => s2.k === tgt.k); return j >= 0 && reaches(x, j); })) continue;
         const ans = rows[ai], [h, m] = HM(ans.dep);
-        const head = `${eki(R.from)}の発車案内です。今、${tm(now)}です。${eki(tgt)}へ行きます。${rows.some((x) => x.ltd) ? "特急には乗りません。" : ""}${skipNote(rows.filter((x) => x.dir === sd), ti, tgt)}[[br]]`;
+        const head = `${eki(R.from)}の${AN}です。今、${tm(now)}です。${eki(tgt)}へ行きます。${rows.some((x) => x.ltd) ? "特急には乗りません。" : ""}${skipNote(rows.filter((x) => x.dir === sd), ti, tgt)}[[br]]`;
         const meta2 = { ...meta, ask: p.mode, sd, ti, ans: ans.dep };
         if (!three) return P({ key: key + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻と、のりばを書きましょう。[[br]]出る時刻　${TBOX}　　のりば　${BX(16)}番`, ans: `${h}時${m}分　${ans.plat}番`, fills: [h, m, String(ans.plat)], meta: meta2 });
         return P({ key: key + sd + ti, noBox: true, figure: fig, text: `${head}乗る電車の出る時刻・行き先・のりばを書きましょう。[[br]]出る時刻${TBOX}　行き先${BX(26)}ゆき　のりば${BX(12)}番`, ans: `${h}時${m}分　${nm(ans.d)}ゆき　${ans.plat}番`, fills: [h, m, nm(ans.d), String(ans.plat)], meta: meta2 });
