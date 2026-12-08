@@ -850,8 +850,9 @@
   }
   // ===== JR の 会社を またぐ 道と 運賃(JR西日本・JR東海・JR東日本。2026年3月からの 通算加算方式) =====
   // 運賃 = 全部の キロの 基準額(JR東海・JR西日本の 表) + JR東日本の 区間の キロの 加算額
-  const JR3 = ["JR", "JRC", "JRE"];
-  const JR3B = new Set(["米原", "亀山", "猪谷", "新宮", "熱海", "塩尻", "甲府", "辰野", "国府津", "南小谷"]);
+  // JR西日本・JR東海・JR東日本と、JR四国(児島で)・JR九州(下関で)。JR北海道は 新幹線が ないので まだ
+  const JR3 = ["JR", "JRC", "JRE", "JRS", "JRK"];
+  const JR3B = new Set(["米原", "亀山", "猪谷", "新宮", "熱海", "塩尻", "甲府", "辰野", "国府津", "南小谷", "児島", "下関"]);
   const JRE_ADD = [[10, 10], [30, 20], [35, 30], [45, 40], [60, 50], [70, 60], [80, 70], [90, 80], [100, 100], [260, 110], [380, 220], [520, 330], [9999, 440]];
   const JRE_ADD_CHIHO = [[10, 10], [28, 20], [32, 30], [41, 40], [55, 50], [64, 60], [73, 70], [90, 80], [100, 100], [260, 110], [380, 220], [520, 330], [9999, 440]];
   // 幹線・地方交通線の キロ(0.1km)から:幹線だけ/地方交通線だけ/またがり(10km までは 営業キロ、それより 長いと 地方交通線は 1.1ばい)
@@ -863,13 +864,22 @@
     const conv = kan && chiho && kan + chiho > 100;
     const pk = parts.map((g) => { let k = 0, c = 0; for (const e of g.edges) LINES[e.line].kind === "chiho" ? c += e.km : k += e.km; return conv ? k + Math.ceil(c * 11 / 10 - 1e-9) : k + c; });
     const km = pk.reduce((a, b) => a + b, 0), tbl = !chiho || conv ? JRC_A : JRC_B, base = band(tbl, km);
-    let ek = 0, ec = 0;
-    for (const g of parts) if (g.co === "JRE") for (const e of g.edges) LINES[e.line].kind === "chiho" ? ec += e.km : ek += e.km;
-    const ekm = ek + ec ? (ek ? calcKm(ek, ec) : ec) : 0, add = ekm ? (ek ? band(JRE_ADD, ekm) : band(JRE_ADD_CHIHO, ekm)) : 0;
+    // 加算額:JR東日本(通算加算方式の 表)、JR四国・JR九州(その 会社の 表と JR東海・西日本の 表の 差。旅客営業規則 第85条)
+    const adds = [];
+    for (const co of ["JRE", "JRS", "JRK"]) {
+      let k = 0, c = 0;
+      for (const g of parts) if (g.co === co) for (const e of g.edges) LINES[e.line].kind === "chiho" ? c += e.km : k += e.km;
+      if (!(k + c)) continue;
+      let yen, km2;
+      if (co === "JRE") km2 = k ? calcKm(k, c) : c, yen = k ? band(JRE_ADD, km2) : band(JRE_ADD_CHIHO, km2);
+      else { km2 = k + Math.ceil(c * 11 / 10 - 1e-9); const own = co === "JRS" ? JRS_T : JRK_T; yen = Math.max(0, band(own, km2) - band(JRC_A, km2)); }
+      if (yen) adds.push({ co, km: km2, yen, name: ruby(CO[co].name.trim()) });
+    }
+    const add = adds.reduce((a, x) => a + x.yen, 0), ekm = adds.find((x) => x.co === "JRE")?.km || 0;
     // 運賃表(まわりの 5行):[から km, まで km, 円]
     const K = Math.max(1, Math.ceil(km / 10 - 1e-9)), i = tbl.findIndex(([lim]) => K <= lim), lo = Math.max(0, Math.min(i - 2, tbl.length - 5));
     const rows = tbl.slice(lo, lo + 5).map(([lim, y], j) => [(lo + j ? tbl[lo + j - 1][0] : 0) + 1, lim, y]);
-    return { base, add, fare: base + add, kan, chiho, conv, pk, km, K, ekm, rows, chihoT: tbl === JRC_B };
+    return { base, add, adds, fare: base + add, kan, chiho, conv, pk, km, K, ekm, rows, chihoT: tbl === JRC_B };
   };
   // 区間の おもな 線(名前ごとに まとめ、短い つなぎの 線は 書かない)
   const mainLines = (edges) => {
@@ -879,9 +889,9 @@
     return [...km.entries()].filter(([, x]) => x.km >= Math.min(300, tot * 0.12)).map(([n, x]) => ({ id: x.id, name: ruby(n), color: LINES[x.id].color, mark: LINES[x.id].mark || "" }));
   };
   // 遠くへ 行く ときに 人が ふつう 通る 道(特急・新幹線の 通る 幹線)を えらぶ ための 重み。地方交通線と、遠回りの ローカル線は 遠いと みなす
-  const JR_SLOW = new Set(["草津線", "関西線", "関西本線", "小浜線", "高山本線", "太多線", "紀勢本線", "身延線", "飯田線", "大糸線"]);
+  const JR_SLOW = new Set(["草津線", "関西線", "関西本線", "小浜線", "高山本線", "太多線", "紀勢本線", "身延線", "飯田線", "大糸線", "山陰本線", "肥薩線", "吉都線", "加古川線", "播但線"]);
   const plainName = (n) => String(n || "").replace(/\{([^|{}]+)\|[^{}]*\}/g, "$1").replace(/\u0001([^\u0002]*)\u0002[^\u0003]*\u0003/g, "$1");
-  const jrRoute = (e) => cost(e) * (LINES[e.line].kind === "chiho" ? 1.5 : 1) * (JR_SLOW.has(plainName(LINES[e.line].name)) ? 1.4 : 1);
+  const jrRoute = (e) => cost(e) * (LINES[e.line].kind === "chiho" ? 1.5 : 1) * (JR_SLOW.has(plainName(LINES[e.line].name)) ? 2 : 1);
   // X から T へ、JR の 会社を またいで 行く 道(さかいの 駅で つなぐ)。parts:[{ co, sta, edges }]
   function jr3Path(X, T, As, Bs) {
     const goal = new Set(Bs.map((c) => `${c}|${T}`)), dist = new Map(), prev = new Map(), h = Heap();

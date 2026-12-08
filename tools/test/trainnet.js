@@ -121,7 +121,7 @@ if (bad) process.exit(1);
 {
   const { jr3 } = kurashiLib.trainNet;
   let jb = 0;
-  for (const [h, t, want] of [["松本", "糸魚川", 2050], ["西舞鶴", "名古屋", 4510], ["西舞鶴", "東京", 9900], ["大阪", "新宿", 9020], ["米原", "大垣", null]]) {
+  for (const [h, t, want] of [["松本", "糸魚川", 2050], ["西舞鶴", "名古屋", 4510], ["西舞鶴", "東京", 9900], ["大阪", "新宿", 9020], ["米原", "大垣", null], ["岡山", "高松(JR四国)", 1550], ["広島", "博多", 5890], ["京都", "松山", 7700]]) {
     const R = jr3(h, t), got = R ? R.fare : null;
     if (got !== want) { jb++; console.log("NG jr3", h, t, got, want); }
   }
