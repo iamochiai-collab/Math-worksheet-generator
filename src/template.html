@@ -581,6 +581,13 @@ button.nw-row:hover { background: #fff3c9; }
 .nw-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw-tag.nog { background: #a08a40; }
 .nw-go { flex: none; font-size: 12px; font-weight: bold; color: #2f8a96; white-space: nowrap; }
+.nw-req { display: flex; align-items: center; gap: 8px; margin: 6px 6px 2px 0; padding: 6px 10px; border: 1.5px solid #2f8a96; border-radius: 10px; background: #fff; color: #1f2a40; text-decoration: none; }
+.nw-req:hover { background: #eef8f9; }
+.nw-req-ic { flex: none; font-size: 18px; color: #2f8a96; }
+.nw-req-t { flex: 1; min-width: 0; font-weight: bold; font-size: 13px; line-height: 1.35; }
+.nw-req-t small { display: block; font-weight: normal; font-size: 11px; color: #666; }
+.foot-req { margin-left: 12px; color: #2f6db5; }
+.foot-req[hidden] { display: none; }
 @media (max-width: 600px) {
   .nw-row { flex-wrap: wrap; row-gap: 2px; }
   .nw-go { margin-left: auto; }
@@ -1269,7 +1276,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 </details>
 <div class="preview" id="preview"></div>
 <nav class="pager" id="pager" aria-label="ページ" hidden></nav>
-<footer class="site-footer">算数プリント <span id="versionFoot">{{VERSION}}</span></footer>
+<footer class="site-footer">算数プリント <span id="versionFoot">{{VERSION}}</span><a id="footReq" class="foot-req" target="_blank" rel="noopener" hidden>プリントの リクエスト</a></footer>
 <script>
 (() => {
   // src/core/rng.js
@@ -41643,7 +41650,18 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // ★ 機能を 足したら ここにも 1行 足すこと。国語プリントと おなじく、かならず 学年の タグと「つくる ›」(g・unit・sub・kind)か tag を つける
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
+  // プリントの リクエスト(Google フォーム)。URL を 入れると ホームの「あたらしく なったこと」の下と フッターに ボタンが 出る。空なら 出ない
+  var REQUEST_URL = "";
+  function renderRequest() {
+    const ok = /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/.test(REQUEST_URL);
+    const f = $("footReq");
+    if (f) { f.hidden = !ok; if (ok) f.href = REQUEST_URL; }
+    return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
+  }
   var CHANGES = [
+    { d: "26/12/08", t: "ロゴと サイトの アイコン(ブラウザの タブ・スマホの ホーム画面)を ロボットの 絵に しました", tag: "ホーム" },
+    { d: "26/12/08", t: "1年「とけい」の「めもりは なんぷん」の とけいを 大きく しました", g: 1, unit: "g1-16", sub: 6, kind: "figure" },
+    { d: "26/12/08", t: "タブレットで とく:メダルは ぜんぶ せいかいの ときだけ もらえるように しました", tag: "タブレット", hw: 1 },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」に「特急に乗る」(乗車券と特急券。特急料金表・繁忙期・こども)を足しました", g: 28, unit: "s28-12", sub: 6, kind: "word" },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」の「会社を乗りかえる」に、乗りかえ駅の時刻表を見て乗れる電車・着く時刻を答える問題を足しました", g: 28, unit: "s28-12", sub: 5, kind: "word" },
     { d: "26/12/08", t: "くらしの数学「電車に乗ろう」で、JRの会社をまたぐ駅(西舞鶴から名古屋・東京など)のきっぷ代の問題が作れるようになりました。名鉄・北総線の駅もえらべます", g: 28, unit: "s28-12", sub: 1, kind: "word" },
@@ -41731,7 +41749,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const inner = `<span class="nw-date">${esc2(c.d)}</span>${tag ? `<span class="nw-tag${c.g != null ? ` g${c.g}` : " nog"}">${esc2(tag)}</span>` : ""}<span class="nw-text">${esc2(c.t)}</span>`;
       const link = c.domain || u2 || c.hw;
       return `<li>${link ? `<button type="button" class="nw-row" data-ci="${i}" title="${esc2(full)}"${u2 ? ` data-g="${c.g}" data-unit="${c.unit}" data-kind="${c.kind}" data-sub="${c.sub || 0}"` : ""}>${inner}<span class="nw-go">${c.domain || c.hw ? "ひらく" : "つくる"} ›</span></button>` : `<div class="nw-row">${inner}</div>`}</li>`;
-    }).join("")}</ul>`;
+    }).join("")}</ul>${renderRequest()}`;
   }
   function goChange(c) {
     if (c.hw) { if (hw) hwListOpen(); else hwStartOpen(); return; }
@@ -42359,7 +42377,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     $("svMain").hidden = true;
     end.hidden = false;
     const wrong = SV.qs.filter((_, i) => !SV.res[i]);
-    end.innerHTML = `<div class="sv-top"><div class="chara chara-${r >= 0.8 ? "banzai" : r >= 0.5 ? "maru" : "cheer"}" aria-hidden="true"></div><img class="sv-medal" src="{{UI:ic_medal}}" alt="さいごまで できたね"></div>
+    end.innerHTML = `<div class="sv-top"><div class="chara chara-${r >= 0.8 ? "banzai" : r >= 0.5 ? "maru" : "cheer"}" aria-hidden="true"></div>${r === 1 ? '<img class="sv-medal" src="{{UI:ic_medal}}" alt="ぜんぶ せいかいの メダル">' : ""}</div>
       <h2>${r === 1 ? "ぜんぶ せいかい！" : r >= 0.8 ? "よく できました！" : r >= 0.5 ? "がんばったね！" : "つぎも がんばろう！"}</h2>
       <div class="sv-score">${n}もん中 ${ok}もん せいかい</div>
       <div class="sv-marks">${SV.res.map((x) => `<span class="${x ? "o" : "x"}">${x ? "○" : "×"}</span>`).join("")}</div>

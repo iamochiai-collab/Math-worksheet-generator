@@ -153,18 +153,18 @@ var g1Clock2 = (() => {
         if (picks.length < p.n) continue;
         if (p.mode === "mix" && picks.filter((m) => m % 5).length < 4) continue;
         picks.sort((a, b) => a - b);
-        const R = 40, cx = 88, cy = 69, items = clockItems(cx, cy, R, 0, { hour: false, minute: false }), keys = [];
+        const R = 50, cx = 81, cy = 74.5, items = clockItems(cx, cy, R, 0, { hour: false, minute: false }), keys = [];
         for (const m of picks) {
-          const [x1, y1] = at(cx, cy, m * 6, R + 1.2), [x2, y2] = at(cx, cy, m * 6, R + 13);
+          const [x1, y1] = at(cx, cy, m * 6, R + 1.2), [x2, y2] = at(cx, cy, m * 6, R + 11);
           items.push({ t: "line", x1: x2, y1: y2, x2: x1, y2: y1, w: 0.6, lead: true });
           const ang = m * 6 * Math.PI / 180, ux = Math.sin(ang), uy = -Math.cos(ang);
           items.push({ t: "poly", pts: [[x1, y1], [x1 + ux * 2.6 - uy * 1.3, y1 + uy * 2.6 + ux * 1.3], [x1 + ux * 2.6 + uy * 1.3, y1 + uy * 2.6 - ux * 1.3]], w: 0, fill: "black", lead: true });
-          const [bx, by] = at(cx, cy, m * 6, R + 22), bw = 20, bh = 8.4;
+          const [bx, by] = at(cx, cy, m * 6, R + 19), bw = 20, bh = 8.4;
           items.push({ t: "poly", pts: [[bx - bw / 2, by - bh / 2], [bx + bw / 2, by - bh / 2], [bx + bw / 2, by + bh / 2], [bx - bw / 2, by + bh / 2]], w: 0.45, fill: "white", lead: true });
           items.push({ t: "text", x: bx + bw / 2 - 1.2, y: by + 1.3, s: fun2(m), size: 3.3, anchor: "end" });
           keys.push({ t: "text", x: bx - 2.6, y: by + 1.6, s: String(m), size: 4.6, color: RED, bold: true });
         }
-        const fig = { type: "draw", w: 176, h: 138, items, scaleK: 1.4 };
+        const fig = { type: "draw", w: 162, h: 149, items, scaleK: 1 };
         return {
           key: `ctk:${p.mode}:${picks.join(",")}`,
           softKey: picks.join(","),
