@@ -457,40 +457,23 @@
   function boardsFig(boards, side) {
     const items = [];
     if (side) {
-      // 横に ならべる:はばを 半分に した 板
-      const bs = boards.map((bd, i) => boardSmall(bd.title, bd.mark, bd.rows, i * 88, 84));
+      // 横に ならべる:同じ 形の 板を 小さく(よこ 84/172、たて 0.7、字 0.65)
+      const sx = 84 / 172, sy = 0.7, st = 0.65;
+      const sc = (it, x0) => {
+        const o = { ...it };
+        if (o.pts) o.pts = o.pts.map(([x, y]) => [x0 + x * sx, y * sy]);
+        if (o.t === "text") o.x = x0 + o.x * sx, o.y *= sy, o.size = Math.max(o.size * st, 1.9);
+        if (o.t === "line") o.x1 = x0 + o.x1 * sx, o.x2 = x0 + o.x2 * sx, o.y1 *= sy, o.y2 *= sy;
+        if (typeof o.w === "number") o.w *= 0.7;
+        return o;
+      };
+      const bs = boards.map((bd, i) => { const b = boardItems(bd.title, bd.mark, bd.rows, 0); return { h: b.h * sy, items: b.items.map((it) => sc(it, i * 88)) }; });
       bs.forEach((b) => items.push(...b.items));
       return draw(172, Math.max(...bs.map((b) => b.h)), items);
     }
     let y = 0;
     for (const bd of boards) { const b = boardItems(bd.title, bd.mark, bd.rows, y); items.push(...b.items); y += b.h + 4; }
     return draw(172, y - 4, items);
-  }
-  // はばの せまい 発車案内(横に 2つ ならべる とき)。列車名は 種別の 下に 小さく
-  function boardSmall(title, mark, rows, x0, W) {
-    const rowH = 11, top = 16.5, H = top + rows.length * rowH + 2, items = [];
-    items.push(rect(x0 + 0.5, 0.5, W - 1, H - 0.5, { w: 1.2, fill: "#1d1d1d" }));
-    if (mark) items.push(...markBox(x0 + 3, 3.2, mark, 5.5));
-    const tn = plainN(title);
-    items.push(T(x0 + (mark ? 10.5 : 4), 8.3, title, Math.min(4.2, (W - (mark ? 13 : 6)) / Math.max(1, tn)), { anchor: "start", bold: true, color: "#fff" }));
-    const hy = 14.6, hc = { color: "#c9c9c9" }, cK = x0 + 11, cT = x0 + 33, cD = x0 + 57, cP = x0 + 76.5;
-    items.push(T(cK, hy, "{種別|しゅべつ}", 2.6, hc), T(cT, hy, "{時刻|じこく}", 2.6, hc), T(cD, hy, "{行先|ゆきさき}", 2.6, hc), T(cP, hy, "のりば", 2.6, hc));
-    rows.forEach((r, i) => {
-      const y = top + i * rowH;
-      items.push(line(x0 + 2, y + rowH - 0.3, x0 + W - 2, y + rowH - 0.3, 0.25, { color: "#444" }));
-      const bx = [x0 + 3, y + 1.4, 16, 6.6];
-      if (r.ltd) items.push(rect(...bx, { w: 0, fill: "#c62d32" }));
-      else if (r.d.kind) items.push(rect(...bx, { w: 0, fill: "#e07b00" }));
-      else items.push(rect(...bx, { w: 0.5, color: "#fff", fill: "none" }));
-      const kl = r.ltd ? 2 : [...(r.d.kind || "普通")].length;
-      items.push(T(cK, y + 6.3, kindR(r), kl <= 2 ? 3.6 : kl === 3 ? 3.3 : kl === 4 ? 3 : kl === 5 ? 2.6 : 2.2, { bold: true, color: "#fff" }));
-      if ((r.ltd || r.d.kind) && r.d.name) items.push(T(cK, y + 10.2, r.d.name, Math.min(2.4, 17 / Math.max(1, plainN(r.d.name))), { color: "#ddd" }));
-      items.push(T(cT, y + 7.6, clock(r.dep), 5, { bold: true, color: "#fff" }));
-      const dn = [...r.d.k].length;
-      items.push(T(cD, y + 7.5, nmF(r.d), dn <= 3 ? 4.4 : dn <= 5 ? 3.6 : Math.min(3.2, 25 / dn), { bold: true, color: "#ffd66b" }));
-      items.push(T(cP, y + 7.6, r.plat, 5, { bold: true, color: "#fff" }));
-    });
-    return { h: H, items };
   }
   function boardItems(title, mark, rows, y0) {
     const rowH = 9.6, top = 17, H = top + rows.length * rowH + 2.5, items = [];
