@@ -111,14 +111,22 @@ for k, v in sd.items():
     spans = v if isinstance(v[0], list) else [v]
     alive = any(s[0] and s[0] <= TODAY and (not s[1] or s[1] > TODAY) for s in spans if isinstance(s, list) and len(s) >= 2)
     stopst[(r_, n_)] = 'open_stop' if alive else 'close_stop'
-def extract(ops):
+def seqpath(r):
+    # 計統に 駅の じゅん(seq)が あれば、そのとおりに 通る(大江戸線の 輪 など)
+    line = r['line']; p = []
+    for a_, b_ in zip(r['seq'], r['seq'][1:]):
+        q = path(a_, b_, byline[line])
+        if q is None: return None
+        p += q
+    return p
+def extract(ops, use_seq=False):
     ops = set(ops)
     out = {}
     for rid, r in routes.items():
         line = r['line']
         if r.get('old'): continue
         # いま 走っている 線を 先に(古い 線路を 通らないように)。両はしが 廃止なら 古い 線路も 入れて さがし、生きている 区間を 取り出す
-        p = path(r['from'], r['to'], [edges[x] for x, v in live.items() if v[0] == line]) or path(r['from'], r['to'], byline[line])
+        p = (use_seq and r.get('seq') and seqpath(r)) or path(r['from'], r['to'], [edges[x] for x, v in live.items() if v[0] == line]) or path(r['from'], r['to'], byline[line])
         if p is None: continue
         ok = lambda x: x in live and live[x][0] == line and live[x][1] in ops and len(live[x]) == 2
         seq = [r['from']]

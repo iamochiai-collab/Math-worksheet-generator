@@ -58,7 +58,7 @@ for co, op in OPS.items():
     raw = N.extract([op])
     # 同じ 線が とちゅうで 切れて いるとき(ほかの 会社と 共用の 線路・データの 都合)、すきまが 20km までなら つなぐ
     base_of = lambda rid: rid.split('#')[0]
-    VIA = {('七飯', '大沼'): '新函館北斗'}
+    VIA = {('七飯', '大沼'): '新函館北斗', ('陸前大塚', '陸前小野'): '野蒜'}
     groups = collections.defaultdict(list)
     for rid in raw: groups[base_of(rid)].append(rid)
     G = collections.defaultdict(dict)

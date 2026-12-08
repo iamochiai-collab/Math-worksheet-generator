@@ -71,3 +71,11 @@ part5b_trainnet.js の `KINKI`(路線・駅・営業キロ・よみ・市内の�
 - `node tools/kinki/dump_sta.js sta_dump.json` → `NORIORI_DATA=noriori/data python3 -I tools/kinki/5_area.py sta_dump.json N03-21_210101.json` → part5b_trainnet2.js の `const A = ...;` に はる(pip の shapely が いる)。
   - N03-21_210101.json は smartnews-smri/japan-topography の data/municipality/geojson/s0010(国土数値情報 行政区域 2021)。出典:「国土数値情報(行政区域データ)」(国土交通省)を加工して作成。
   - 駅の 場所は noriori の source/positions。同じ 名前の 駅が いくつか あるときは、となりの 駅に 近い ほう。駅を ふやしたら 作りなおす。
+
+## 全国の 地下鉄・大手私鉄(2026-12)
+- `NORIORI_DATA=noriori/data python3 -I tools/kinki/6_national.py > priv2.json` → part5b_trainnet.js の `const PRIV_N = ...;` に はる。形は 3_private.py と 同じ(lines・yomi・services)。
+  - 会社ごとに C の co():noriori の 会社(ops)・路線(route → [id, 名前, 色, 運賃の グループ, しるし])・電車(services)。extra は 線路を いっしょに つかう ほかの 線(三田線の 目黒〜白金高輪 は 南北線)。
+  - 同じ 駅が 2回 出る 線(大江戸線)は 2つに 分ける。はしが 分岐点の 線は START で 本当の 始まりの 駅を 足す(江ノ島線 → 相模大野)。名前の 直しは RENAME・よみの 直しは YFIX。
+  - 運賃(きっぷ・おとな。2026-12):東京メトロ・都営・横浜・名古屋・札幌・仙台・福岡の 地下鉄・ゆいレール(2025-02)・東急・小田急・京王・京急・西武(2026-03)・相鉄・西鉄(2026-04)は 表。東武・京成・TX(2026-03)は IC の 1円 単位の 表を 10円に 切り上げ。加算運賃は part5b の PFARE。
+- 駅を ふやしたら、地図の データ(dump_sta.js → 5_area.py)も 作りなおす。
+

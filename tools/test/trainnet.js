@@ -2,6 +2,7 @@
 const fs = require('fs');
 global.kurashiLib = {};
 eval(fs.readFileSync(require('path').join(__dirname, '../../src/generators/tokushi/part5b_trainnet.js'), 'utf8'));
+eval(fs.readFileSync(require('path').join(__dirname, '../../src/generators/tokushi/part5b_trainnet2.js'), 'utf8'));
 const { fare } = kurashiLib.trainNet;
 const K = {
   東舞鶴: { 西舞鶴: 210, 真倉: 240, 梅迫: 330, 淵垣: 420, 綾部: 510, 高津: 590, 石原: 680, 福知山: 770, 山家: 680, 立木: 680, 安栖里: 770, 和知: 860 },
@@ -58,7 +59,13 @@ const PV = [
   ['JRE', '新宿', '八王子', 620], ['JRE', '東京', '西船橋', 350], ['JRE', '渋谷', '吉祥寺', 290], ['JRE', '仙台', '盛岡', 3520],
   ['JRC', '名古屋', '岐阜', 480], ['JRC', '名古屋', '豊橋', 1340], ['JRC', '名古屋', '大垣', 780], ['JRC', '名古屋', '西岐阜', 600], ['JRC', '岐阜', '大垣', 250], ['JRC', '名古屋', '多治見', 680],
   ['JRH', '札幌', '小樽', 800], ['JRS', '高松', '徳島', 1640], ['JRS', '高松', '松山', 3960], ['JRS', '高松', '高知', 3190], ['JRK', '博多', '小倉', 1510],
-  ['JR', '広島', '岡山', 3080], ['JR', '横川', '岡山', 3080], ['JR', '姫路', '手柄山平和公園', 150]
+  ['JR', '広島', '岡山', 3080], ['JR', '横川', '岡山', 3080], ['JR', '姫路', '手柄山平和公園', 150],
+  // 全国の 地下鉄・大手私鉄(2026-12。各社の 運賃表で たしかめた 表から。加算運賃も)
+  ['TMETRO', '渋谷', '浅草', 260], ['TOEI', '目黒', '西高島平', 380], ['ODAKYU', '新宿', '小田原', 910], ['KEIO', '新宿', '京王八王子', 410], ['TOKYU', '渋谷', '横浜', 310],
+  ['TOKYU', '長津田', 'こどもの国', 160], ['TOKYU', '日吉', '新横浜', 250], ['KEIKYU', '品川', '横浜', 350], ['KEIKYU', '品川', '羽田空港第1・第2ターミナル', 330], ['SEIBU', '池袋', '西武秩父', 800],
+  ['TOBU', '浅草', '東武日光', 1400], ['TOBU', '池袋', '川越', 490], ['KEISEI', '京成上野', '成田空港', 1060], ['KEISEI', '京成上野', 'ちはら台', 1000], ['SOTETSU', '横浜', '湘南台', 370],
+  ['SOTETSU', '新横浜', '海老名', 400], ['TX', '秋葉原', 'つくば', 1280], ['NISHITETSU', '西鉄福岡(天神)', '大牟田', 1140], ['YUI', '那覇空港', '首里', 360], ['NAGOSUB', '名古屋', '栄', 210],
+  ['SAPPOSUB', 'さっぽろ', '大通', 210], ['SENDSUB', '仙台', '泉中央', 310], ['FUKUSUB', '博多', '天神', 210], ['YOKOSUB', '横浜', 'あざみ野', 340]
 ];
 for (const [co, a, b, y] of PV) { n++; const f = fare(co, a, b), g = fare(co, b, a); if (f !== y || g !== f) { bad++; console.log('NG', co, a, b, f, g, y); } }
 console.log('私鉄 checked', n, 'bad', bad);
@@ -93,4 +100,16 @@ if (bad) process.exit(1);
   if (nul.length) { db++; console.log("NG build null", nul.slice(0, 20)); }
   console.log("dest bad", db, "stations", LIST.length);
   if (db) process.exitCode = 1;
+}
+// 会社を のりかえる 道(のりかえ駅と きっぷ代の 合計。null は 同じ 会社で 行ける・そばの 駅・行けない)
+{
+  const { cross } = kurashiLib.trainNet;
+  let xb = 0;
+  for (const [h, t, want] of [["西舞鶴", "四条", "京都:1910"], ["西舞鶴", "三条(京阪)", "東福寺:1930"], ["宮津", "四条", "福知山,京都:2440"], ["東舞鶴", "なんば", "大阪:2880"],
+    ["大阪", "京都河原町", null], ["札幌", "大通", null], ["東京", "渋谷(東急)", null], ["博多", "天神", null], ["西舞鶴", "那覇空港", null], ["西舞鶴", "金山(名古屋市営)", null]]) {
+    const R = cross(h, t), got = R ? `${R.segs.slice(0, -1).map((g) => g.to.k).join(",")}:${R.segs.reduce((a, g) => a + g.fare, 0)}` : null;
+    if (got !== want) { xb++; console.log("NG cross", h, t, got, want); }
+  }
+  console.log("cross bad", xb);
+  if (xb) process.exitCode = 1;
 }
