@@ -1028,6 +1028,8 @@
         if (!R) continue;
         // 時刻の 問題は 乗りかえ 1回の 道で(なければ かかる 時間の 問題に)
         if ((ask === "next" || ask === "arrive") && R.segs.length !== 2) { if (t < 20) continue; ask = ask === "next" ? "time" : "change"; }
+        // 時間の 問題は、ふつうの 電車で 2時間半 までの 区間だけ(遠い ところは 特急・新幹線で 行くので)
+        if (["time", "next", "arrive"].includes(ask) && R.segs.some((g) => g.min > 150)) { if (t < 20) continue; ask = ask === "time" ? "round" : "family"; }
         const segs = R.segs, fs = segs.map((g) => g.fare), tot = fs.reduce((a, b) => a + b, 0);
         const who = rng.pick(NAMES), X = segs[0].from, Z = segs[segs.length - 1].to;
         const via = segs.length === 2 ? `とちゅうの${eki(segs[0].to)}で、${segs[0].coName}から${segs[1].coName}に乗りかえます。`

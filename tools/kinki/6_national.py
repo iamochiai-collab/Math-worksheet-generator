@@ -136,9 +136,10 @@ co('KEISEI', ['o_keisei_electric_railway'], {
     'r_chiba_line': ['ks_chiba', '{千葉線|ちばせん}', '#0055a5', 'main', 'KS'],
     'r_chihara_line': ['ks_chihara', '{千原線|ちはらせん}', '#0055a5', 'chihara', 'KS'],
     'r_kanamachi_line': ['ks_kanamachi', '{金町線|かなまちせん}', '#0055a5', 'main', 'KS'],
-    'r_matsudo_line': ['ks_matsudo', '{松戸線|まつどせん}', '#ee86a7', 'main', 'KS']},
+    'r_matsudo_line': ['ks_matsudo', '{松戸線|まつどせん}', '#ee86a7', 'main', 'KS'],
+    'r_narita_airport_line': ['ks_sky', '{成田|なりた}スカイアクセス{線|せん}', '#ff7f00', 'sky', 'KS']},
     services=[['京成上野', '成田空港', 2], ['京成上野', '京成津田沼', 1], ['押上', '青砥', 2, {'aL': '西馬込'}], ['京成津田沼', 'ちはら台', 2], ['京成高砂', '京成金町', 2],
-              ['松戸', '京成津田沼', 2], ['京成成田', '東成田', 1]])
+              ['京成上野', '成田空港', 1, {'via': ['成田湯川'], 'rapid': 'アクセス特急', 'pass': ['新三河島', '町屋', '千住大橋', '京成関屋', '堀切菖蒲園', 'お花茶屋']}], ['松戸', '京成津田沼', 2], ['京成成田', '東成田', 1]])
 co('SOTETSU', ['o_sagami_railway'], {
     'r_sotetsu_main_line': ['so_main', '{相鉄本線|そうてつほんせん}', '#00539c', 'main', 'SO'],
     'r_izumino_line': ['so_izumino', 'いずみ{野線|のせん}', '#00539c', 'main', 'SO'],
