@@ -454,11 +454,43 @@
   }
   const shiftY = (it, dy) => { const o = { ...it }; if (o.pts) o.pts = o.pts.map(([x, y]) => [x, y + dy]); for (const k of ["y", "y1", "y2", "cy"]) if (typeof o[k] === "number") o[k] += dy; return o; };
   // 発車案内を 2つ(乗る 方面と 反対の 方面)。boards:[{ title, mark, rows }]
-  function boardsFig(boards) {
+  function boardsFig(boards, side) {
     const items = [];
+    if (side) {
+      // 横に ならべる:はばを 半分に した 板
+      const bs = boards.map((bd, i) => boardSmall(bd.title, bd.mark, bd.rows, i * 88, 84));
+      bs.forEach((b) => items.push(...b.items));
+      return draw(172, Math.max(...bs.map((b) => b.h)), items);
+    }
     let y = 0;
     for (const bd of boards) { const b = boardItems(bd.title, bd.mark, bd.rows, y); items.push(...b.items); y += b.h + 4; }
     return draw(172, y - 4, items);
+  }
+  // はばの せまい 発車案内(横に 2つ ならべる とき)。列車名は 種別の 下に 小さく
+  function boardSmall(title, mark, rows, x0, W) {
+    const rowH = 11, top = 16.5, H = top + rows.length * rowH + 2, items = [];
+    items.push(rect(x0 + 0.5, 0.5, W - 1, H - 0.5, { w: 1.2, fill: "#1d1d1d" }));
+    if (mark) items.push(...markBox(x0 + 3, 3.2, mark, 5.5));
+    const tn = plainN(title);
+    items.push(T(x0 + (mark ? 10.5 : 4), 8.3, title, Math.min(4.2, (W - (mark ? 13 : 6)) / Math.max(1, tn)), { anchor: "start", bold: true, color: "#fff" }));
+    const hy = 14.6, hc = { color: "#c9c9c9" }, cK = x0 + 11, cT = x0 + 33, cD = x0 + 57, cP = x0 + 76.5;
+    items.push(T(cK, hy, "{種別|しゅべつ}", 2.6, hc), T(cT, hy, "{時刻|じこく}", 2.6, hc), T(cD, hy, "{行先|ゆきさき}", 2.6, hc), T(cP, hy, "のりば", 2.6, hc));
+    rows.forEach((r, i) => {
+      const y = top + i * rowH;
+      items.push(line(x0 + 2, y + rowH - 0.3, x0 + W - 2, y + rowH - 0.3, 0.25, { color: "#444" }));
+      const bx = [x0 + 3, y + 1.4, 16, 6.6];
+      if (r.ltd) items.push(rect(...bx, { w: 0, fill: "#c62d32" }));
+      else if (r.d.kind) items.push(rect(...bx, { w: 0, fill: "#e07b00" }));
+      else items.push(rect(...bx, { w: 0.5, color: "#fff", fill: "none" }));
+      const kl = r.ltd ? 2 : [...(r.d.kind || "普通")].length;
+      items.push(T(cK, y + 6.3, kindR(r), kl <= 2 ? 3.6 : kl === 3 ? 3.3 : kl === 4 ? 3 : kl === 5 ? 2.6 : 2.2, { bold: true, color: "#fff" }));
+      if ((r.ltd || r.d.kind) && r.d.name) items.push(T(cK, y + 10.2, r.d.name, Math.min(2.4, 17 / Math.max(1, plainN(r.d.name))), { color: "#ddd" }));
+      items.push(T(cT, y + 7.6, clock(r.dep), 5, { bold: true, color: "#fff" }));
+      const dn = [...r.d.k].length;
+      items.push(T(cD, y + 7.5, nmF(r.d), dn <= 3 ? 4.4 : dn <= 5 ? 3.6 : Math.min(3.2, 25 / dn), { bold: true, color: "#ffd66b" }));
+      items.push(T(cP, y + 7.6, r.plat, 5, { bold: true, color: "#fff" }));
+    });
+    return { h: H, items };
   }
   function boardItems(title, mark, rows, y0) {
     const rowH = 9.6, top = 17, H = top + rows.length * rowH + 2.5, items = [];
@@ -654,7 +686,7 @@
         const useT = p.mode !== "read" && R.tgt?.dir && t < 250;
         const dir = useT ? R.tgt.dir : pickDir(rng, R), D = R.dirs[dir];
         // 2つ:乗る 方面と 反対の 方面の 発車案内(同じ 線の 方面を さきに)
-        const base = (k) => k.replace(/g\d+$/, ""), others = keys.filter((k) => base(k) !== base(dir)), opp = String(p.ban) === "2" && others.length ? (others.find((k) => R.dirs[k].line === D.line) || rng.pick(others)) : null;
+        const base = (k) => k.replace(/g\d+$/, ""), others = keys.filter((k) => base(k) !== base(dir)), opp = String(p.ban).startsWith("2") && others.length ? (others.find((k) => R.dirs[k].line === D.line) || rng.pick(others)) : null;
         const mix = !opp && p.mode === "mix" && keys.length > 1;
         const three = p.mode === "mix";
         let rows, fig, boards = null;
@@ -670,14 +702,14 @@
         }
         const now = rows[0].dep - rng.int(3, 15);
         if (new Set(rows.map((x) => x.dep)).size !== rows.length) continue;
-        if (opp) fig = boardsFig(boards);
+        if (opp) fig = boardsFig(boards, String(p.ban) === "2y");
         else {
           const title = mix ? `{発車案内|はっしゃあんない}　${eki(R.from)}` : D.label, mark = mix ? null : R.lines[D.line];
           fig = boardFig(R, title, mark, rows);
         }
         const AN = opp ? "2つの発車案内" : "発車案内";
         const meta = { eki: ek, rows: rows.map((x) => [x.dep, x.ltd, x.dir, x.d.reach, x.plat, x.d.k, x.d.skip || []]) };
-        const key = `ktb:${meta.eki}:${p.mode}${opp ? "2" : ""}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
+        const key = `ktb:${meta.eki}:${p.mode}${opp ? String(p.ban) : ""}:${rows.map((x) => `${x.dep}${x.d.k}${x.plat}`).join(",")}`;
         if (p.mode === "read") {
           const r = rng.pick(rows), [h, m] = HM(r.dep);
           return P({ key: key + r.dep, noBox: true, figure: fig, text: `${eki(R.from)}の${AN}です。${h}時${m}${fun(r.dep % 60 || 10)}に出る${yuki(r.d)}の電車は、何番のりばから出ますか。また、電車の種類(種別)は何ですか。[[br]]のりば　${BX(16)}番　　種類　${BX(26)}`,

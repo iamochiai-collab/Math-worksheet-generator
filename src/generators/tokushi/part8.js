@@ -6,7 +6,7 @@ tokushi.push(...kurashiGens);
   const u = (name, domain, ...from) => ({ name, domain, from: from.map(([id, label, kinds, extra]) => [id, null, { label, kinds, ...extra }]) });
   const TR = { options: kurashiLib.TRAIN_OPTS() };
   // 発車案内:1つ(乗る 方面だけ)か 2つ(反対の 方面も)
-  const TRB = { options: [...kurashiLib.TRAIN_OPTS(), { key: "ban", label: "発車案内の数", choices: [["1", "1つ(乗る方面だけ)"], ["2", "2つ(反対の方面も)"]] }] };
+  const TRB = { options: [...kurashiLib.TRAIN_OPTS(), { key: "ban", label: "発車案内の数", choices: [["1", "1つ(乗る方面だけ)"], ["2", "2つ(反対の方面も・たてに)"], ["2y", "2つ(反対の方面も・よこに)"]] }] };
   const D1 = "Ⅰ {自分|じぶん}の{身|み}の{回|まわ}りのこと", D2 = "Ⅱ {毎日|まいにち}の{生活|せいかつ}", D3 = "Ⅲ {楽|たの}しむ({余暇|よか})", D4 = "Ⅳ {生活|せいかつ}を{豊|ゆた}かに", D5 = "Ⅴ {将来|しょうらい}の{生活|せいかつ}に{向|む}けて";
   tokushiStages.push({
     key: 28, name: "くらしの数学", ruby: "くらしの{数学|すうがく}", short: "", btn: "くらし", part: "高等部", styleGrade: 6, fill: true,
