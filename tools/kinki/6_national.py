@@ -155,9 +155,40 @@ co('NISHITETSU', ['o_nishi_nippon_railroad'], {
     services=[['西鉄福岡(天神)', '西鉄久留米', 2], ['西鉄福岡(天神)', '大牟田', 1], ['西鉄福岡(天神)', '西鉄二日市', 1], ['西鉄二日市', '太宰府', 2], ['貝塚', '西鉄新宮', 2], ['宮の陣', '甘木', 1]])
 
 YFIX = {'下本郷': 'しもほんごう'}
+# 名鉄:運賃の グループは 線の 区分(A 営業キロ、B ×1.15、C ×1.25)
+co('MEITETSU', ['o_nagoya_railroad'], {
+    'r_nagoya_main_line': ['mt_main', '{名古屋本線|なごやほんせん}', '#d61c3a', 'A', 'NH'],
+    'r_toyokawa_line': ['mt_toyokawa', '{豊川線|とよかわせん}', '#d61c3a', 'C', 'TK'],
+    'r_nishio_line': ['mt_nishio', '{西尾線|にしおせん}', '#d61c3a', 'B', 'GN'],
+    'r_gamagori_line': ['mt_gamagori', '{蒲郡線|がまごおりせん}', '#d61c3a', 'B', 'GN'],
+    'r_mikawa_line': ['mt_mikawa', '{三河線|みかわせん}', '#d61c3a', 'C', 'MU'],
+    'r_toyota_line': ['mt_toyota', '{豊田線|とよたせん}', '#d61c3a', 'B', 'TT'],
+    'r_tokoname_line': ['mt_tokoname', '{常滑線|とこなめせん}', '#d61c3a', 'B', 'TA'],
+    'r_meitetsu_airport_line': ['mt_airport', '{空港線|くうこうせん}', '#d61c3a', 'B', 'TA'],
+    'r_chikko_line': ['mt_chikko', '{築港線|ちっこうせん}', '#d61c3a', 'B', 'TA'],
+    'r_kowa_line': ['mt_kowa', '{河和線|こうわせん}', '#d61c3a', 'B', 'KC'],
+    'r_chita_new_line': ['mt_chita', '{知多新線|ちたしんせん}', '#d61c3a', 'C', 'KC'],
+    'r_seto_line': ['mt_seto', '{瀬戸線|せとせん}', '#d61c3a', 'B', 'ST'],
+    'r_komaki_line': ['mt_komaki', '{小牧線|こまきせん}', '#d61c3a', 'B', 'KM'],
+    'r_inuyama_line': ['mt_inuyama', '{犬山線|いぬやません}', '#d61c3a', 'B', 'IY'],
+    'r_kakamigahara_line': ['mt_kakami', '{各務原線|かかみがはらせん}', '#d61c3a', 'B', 'KG'],
+    'r_hiromi_line': ['mt_hiromi', '{広見線|ひろみせん}', '#d61c3a', 'C', 'HM'],
+    'r_tsushima_line': ['mt_tsushima', '{津島線|つしません}', '#d61c3a', 'B', 'TB'],
+    'r_bisai_line': ['mt_bisai', '{尾西線|びさいせん}', '#d61c3a', 'C', 'TB'],
+    'r_takehana_line': ['mt_takehana', '{竹鼻線|たけはなせん}', '#d61c3a', 'C', 'TH'],
+    'r_hashima_line': ['mt_hashima', '{羽島線|はしません}', '#d61c3a', 'C', 'TH']},
+    services=[['豊橋', '名鉄岐阜', 2], ['名鉄名古屋', '豊橋', 1], ['名鉄名古屋', '名鉄岐阜', 1], ['国府', '豊川稲荷', 1], ['新安城', '吉良吉田', 1], ['吉良吉田', '蒲郡', 1],
+              ['知立', '碧南', 1], ['知立', '猿投', 1], ['赤池', '豊田市', 2], ['名鉄名古屋', '中部国際空港', 2, {'via': ['神宮前']}], ['名鉄名古屋', '河和', 1, {'via': ['太田川']}],
+              ['名鉄名古屋', '内海', 1, {'via': ['富貴']}], ['太田川', '河和', 1], ['栄町', '尾張瀬戸', 3], ['上飯田', '犬山', 2], ['名鉄名古屋', '新鵜沼', 2, {'via': ['岩倉']}],
+              ['名鉄岐阜', '新鵜沼', 2], ['犬山', '新可児', 1], ['新可児', '御嵩', 1], ['名鉄名古屋', '津島', 1, {'via': ['須ヶ口']}], ['弥富', '津島', 1], ['津島', '名鉄一宮', 1],
+              ['名鉄一宮', '玉ノ井', 1], ['笠松', '新羽島', 1], ['大江', '東名古屋港', 1]])
+co('HOKUSO', ['o_hokuso_railway'], {
+    'r_hokuso_line': ['hk_main', '{北総線|ほくそうせん}', '#00a0e9', 'main', 'HS']},
+    services=[['京成高砂', '印旛日本医大', 2, {'aL': '羽田空港第1・第2ターミナル'}], ['京成高砂', '印西牧の原', 1]])
+
 RENAME = {'新線新宿': '新宿'}
 # はしが 分岐点の 線の、ほんとうの 始まりの 駅(名前、よみ、次の 駅までの km)
-START = {'r_enoshima_line_odakyu': ['相模大野', 'さがみおおの', 1.5]}
+START = {'r_enoshima_line_odakyu': ['相模大野', 'さがみおおの', 1.5], 'r_inuyama_line': ['東枇杷島', 'ひがしびわじま', 1.8]}
 def other(e, n): return e['b'] if e['a'] == n else e['a']
 def station_seq(rid, extra, ops):
     r = N.routes[rid]; line = r['line']
@@ -206,7 +237,7 @@ def station_seq(rid, extra, ops):
             else: out = out + [[nm, kana, round(out[-1][2] + best2[1] + (k - out[-1][2]), 2), best2[0]]]
     if rid in START:
         nm, kana, d = START[rid]
-        out = [x for x in out if x[0] != '小田急相模原']
+        out = [x for x in out if x[0] not in ('小田急相模原', '西枇杷島', '東枇杷島')]
         out = [[nm, kana, out[0][2] - d, None]] + out
     return out
 

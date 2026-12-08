@@ -65,7 +65,11 @@ const PV = [
   ['TOKYU', '長津田', 'こどもの国', 160], ['TOKYU', '日吉', '新横浜', 250], ['KEIKYU', '品川', '横浜', 350], ['KEIKYU', '品川', '羽田空港第1・第2ターミナル', 330], ['SEIBU', '池袋', '西武秩父', 800],
   ['TOBU', '浅草', '東武日光', 1400], ['TOBU', '池袋', '川越', 490], ['KEISEI', '京成上野', '成田空港', 1060], ['KEISEI', '京成上野', 'ちはら台', 1000], ['SOTETSU', '横浜', '湘南台', 370],
   ['SOTETSU', '新横浜', '海老名', 400], ['TX', '秋葉原', 'つくば', 1280], ['NISHITETSU', '西鉄福岡(天神)', '大牟田', 1140], ['YUI', '那覇空港', '首里', 360], ['NAGOSUB', '名古屋', '栄', 210],
-  ['SAPPOSUB', 'さっぽろ', '大通', 210], ['SENDSUB', '仙台', '泉中央', 310], ['FUKUSUB', '博多', '天神', 210], ['YOKOSUB', '横浜', 'あざみ野', 340]
+  ['SAPPOSUB', 'さっぽろ', '大通', 210], ['SENDSUB', '仙台', '泉中央', 310], ['FUKUSUB', '博多', '天神', 210], ['YOKOSUB', '横浜', 'あざみ野', 340],
+  // 名鉄(2024-03。A・B・C の キロ、加算運賃、特定運賃)・北総(2022-10)
+  ['MEITETSU', '名鉄名古屋', '豊橋', 1270], ['MEITETSU', '名鉄名古屋', '中部国際空港', 980], ['MEITETSU', '名鉄名古屋', '内海', 1260], ['MEITETSU', '赤池', '豊田市', 520],
+  ['MEITETSU', '名鉄名古屋', '名鉄一宮', 400], ['MEITETSU', '金山', '名鉄一宮', 460], ['MEITETSU', '豊橋', '名鉄岐阜', 1670],
+  ['HOKUSO', '京成高砂', '千葉ニュータウン中央', 720], ['HOKUSO', '新鎌ヶ谷', '千葉ニュータウン中央', 480]
 ];
 for (const [co, a, b, y] of PV) { n++; const f = fare(co, a, b), g = fare(co, b, a); if (f !== y || g !== f) { bad++; console.log('NG', co, a, b, f, g, y); } }
 console.log('私鉄 checked', n, 'bad', bad);
@@ -106,10 +110,21 @@ if (bad) process.exit(1);
   const { cross } = kurashiLib.trainNet;
   let xb = 0;
   for (const [h, t, want] of [["西舞鶴", "四条", "京都:1910"], ["西舞鶴", "三条(京阪)", "東福寺:1930"], ["宮津", "四条", "福知山,京都:2440"], ["東舞鶴", "なんば", "大阪:2880"],
-    ["大阪", "京都河原町", null], ["札幌", "大通", null], ["東京", "渋谷(東急)", null], ["博多", "天神", null], ["西舞鶴", "那覇空港", null], ["西舞鶴", "金山(名古屋市営)", null]]) {
+    ["大阪", "京都河原町", null], ["札幌", "大通", null], ["東京", "渋谷(東急)", null], ["博多", "天神", null], ["西舞鶴", "那覇空港", null], ["西舞鶴", "金山(名古屋市営)", null], ["西舞鶴", "栄(名古屋市営)", "名古屋:4280"], ["大阪", "名鉄岐阜", null], ["京都", "名鉄岐阜", null]]) {
     const R = cross(h, t), got = R ? `${R.segs.slice(0, -1).map((g) => g.to.k).join(",")}:${R.segs.reduce((a, g) => a + g.fare, 0)}` : null;
     if (got !== want) { xb++; console.log("NG cross", h, t, got, want); }
   }
   console.log("cross bad", xb);
   if (xb) process.exitCode = 1;
+}
+// JR の 会社を またぐ 運賃(通算加算方式。松本〜糸魚川は JR東日本の パンフレットの 例)
+{
+  const { jr3 } = kurashiLib.trainNet;
+  let jb = 0;
+  for (const [h, t, want] of [["松本", "糸魚川", 2050], ["西舞鶴", "名古屋", 4070], ["西舞鶴", "東京", 9570], ["大阪", "新宿", 9020], ["米原", "大垣", null]]) {
+    const R = jr3(h, t), got = R ? R.fare : null;
+    if (got !== want) { jb++; console.log("NG jr3", h, t, got, want); }
+  }
+  console.log("jr3 bad", jb);
+  if (jb) process.exitCode = 1;
 }

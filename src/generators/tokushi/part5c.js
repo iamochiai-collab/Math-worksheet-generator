@@ -558,12 +558,76 @@
   // ===== 1 きっぷを 買う(運賃表) =====
   // こどもは 大人の 半分。JR は 10円より 下を 切り捨て、京都丹後鉄道は 切り上げ
   const child = (f, up) => (up ? Math.ceil : Math.floor)(f / 2 / 10) * 10;
+  // ===== JR の 会社を またいで 遠くの 駅へ(西舞鶴 → 名古屋・東京 など):全部の キロで 運賃表を 見る =====
+  const farKey = (p, rng) => {
+    if (!optOn(p.chaku) || optOn(p.jibun)) return null;
+    const t0 = String(p.chaku).trim(), h0 = optOn(p.hatsu) ? String(p.hatsu).trim() : "";
+    for (let k = 0; k < (NET.isRand(t0) || NET.isRand(h0) ? 6 : 1); k++) {
+      const h = NET.isRand(h0) ? NET.randSta(h0, rng) : h0 || "西舞鶴", t = NET.isRand(t0) ? NET.randSta(t0, rng) : t0;
+      if (h && t && NET.jr3(h, t)) return `${h}>${t}`;
+    }
+    return null;
+  };
+  function farFig(J) {
+    const parts = J.parts, n = parts.length, X0 = 14, X1 = 158, dx = (X1 - X0) / n, items = [], yL = 30;
+    const kmS = (v) => (v % 10 ? (v / 10).toFixed(1) : String(v / 10));
+    parts.forEach((g, i) => {
+      const xa = X0 + dx * i, xb = xa + dx, xm = (xa + xb) / 2;
+      items.push(line(xa, yL, xb, yL, 2.4, { color: g.lines[0]?.color || "#888" }));
+      items.push(T(xm, 17, g.coName, 3.6, { bold: true }));
+      const ln = g.lines.slice(0, 2).map((l) => l.name).join("・") + (g.lines.length > 2 ? "など" : "");
+      items.push(T(xm, 23.5, ln, plainN(ln) > 12 ? 2.5 : 3, {}));
+      items.push(T(xm, 47, `${kmS(g.km)}km`, 3.6, { bold: true }));
+    });
+    for (let i = 0; i <= n; i++) {
+      const x = X0 + dx * i, s2 = i < n ? parts[i].fromS : parts[n - 1].toS;
+      items.push({ t: "circle", cx: x, cy: yL, r: 2.1, w: 0.6, fill: "#fff" });
+      items.push(T(x, 39.5, nmF(s2), nmSize(s2, 4, 3.4, 2.8), { bold: true }));
+    }
+    items.push(T(5, 8, `{行|い}き{方|かた}(JRの {会社|かいしゃ}が かわる {駅|えき}は ●)`, 3.4, { anchor: "start", bold: true }));
+    for (let i = 1; i < n; i++) items.push({ t: "circle", cx: X0 + dx * i, cy: yL, r: 1.1, w: 0, fill: "#333" });
+    const conv = J.conv ? "{運賃計算|うんちんけいさん}キロ" : "{営業|えいぎょう}キロ";
+    items.push(T(86, 55, `${conv}は {全部|ぜんぶ}で ${kmS(J.km)}km　→　${J.K}km(1km{未満|みまん}は {切|き}り{上|あ}げ)`, 3.4, { bold: true }));
+    let y = 62;
+    if (J.cityTo || J.cityFrom) { items.push(T(86, y, `(${[J.cityFrom, J.cityTo].filter(Boolean).map((c) => `${c}{駅|えき}から`).join("・")}のキロで {計算|けいさん}します)`, 2.9, {})); y += 6; }
+    // 運賃表
+    const tx = 40, tw = 92, rh = 6.4;
+    items.push(rect(tx, y, tw, rh, { w: 0.4, fill: "#eef3f7" }), T(tx + tw / 2, y + 4.6, `JRの{運賃表|うんちんひょう}(${J.chihoT ? "{地方交通線|ちほうこうつうせん}" : "{幹線|かんせん}"}・{大人|おとな})`, 3.3, { bold: true }));
+    J.rows.forEach(([a, b, yen], i) => {
+      const yy = y + rh * (i + 1);
+      items.push(rect(tx, yy, tw, rh, { w: 0.4, fill: "#fff" }), line(tx + 52, yy, tx + 52, yy + rh, 0.4));
+      items.push(T(tx + 26, yy + 4.6, `${a}km〜${b}km`, 3.3, {}), T(tx + 72, yy + 4.6, `${comma(yen)}{円|えん}`, 3.4, { bold: true }));
+    });
+    y += rh * (J.rows.length + 1) + 3;
+    if (J.add) { items.push(T(86, y + 3, `JR{東日本|ひがしにほん}の {区間|くかん}(${J.ekm / 10 | 0 ? Math.ceil(J.ekm / 10) : 1}kmぶん)が あるので、{運賃表|うんちんひょう}の {金額|きんがく}に ${J.add}{円|えん} たします`, 3.1, { color: RED, bold: true })); y += 7; }
+    const H = y + 1;
+    return draw(172, H, [round(0.5, 0.5, 171, H - 1, 2, { w: 0.4, fill: "#f7f5ef" }), ...items]);
+  }
+  function farProblem(rng, p, ctx, fk, ask) {
+    const [h, t] = fk.split(">"), J = NET.jr3(h, t), f = J.fare, who = rng.pick(NAMES), fig = farFig(J);
+    const head = `${who}さんは、${eki(J.fromS)}から${eki(J.toS)}まで、JRで行きます。とちゅうでJRの会社がかわりますが、きっぷは1まいで買えます。きっぷ代は、全部のキロで運賃表を見て決めます。[[br]]`;
+    const meta = { far: fk, ask }, key = `ktf:far:${fk}:${ask}:${who}`, sk = `far:${fk}:${ask}`;
+    const oneF = J.add ? SA(`${comma(J.base)}＋${J.add}＝${comma(f)}`, `${comma(f)}円`) : `${comma(f)}円`;
+    if (ask === "one") return P({ key, text: `${head}大人1人のきっぷ代はいくらですか。`, figure: fig, lines: !!J.add, ans: oneF, softKey: sk, meta: { ...meta, want: f } });
+    const note = `大人1人の片道のきっぷ代は${comma(f)}円です。`;
+    if (ask === "round") return P({ key, text: `${head}${note}行きと帰り(往復)で、大人1人のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×2＝${comma(f * 2)}`, `${comma(f * 2)}円`), softKey: sk, meta: { ...meta, want: f * 2 } });
+    if (ask === "people") { const n = rng.int(2, 4); return P({ key: key + n, text: `${head}${note}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}×${n}＝${comma(f * n)}`, `${comma(f * n)}円`), softKey: sk, meta: { ...meta, n, want: f * n } }); }
+    const cf = child(f, false);
+    if (ask === "child") return P({ key, text: `${head}${note}こどものきっぷ代は、大人の半分です(1の位が5になるときは、1の位を切り捨てて0にします)。こども1人の片道のきっぷ代はいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(f)}÷2＝${comma(f / 2)} → ${comma(cf)}`, `${comma(cf)}円`), softKey: sk, meta: { ...meta, want: cf } });
+    const a = rng.int(1, 3), c = rng.int(1, 2), one = a * f + c * cf, cnote = `こどものきっぷ代は${comma(cf)}円です。`;
+    if (ask === "family") return P({ key: `${key}:${a}:${c}`, text: `${head}${note}${cnote}大人${a}人とこども${c}人で、往復します。きっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${comma(f)}×${a}＋${comma(cf)}×${c})×2＝${comma(one * 2)}`, `${comma(one * 2)}円`), softKey: sk, meta: { ...meta, a, c, want: one * 2 } });
+    const bill1 = [1000, 2000, 5000, 10000].find((b) => b > one + 20), nb = bill1 ? 1 : Math.ceil((one + 20) / 10000), bill = bill1 || nb * 10000;
+    return P({ key: `${key}:${a}:${c}`, text: `${head}${note}${cnote}大人${a}人とこども${c}人で行きます。片道のきっぷを${comma(bill / nb)}円さつ${nb}まいで買うと、おつりはいくらですか。`, figure: fig, lines: true, ans: SA(`${comma(bill)}－(${comma(f)}×${a}＋${comma(cf)}×${c})＝${comma(bill - one)}`, `${comma(bill - one)}円`), softKey: sk, meta: { ...meta, a, c, bill, want: bill - one } });
+  }
   const kTrainFare = {
     id: "t.kTrainFare",
     instruction: null,
     defaults: { asks: ["one"], eki: "maizuru" },
     levels: lv({ asks: ["one"] }, { asks: ["round", "people", "child"] }, { asks: ["change", "family", "change"] }),
     generate(rng, p, ctx) {
+      // 行き先が JR の ほかの 会社の 駅(西舞鶴 → 名古屋 など)
+      const fk = farKey(p, rng);
+      if (fk) return farProblem(rng, p, ctx, fk, pickAsk(rng, p, ctx));
       const ek = routeKey(p, rng), R = routeOf(ek), ask = pickAsk(rng, p, ctx);
       for (let t = 0; t < 200; t++) {
         // 行き先を えらんだときは 1問目は その駅、2問目からは ほかの 駅も(同じ 問題が ならばないように)
@@ -593,6 +657,13 @@
       throw new Error("きっぷの問題が作れない");
     },
     verify(pr) {
+      if (pr.meta.far) {
+        const m = pr.meta, J = NET.jr3(...m.far.split(">")), f = J && J.fare, cf = child(f, false);
+        const want = { one: f, round: f * 2, people: f * (m.n || 0), child: cf, family: (m.a * f + m.c * cf) * 2, change: m.bill - (m.a * f + m.c * cf) }[m.ask];
+        if (!J || want !== m.want || !(want > 0)) return "きっぷ代が合わない";
+        if (m.ask === "one" && J.rows.every(([a, b, y]) => y !== J.base)) return "運賃表に答えがない";
+        return hasAns(pr, comma(want));
+      }
       const m = pr.meta, f = fareOf(routeOf(m.eki), m.k), cf = child(f, routeOf(m.eki).childUp);
       const want = { one: f, round: f * 2, people: f * (m.n || 0), child: cf, family: (m.a * f + m.c * cf) * 2, change: m.bill - (m.a * f + m.c * cf) }[m.ask];
       if (want !== m.want || !(want > 0)) return "きっぷ代が合わない";
@@ -936,16 +1007,27 @@
     }
     return draw(172, H, items);
   }
+  const clockJ = (t) => { const [h, m] = HM(t); return `${h}時${m}分`; };
+  // のりかえ駅の 発車時刻(1行)
+  function depRowFig(B, deps) {
+    const items = [], n = deps.length, x0 = 6, cw = (160 - x0) / n;
+    items.push(rect(0.5, 0.5, 171, 23, { w: 0.4, fill: "#fff" }));
+    items.push(T(6, 7.5, `${nmF(B.from)}{駅|えき}の {時刻表|じこくひょう}(${B.coName}　${B.lines[0]?.name || ""}　${nmF(B.to)}{方面|ほうめん})`, 3.4, { anchor: "start", bold: true }));
+    deps.forEach((d, i) => { items.push(rect(x0 + cw * i, 11, cw, 10, { w: 0.4, fill: i % 2 ? "#f4f7fa" : "#fff" }), T(x0 + cw * i + cw / 2, 18, clock(d), 4.6, { bold: true })); });
+    return { h: 24, items };
+  }
   const kTrainCross = {
     id: "t.kTrainCross",
     instruction: null,
     defaults: { asks: ["sum"] },
-    levels: lv({ asks: ["sum"] }, { asks: ["round", "time", "people"] }, { asks: ["child", "family", "change"] }),
+    levels: lv({ asks: ["sum"] }, { asks: ["round", "time", "people", "next"] }, { asks: ["child", "family", "change", "arrive"] }),
     generate(rng, p, ctx) {
-      const ask = pickAsk(rng, p, ctx);
+      let ask = pickAsk(rng, p, ctx);
       for (let t = 0; t < 30; t++) {
         const key0 = crossKey(p, rng), [h, tg] = key0.split(">"), R = NET.cross(h, tg);
         if (!R) continue;
+        // 時刻の 問題は 乗りかえ 1回の 道で(なければ かかる 時間の 問題に)
+        if ((ask === "next" || ask === "arrive") && R.segs.length !== 2) { if (t < 20) continue; ask = ask === "next" ? "time" : "change"; }
         const segs = R.segs, fs = segs.map((g) => g.fare), tot = fs.reduce((a, b) => a + b, 0);
         const who = rng.pick(NAMES), X = segs[0].from, Z = segs[segs.length - 1].to;
         const via = segs.length === 2 ? `とちゅうの${eki(segs[0].to)}で、${segs[0].coName}から${segs[1].coName}に乗りかえます。`
@@ -960,6 +1042,19 @@
         if (ask === "people") {
           const n = rng.int(2, 4);
           return P({ key: key + n, text: `${head}大人${n}人で行きます。片道のきっぷ代は、全部でいくらですか。`, figure: fig, lines: true, ans: SA(`(${plus})×${n}＝${comma(tot * n)}`, `${comma(tot * n)}円`), softKey: `x:${key0}:${ask}`, meta: { ...meta, n, want: tot * n } });
+        }
+        if (ask === "next" || ask === "arrive") {
+          const A = segs[0], B = segs[1], w = R.walks[0], dep0 = rng.int(7 * 60, 17 * 60), arr = dep0 + A.min, ready = arr + w;
+          const iv = B.co === "JR" || /^JR/.test(B.co) ? [10, 20] : /SUB|METRO|TOEI|YUI/.test(B.co) ? [4, 8] : [6, 12];
+          const deps = [];
+          let d = ready - rng.int(iv[0], iv[1] + 4);
+          while (deps.length < 6) { deps.push(d); d += rng.int(iv[0], iv[1]); }
+          if (deps.includes(ready) || deps[deps.length - 1] < ready + 2) continue;
+          const nx = deps.find((x) => x > ready), z = nx + B.min, [ah, am] = HM(dep0), [nh, nm2] = HM(nx), [zh, zm] = HM(z);
+          const fig2 = crossFig(R, true), tt = depRowFig(B, deps), all = { ...fig2, h: fig2.h + tt.h + 3, items: [...fig2.items, ...tt.items.map((it) => shiftY(it, fig2.h + 3))] };
+          const t1 = `${head}${eki(A.from)}を${ah}時${am}分に出ると、${eki(A.to)}には${clockJ(arr)}に着きます。乗りかえで${w}分歩きます。`;
+          if (ask === "next") return P({ key: `${key}:${dep0}`, noBox: false, text: `${t1}${eki(B.from)}から、何時何分の電車に{乗|の}れますか。下の時刻表を見て答えましょう。`, figure: all, lines: true, ans: SA(`${clockJ(arr)}＋${w}分＝${clockJ(ready)}`, `${nh}時${nm2}分`), softKey: `x:${key0}:${ask}`, meta: { ...meta, deps, ready, bm: B.min, want: nx } });
+          return P({ key: `${key}:${dep0}`, text: `${t1}${eki(B.from)}から{乗|の}れるいちばん{早|はや}い電車に乗ると、${eki(B.to)}には何時何分に着きますか。電車は${B.min}分かかります。`, figure: all, lines: true, ans: SA(`${clockJ(nx)}＋${B.min}分＝${clockJ(z)}`, `${zh}時${zm}分`), softKey: `x:${key0}:${ask}`, meta: { ...meta, deps, ready, bm: B.min, want: z } });
         }
         if (ask === "time") {
           const ms = segs.map((g) => g.min), all = ms.reduce((a, b) => a + b, 0) + R.walks.reduce((a, b) => a + b, 0);
@@ -985,9 +1080,106 @@
       if (!R) return "道が見つからない";
       const tot = R.segs.reduce((a, g) => a + g.fare, 0), ctot = R.segs.reduce((a, g) => a + child(g.fare, g.childUp), 0);
       const tm2 = R.segs.reduce((a, g) => a + g.min, 0) + R.walks.reduce((a, b) => a + b, 0);
+      if (m.ask === "next" || m.ask === "arrive") {
+        const nx = m.deps.find((x) => x > m.ready), want2 = m.ask === "next" ? nx : nx + R.segs[1].min;
+        if (want2 !== m.want || R.segs[1].min !== m.bm) return "時刻が合わない";
+        const [hh, mm] = HM(want2);
+        return hasAns(pr, `${hh}時${mm}分`);
+      }
       const want = { sum: tot, round: tot * 2, people: tot * (m.n || 0), time: tm2, child: ctot, family: m.a * tot + m.c * ctot, change: m.bill - (m.a * tot + m.c * ctot) }[m.ask];
       if (want !== m.want || !(want > 0)) return "答えが合わない";
       return hasAns(pr, m.ask === "time" ? `${want}分` : comma(want));
+    }
+  };
+
+  // ===== 7 特急に 乗る(乗車券 + 特急券。JR西日本の 特急) =====
+  const ltdOf = (p, rng) => {
+    const h0 = optOn(p.hatsu) && !optOn(p.jibun) ? String(p.hatsu).trim() : "", t0 = optOn(p.chaku) ? String(p.chaku).trim() : "";
+    for (let k = 0; k < 20; k++) {
+      const h = NET.isRand(h0) ? NET.randSta(h0, rng) : h0 || "西舞鶴";
+      const L = h ? NET.ltdTrips(h) : [];
+      if (!L.length) { if (!NET.isRand(h0)) break; continue; }
+      const t = NET.isRand(t0) ? null : t0, hit = t && L.find((x) => x.T === t);
+      return { X: h, L, hit };
+    }
+    return { X: "西舞鶴", L: NET.ltdTrips("西舞鶴"), hit: null };
+  };
+  // きっぷの 絵(乗車券・特急券)
+  function ticketsFig(x, seat, season) {
+    const items = [];
+    const tk = (x0, title, l1, l2, price, color) => {
+      items.push(round(x0, 2, 80, 34, 2, { w: 0.6, fill: color }));
+      items.push(T(x0 + 40, 9.5, title, 4.2, { bold: true }), T(x0 + 40, 18, l1, 3.6, { bold: true }), T(x0 + 40, 24.5, l2, 3.2, {}), T(x0 + 40, 32, price, 4.4, { bold: true, color: RED }));
+    };
+    tk(3, "{乗車券|じょうしゃけん}", `${nmF(x.fromS)} → ${nmF(x.toS)}`, `{営業|えいぎょう}キロ ${(x.km / 10).toFixed(1)}km`, `${comma(x.fare)}{円|えん}`, "#eaf3fb");
+    tk(89, "{特急券|とっきゅうけん}", `{特急|とっきゅう}${x.name}`, seat === "free" ? "{自由席|じゆうせき}" : `{指定席|していせき}${season ? `(${season})` : ""}`, `${comma(seat === "free" ? x.ltdFree : x.ltdFee + (SEASON[season] || 0))}{円|えん}`, "#fdf0e4");
+    return draw(172, 38, items);
+  }
+  const SEASON = { "{繁忙期|はんぼうき}": 200, "{最繁忙期|さいはんぼうき}": 400, "{閑散期|かんさんき}": -200 };
+  // 特急料金表(営業キロ・指定席(通常期)・自由席)
+  function ltdTableFig(x) {
+    const items = [], rows = NET.LTD_A.slice(0, 5), tx = 18, cw = [44, 46, 46], rh = 6.6;
+    items.push(round(0.5, 0.5, 171, 18.5 + rh * (rows.length + 1), 2, { w: 0.4, fill: "#f7f5ef" }));
+    items.push(T(5, 7.5, `{特急|とっきゅう}${x.name}　${nmF(x.fromS)} → ${nmF(x.toS)}　{営業|えいぎょう}キロ ${(x.km / 10).toFixed(1)}km`, 3.6, { anchor: "start", bold: true }));
+    const y0 = 11, hd = ["{営業|えいぎょう}キロ", "{指定席|していせき}({通常期|つうじょうき})", "{自由席|じゆうせき}"];
+    let xx = tx;
+    hd.forEach((h, i) => { items.push(rect(xx, y0, cw[i], rh, { w: 0.4, fill: "#eef3f7" }), T(xx + cw[i] / 2, y0 + 4.7, h, 3.2, { bold: true })); xx += cw[i]; });
+    rows.forEach(([lim, y], r) => {
+      const yy = y0 + rh * (r + 1), lo = r ? rows[r - 1][0] + 1 : 1;
+      const cells = [`${lo}〜${lim}km`, `${comma(y)}{円|えん}`, `${comma(y - 530)}{円|えん}`];
+      let x2 = tx;
+      cells.forEach((c, i) => { items.push(rect(x2, yy, cw[i], rh, { w: 0.4, fill: "#fff" }), T(x2 + cw[i] / 2, yy + 4.7, c, 3.3, i ? { bold: true } : {})); x2 += cw[i]; });
+    });
+    return draw(172, 19 + rh * (rows.length + 1), items);
+  }
+  const kTrainLtd = {
+    id: "t.kTrainLtd",
+    instruction: null,
+    defaults: { asks: ["sum"] },
+    levels: lv({ asks: ["sum"] }, { asks: ["table", "table", "round"] }, { asks: ["season", "child", "family"] }),
+    generate(rng, p, ctx) {
+      const ask = pickAsk(rng, p, ctx), { X, L, hit } = ltdOf(p, rng);
+      if (!L.length) throw new Error("特急の問題が作れない");
+      const L2 = L.filter((y) => y.km >= 150), L1 = L.filter((y) => y.km >= 150 || y.km >= 200 / 10 * 10 && y.km >= 200) ;
+      const far = L.filter((y) => y.km >= 200);
+      const x = hit && (!ctx || !ctx.index || rng.chance(0.4)) ? hit : rng.pick(L2.length && rng.chance(0.3) ? L2 : far.length ? far : L);
+      const who = rng.pick(NAMES), head = `${who}さんは、${eki(x.fromS)}から${eki(x.toS)}まで、特急「${x.name}」に乗ります。特急に乗るときは、{乗車券|じょうしゃけん}(運賃)と{特急券|とっきゅうけん}(特急料金)の両方がいります。[[br]]`;
+      const seat = rng.chance(0.5) ? "free" : "res", seatW = seat === "free" ? "{自由席|じゆうせき}" : "{指定席|していせき}", fee = seat === "free" ? x.ltdFree : x.ltdFee;
+      const meta = { X, T: x.T, name: x.name, ask, seat }, key = `ktl:${X}:${x.T}:${ask}:${seat}:${who}`, sk = `l:${X}:${x.T}:${ask}`;
+      if (ask === "sum") {
+        const tot = x.fare + fee;
+        return P({ key, text: `${head}${seatW}に乗ります。きっぷ代は、全部でいくらですか。`, figure: ticketsFig(x, seat), lines: true, ans: SA(`${comma(x.fare)}＋${comma(fee)}＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, want: tot } });
+      }
+      const fn = `{乗車券|じょうしゃけん}は${comma(x.fare)}円です。`;
+      if (ask === "table") {
+        const tot = x.fare + fee;
+        return P({ key, text: `${head}${fn}${seatW}に乗ります。特急料金は、下の表で調べます。きっぷ代は、全部でいくらですか。`, figure: ltdTableFig(x), lines: true, ans: SA(`${comma(x.fare)}＋${comma(fee)}＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, want: tot } });
+      }
+      if (ask === "round") {
+        const tot = (x.fare + fee) * 2;
+        return P({ key, text: `${head}${fn}行きも帰りも特急の${seatW}に乗ります。特急料金は下の表で調べます。往復のきっぷ代は、全部でいくらですか。`, figure: ltdTableFig(x), lines: true, ans: SA(`(${comma(x.fare)}＋${comma(fee)})×2＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, want: tot } });
+      }
+      if (ask === "season") {
+        const sn = rng.pick(Object.keys(SEASON)), d = SEASON[sn], f2 = x.ltdFee + d, tot = x.fare + f2;
+        const rule = d > 0 ? `${d}円{高|たか}く` : `${-d}円{安|やす}く`;
+        return P({ key: `${key}:${sn}`, text: `${head}${fn}${sn}に{指定席|していせき}に乗ります。${sn}の{指定席|していせき}の特急料金は、表の通常期より${rule}なります。きっぷ代は、全部でいくらですか。`.replace("表の通常期より", "表の{通常期|つうじょうき}より"), figure: ltdTableFig(x), lines: true, ans: SA(`${comma(x.fare)}＋(${comma(x.ltdFee)}${d > 0 ? "＋" : "－"}${Math.abs(d)})＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, seat: "res", season: d, want: tot } });
+      }
+      // こども:乗車券も 特急料金も 半分(1の位が 5なら 切り捨て)
+      const cf = child(x.fare, false), cl = child(fee, false);
+      if (ask === "child") {
+        const tot = cf + cl;
+        return P({ key, text: `${head}${fn}${seatW}に乗ります。こどもの{乗車券|じょうしゃけん}と特急料金は、それぞれ大人の半分です(1の位が5になるときは、切り捨てて0にします)。特急料金は下の表で調べます。こども1人のきっぷ代は、全部でいくらですか。`, figure: ltdTableFig(x), lines: true, ans: SA(`${comma(cf)}＋${comma(cl)}＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, want: tot } });
+      }
+      const a = rng.int(1, 3), c = rng.int(1, 2), tot = (x.fare + fee) * a + (cf + cl) * c;
+      return P({ key: `${key}:${a}:${c}`, text: `${head}${fn}大人${a}人とこども${c}人で、${seatW}に乗ります。こどもは、{乗車券|じょうしゃけん}が${comma(cf)}円、特急料金が${comma(cl)}円です。大人の特急料金は下の表で調べます。片道のきっぷ代は、全部でいくらですか。`, figure: ltdTableFig(x), lines: true, ans: SA(`(${comma(x.fare)}＋${comma(fee)})×${a}＋(${comma(cf)}＋${comma(cl)})×${c}＝${comma(tot)}`, `${comma(tot)}円`), softKey: sk, meta: { ...meta, a, c, want: tot } });
+    },
+    verify(pr) {
+      const m = pr.meta, x = NET.ltdTrips(m.X).find((y) => y.T === m.T);
+      if (!x) return "特急が見つからない";
+      const fee = m.seat === "free" ? x.ltdFree : x.ltdFee, cf = child(x.fare, false), cl = child(fee, false);
+      const want = { sum: x.fare + fee, table: x.fare + fee, round: (x.fare + fee) * 2, season: x.fare + x.ltdFee + (m.season || 0), child: cf + cl, family: (x.fare + fee) * m.a + (cf + cl) * m.c }[m.ask];
+      if (want !== m.want || !(want > 0)) return "きっぷ代が合わない";
+      return hasAns(pr, comma(want));
     }
   };
 
@@ -1025,7 +1217,7 @@
     verify() { return null; }
   };
 
-  kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainCross, kTrainArrive, rTrain);
+  kurashiGens.push(kTrainFare, kTrainTable, kTrainBoard, kTrainTransfer, kTrainCross, kTrainLtd, kTrainArrive, rTrain);
   // 単元に 入れるときの 設定
   // 出発駅・行き先は 駅名で さがす(先生「出発する駅(えらぶ 設定)は いらない、さがせるから」)。何も 入れないときは 西舞鶴(JR)
   kurashiLib.TRAIN_OPTS = () => [
