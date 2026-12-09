@@ -325,3 +325,4 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
 - (2026-12-09、先生 プリントの 写真 +「これの回答の枠をおおきくして」)
   - g1.lengthUnit(でんしゃ・けしごむの いくつぶん):qLines に mid(四角を 字の まん中に)と { pad } を 足した。四角 15×14、行の あいだ 18。正方形に ちかいので figBox で「こたえ」の 線が 出なくなった(前は 11×9 で 線が 出て いた)。こたえの ページは answer.figure(電車の まども lead の 四角なので、q2 の 四角だけで keyFigure)。
   - とけいを よむ(g1.clockHour・g1.clockMinute):bigAns → item に big-ans。四角の 高さ 15mm(6問の compact は 10mm)、はばは ansify で 1.4ばい。
+  - (つづき、先生「もう少し横に長く」)四角を よこ 24 × たて 14 に。正方形で なくなったので noAnswerBox で「こたえ」の 線を 出さない。よこに 長く なりすぎる 行は 2行に(★★★の (2) いちばん ながい/みじかい、けしごむの (2))。pad で 四角の 位置を そろえる。

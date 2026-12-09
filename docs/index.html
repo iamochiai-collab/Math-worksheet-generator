@@ -24097,19 +24097,23 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       let extra, fills;
       if (p.n === 2) {
         const lg = cs[0] > cs[1] ? 0 : 1, d = Math.abs(cs[0] - cs[1]);
-        lines2.push(["(2) ", BOX, "の　ほうが", type === "train" ? "" : "　けしごむ", BOX, type === "train" ? "りょうぶん　ながい" : "こぶん　ながい"]);
+        if (type === "train") lines2.push(["(2) ", BOX, "の　ほうが", BOX, "りょうぶん　ながい"]);
+        // けしごむは よこに 長いので 2行に
+        else lines2.push(["(2) ", BOX, "の　ほうが"], [{ pad: textW3("(2) ", 5.6) }, "けしごむ", BOX, "こぶん　ながい"]);
         ans.push(`(2) ${name(lg)}の ほうが ${d}${type === "train" ? "りょうぶん" : "こぶん"} ながい`);
         extra = { longer: lg, diff: d };
         fills = [...cs.map(String), LABELS8[lg], String(d)];
       } else {
         const lg = cs.indexOf(Math.max(...cs)), sh = cs.indexOf(Math.min(...cs));
-        lines2.push(["(2) いちばん　ながいのは", BOX, "　いちばん　みじかいのは", BOX]);
+        // よこに ならべると 長すぎるので 2行に
+        const L1 = "いちばん　ながいのは", L2 = "いちばん　みじかいのは";
+        lines2.push(["(2)", L1, { pad: textW3(L2, 5.6) - textW3(L1, 5.6) }, BOX], [{ pad: textW3("(2)", 5.6) }, L2, BOX]);
         ans.push(`(2) ながい ${name(lg)}、みじかい ${name(sh)}`);
         extra = { longest: lg, shortest: sh };
         fills = [...cs.map(String), LABELS8[lg], LABELS8[sh]];
       }
-      // 四角は 1年生が 書きやすい 大きさ(15×14)。正方形に ちかいので「こたえ」の 線は 出ない
-      const q2 = qLines(4, fh + 12, lines2.map((l) => l.filter((x) => x !== "")), { size: 5.6, gap: 18, bw: 15, bh: 14, mid: true });
+      // 四角は 1年生が 書きやすい 大きさ(よこ 24 × たて 14)。正方形に ちかいので「こたえ」の 線は 出ない
+      const q2 = qLines(4, fh + 12, lines2.map((l) => l.filter((x) => x !== "")), { size: 5.6, gap: 18, bw: 24, bh: 14, mid: true });
       items.push(...q2.items);
       const fig = { type: "draw", w: Math.max(X07 + p.max * unitW + 2, q2.w + 6), h: fh + 12 + q2.h + 6, items };
       // 電車の まども 四角なので、答えの 四角(q2)だけで 書きこむ 字を 作る
@@ -24120,6 +24124,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         softKey: type,
         text: type === "train" ? "でんしゃの　ながさを　くらべます。" : "ひもの　ながさを、[[br]]おなじ　けしごむで　はかりました。",
         figure: fig,
+        noAnswerBox: true,
         // こたえの ページは 四角に 答えを 書きこむ
         answer: { display: ans.join("　"), value: { cs, ...extra }, figure: ansFig },
         workspace: { type: "none" },
@@ -68760,7 +68765,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
-    { d: "26/12/09", t: "1年「どちらが ながい」の「でんしゃ・けしごむの いくつぶん」の 答えの 四角を 大きく しました(下の「こたえ」の 線は なくしました。こたえの ページは 四角に 答えが 入ります)", g: 1, unit: "g1-05", sub: 3, kind: "figure" },
+    { d: "26/12/09", t: "1年「どちらが ながい」の「でんしゃ・けしごむの いくつぶん」の 答えの 四角を 大きく しました。よこに 長い 四角です(下の「こたえ」の 線は なくしました。こたえの ページは 四角に 答えが 入ります)", g: 1, unit: "g1-05", sub: 3, kind: "figure" },
     { d: "26/12/09", t: "1年 とけい「とけいを よむ」の 答えの 四角を 大きく しました", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
     { d: "26/12/08", t: "ロゴと サイトの アイコン(ブラウザの タブ・スマホの ホーム画面)を ロボットの 絵に しました", tag: "ホーム" },
     { d: "26/12/08", t: "1年「とけい」の「めもりは なんぷん」の とけいを 大きく しました", g: 1, unit: "g1-16", sub: 6, kind: "figure" },
