@@ -891,6 +891,10 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* 1ページにたくさん入れるとき(compact)は、答えの四角を少しひくく */
 .sheet .item.compact .abox.ans { height: 8.5mm; margin-top: 0.3mm; margin-bottom: 0.3mm; }
 .item.compact > .ans-under { margin-top: 0; margin-bottom: 0; }
+/* 1年生が 書きやすい 大きな 答えの 四角(とけいを よむ) */
+.sheet .item.big-ans .abox.ans { height: 15mm; }
+.sheet .item.big-ans.compact .abox.ans { height: 10mm; }
+.item.has-figure.big-ans.compact > .ans-under .abox.ans { max-width: 46mm; }
 .item.has-figure.compact > .ans-under { white-space: nowrap; }
 /* 答えを書く欄を 図の下の まん中に(時計) */
 .item.has-figure.ans-center > .ans-under { align-self: center; margin-left: 0; margin-right: 0; }
@@ -23670,17 +23674,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var textW3 = (s, size) => [...s].reduce((a, ch) => a + charW2(ch), 0) * size;
   var BOX = { box: true };
   var WBOX = { box: true, w: 26 };
-  function qLines(x, y, lines2, { size = 5.2, gap = 11.5, bw = 11, bh = 9 } = {}) {
+  // mid:四角を 文字の たての まん中に そろえる(大きな 四角の とき)
+  function qLines(x, y, lines2, { size = 5.2, gap = 11.5, bw = 11, bh = 9, mid = false } = {}) {
     const items = [];
     let maxW = 0;
     lines2.forEach((parts, li) => {
       const base = y + li * gap;
       let cx = x;
       for (const p of parts) {
-        if (p && p.box) {
+        if (p && p.pad) cx += p.pad;
+        else if (p && p.box) {
           const w2 = p.w || bw;
           cx += 1.2;
-          items.push({ t: "poly", pts: [[cx, base - bh + 1.8], [cx + w2, base - bh + 1.8], [cx + w2, base + 1.8], [cx, base + 1.8]], w: 0.5, lead: true });
+          const top = mid ? base - size * 0.36 - bh / 2 : base - bh + 1.8;
+          items.push({ t: "poly", pts: [[cx, top], [cx + w2, top], [cx + w2, top + bh], [cx, top + bh]], w: 0.5, lead: true });
           cx += w2 + 1.2;
         } else {
           items.push({ t: "text", x: cx, y: base, s: p, size, anchor: "start", halo: false });
@@ -24083,28 +24090,38 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const fh = 2 + p.n * ROWH2;
       const unit = type === "train" ? "りょう" : "こぶん";
       const name = (i) => `「${LABELS8[i]}」`;
-      const lines2 = cs.map((_, i) => type === "train" ? [`${i ? "　 " : "(1) "}${name(i)}は`, BOX, "りょう"] : [`${i ? "　 " : "(1) "}${name(i)}は　けしごむ`, BOX, "こぶん"]);
+      // (1) の 四角の 位置を そろえる(2行め からは「(1) 」の はばだけ あける)
+      const lead = (i) => i ? { pad: textW3("(1)", 5.6) } : "(1)";
+      const lines2 = cs.map((_, i) => type === "train" ? [lead(i), `${name(i)}は`, BOX, "りょう"] : [lead(i), `${name(i)}は　けしごむ`, BOX, "こぶん"]);
       const ans = [`(1) ${cs.map((c, i) => `${name(i)}${c}${unit}`).join("、")}`];
-      let extra;
+      let extra, fills;
       if (p.n === 2) {
         const lg = cs[0] > cs[1] ? 0 : 1, d = Math.abs(cs[0] - cs[1]);
         lines2.push(["(2) ", BOX, "の　ほうが", type === "train" ? "" : "　けしごむ", BOX, type === "train" ? "りょうぶん　ながい" : "こぶん　ながい"]);
         ans.push(`(2) ${name(lg)}の ほうが ${d}${type === "train" ? "りょうぶん" : "こぶん"} ながい`);
         extra = { longer: lg, diff: d };
+        fills = [...cs.map(String), LABELS8[lg], String(d)];
       } else {
         const lg = cs.indexOf(Math.max(...cs)), sh = cs.indexOf(Math.min(...cs));
         lines2.push(["(2) いちばん　ながいのは", BOX, "　いちばん　みじかいのは", BOX]);
         ans.push(`(2) ながい ${name(lg)}、みじかい ${name(sh)}`);
         extra = { longest: lg, shortest: sh };
+        fills = [...cs.map(String), LABELS8[lg], LABELS8[sh]];
       }
-      const q2 = qLines(4, fh + 8, lines2.map((l) => l.filter((x) => x !== "")));
+      // 四角は 1年生が 書きやすい 大きさ(15×14)。正方形に ちかいので「こたえ」の 線は 出ない
+      const q2 = qLines(4, fh + 12, lines2.map((l) => l.filter((x) => x !== "")), { size: 5.6, gap: 18, bw: 15, bh: 14, mid: true });
       items.push(...q2.items);
+      const fig = { type: "draw", w: Math.max(X07 + p.max * unitW + 2, q2.w + 6), h: fh + 12 + q2.h + 6, items };
+      // 電車の まども 四角なので、答えの 四角(q2)だけで 書きこむ 字を 作る
+      const kf = keyFigure({ type: "draw", w: 1, h: 1, items: q2.items }, fills.join("、"));
+      const ansFig = kf ? { ...fig, items: [...items, ...kf.items.slice(q2.items.length)] } : void 0;
       return {
         key: `lu:${type}:${cs.join(",")}`,
         softKey: type,
         text: type === "train" ? "でんしゃの　ながさを　くらべます。" : "ひもの　ながさを、[[br]]おなじ　けしごむで　はかりました。",
-        figure: { type: "draw", w: Math.max(X07 + p.max * unitW + 2, q2.w + 6), h: fh + 8 + q2.h, items },
-        answer: { display: ans.join("　"), value: { cs, ...extra } },
+        figure: fig,
+        // こたえの ページは 四角に 答えを 書きこむ
+        answer: { display: ans.join("　"), value: { cs, ...extra }, figure: ansFig },
         workspace: { type: "none" },
         meta: { type, cs }
       };
@@ -25588,6 +25605,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
         ansRight: L.ansRight,
         ansCenter: true,
+        bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2, { han: true }), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
         workspace: { type: "none" },
@@ -25646,6 +25664,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
         ansRight: L.ansRight,
         ansCenter: true,
+        bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
         workspace: { type: "none" },
@@ -35056,8 +35075,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       s = s.replace(/\[\[(?:fbox1?|mbox|abox:[\d.]+)\]\]/g, `[[${kind}:${w}]]`);
       return { text: s, need: !has && !own && !p.noAnswerBox, box: [...flat].length > 13 ? "[[aline]]" : `[[${kind}:${w}]]` };
     }
-    if (p.ansBox) return { text: s, need: true, box: String(p.ansBox).replace(/□/g, `[[abox:${p.ansBoxW || 20}]]`) };
-    return { text: s, need: !has && !own && !p.noAnswerBox, box: boxFor(display, unitFrac) };
+    // bigAns:1年生が 書きやすい 大きな 四角(はばを 1.4ばい。高さは CSS の .big-ans)
+    const big = (b) => p.bigAns ? b.replace(/\[\[abox:([\d.]+)\]\]/g, (_, w) => `[[abox:${Math.round(Number(w) * 1.4)}]]`) : b;
+    if (p.ansBox) return { text: s, need: true, box: big(String(p.ansBox).replace(/□/g, `[[abox:${p.ansBoxW || 20}]]`)) };
+    return { text: s, need: !has && !own && !p.noAnswerBox, box: big(boxFor(display, unitFrac)) };
   }
   // ===== 答えのページ:問題のプリントに答えを書きこむ =====
   // 問題の四角(□・（　）・＝のあと)に入れる答えを、四角の順にならべる。分けられないときは null
@@ -35613,7 +35634,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
           ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
@@ -41659,6 +41680,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/09", t: "1年「どちらが ながい」の「でんしゃ・けしごむの いくつぶん」の 答えの 四角を 大きく しました(下の「こたえ」の 線は なくしました。こたえの ページは 四角に 答えが 入ります)", g: 1, unit: "g1-05", sub: 3, kind: "figure" },
+    { d: "26/12/09", t: "1年 とけい「とけいを よむ」の 答えの 四角を 大きく しました", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
     { d: "26/12/08", t: "ロゴと サイトの アイコン(ブラウザの タブ・スマホの ホーム画面)を ロボットの 絵に しました", tag: "ホーム" },
     { d: "26/12/08", t: "1年「とけい」の「めもりは なんぷん」の とけいを 大きく しました", g: 1, unit: "g1-16", sub: 6, kind: "figure" },
     { d: "26/12/08", t: "タブレットで とく:メダルは ぜんぶ せいかいの ときだけ もらえるように しました", tag: "タブレット", hw: 1 },

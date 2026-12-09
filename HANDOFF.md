@@ -322,3 +322,6 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 1年 とけい「めもりは なんぷん」(g1.clockTicks)の とけいを 大きく(R=50、図 162×149、scaleK 1)。
   - ロゴと アイコンを ロボットの 顔に:assets/ui/logo.webp(顔 + もとの「算数プリント」の 字)、assets/icon/icon32/64/180/192/512.png と docs/ の favicon.png・apple-touch-icon.png・icon-192.png・icon-512.png。顔は assets/chara/guide.webp から 切り出し(首より 下を けした)。青い わくの 角まる 四角。大きい アイコンは 256色に して 小さく。
   - プリントの リクエスト:template の REQUEST_URL(Google フォームの URL。https://docs.google.com/forms/ か https://forms.gle/ だけ)。入れると「あたらしく なったこと」の 下(nw-req)と フッター(footReq)に ボタンが 出る。空の あいだは 出ない。フォームは 先生が 作る(Forms の コネクタが ないため)。
+- (2026-12-09、先生 プリントの 写真 +「これの回答の枠をおおきくして」)
+  - g1.lengthUnit(でんしゃ・けしごむの いくつぶん):qLines に mid(四角を 字の まん中に)と { pad } を 足した。四角 15×14、行の あいだ 18。正方形に ちかいので figBox で「こたえ」の 線が 出なくなった(前は 11×9 で 線が 出て いた)。こたえの ページは answer.figure(電車の まども lead の 四角なので、q2 の 四角だけで keyFigure)。
+  - とけいを よむ(g1.clockHour・g1.clockMinute):bigAns → item に big-ans。四角の 高さ 15mm(6問の compact は 10mm)、はばは ansify で 1.4ばい。
