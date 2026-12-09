@@ -64,7 +64,7 @@ body {
 .panel h1 { font-size: 16px; margin: 0 8px 4px 0; width: 100%; }
 .panel label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #444; }
 .panel label[hidden] { display: none; }
-.panel select, .panel input[type=number] {
+.panel select, .panel input[type=number], .panel .seed-l input {
   font-size: 15px; padding: 5px 8px; border: 1px solid #aaa; border-radius: 5px; background: #fff; min-width: 120px;
 }
 .panel input[type=number] { width: 110px; }
@@ -844,6 +844,7 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .ws-label { font-size: 11pt; flex: none; width: 26pt; padding-bottom: 2pt; white-space: nowrap; }
 .ws-rule { flex: 1; border-bottom: 0.7pt solid #777; height: 100%; }
 
+.seed-l input { width: 17ch; font-variant-numeric: tabular-nums; }
 .sheet-footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 8pt; color: #666; margin-top: 4pt; line-height: 1.2; }
 
 /* 解答ページ */
@@ -1144,10 +1145,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <label>難易度<select id="level"></select></label>
   <label id="fromWrap" hidden>はじめの かず<select id="from"></select></label>
   <label>問題数<span class="stepper"><button type="button" class="st-btn" data-step="-1" aria-label="1つ へらす">−</button><select id="count"></select><button type="button" class="st-btn" data-step="1" aria-label="1つ ふやす">＋</button></span></label>
+  <label class="seed-l">番号<input type="text" id="seed" inputmode="numeric" autocomplete="off" value="1" title="プリントの 右下の 番号を 入れると、その プリントに なります"></label>
   </div>
   <button type="button" class="more-toggle" id="moreToggle" aria-expanded="false" aria-controls="moreOpts">くわしい設定(答え・ふりがな・ヒントなど) ▼</button>
   <div class="more" id="moreOpts">
-  <label>シード番号<input type="number" id="seed" min="1" max="999999999" step="1"></label>
   <label class="check"><input type="checkbox" id="withAnswers" checked>解答をつける</label>
   <label>答えのページ<select id="ansStyle"><option value="key" selected>プリントに書きこむ</option><option value="list">答えだけの一覧</option></select></label>
   <label class="check"><input type="checkbox" id="trace">お手本(うすい字)をつける</label>
@@ -1164,7 +1165,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <button type="button" id="btnFav" class="secondary fav-btn" aria-pressed="false" title="この設定を お気に入りに 入れる(この 端末に ほぞん)"><span class="fav-star">☆</span><span class="fav-label">お気に入り</span></button>
     <button type="button" id="btnBatch" class="secondary"><span class="lg">まとめて作る・保存</span><span class="sm">まとめて</span></button>
   </div>
-  <div class="hint">同じシード番号・同じ設定なら同じプリントになります。「作り直し」は新しい番号で作ります。</div>
+  <div class="hint">プリントの 右下の「番号」を 入れると、どの 端末でも 同じ プリントに なります(設定も もどります)。「作り直し」は つぎの 番号で 作ります。</div>
   <div class="msg" id="msg"></div>
 </form>
 <noscript class="noscript">この開き方では動きません(JavaScript が止まっています)。iPad は「ファイル」で 算数プリント.html を長押し →「共有」→「Microsoft Edge」で開いてください。パソコンは Edge か Chrome で開いてください。</noscript>
@@ -1273,7 +1274,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <li><b>作り方</b> 学年 → 単元 → 種類 → 難易度 → 問題数を選んで「作成」。下に A4 の形で出ます。「印刷」で印刷の画面が開きます。</li>
     <li><b>特別支援学校の段階</b> メニューの「特別支援学校 各段階のプリントは こちら！」をおすと、知的障害の特別支援学校の学習指導要領(算数・数学)の段階(小学部1〜3段階・中学部1・2段階・高等部1・2段階)でえらべます。段階の内容(A 数と計算、B 図形 など)ごとに、問題を少なめ・字を大きめにしたプリントができます。小学部1・2段階は、ある・ない、おなじものをむすぶ、なかまあつめ、おおきい・ちいさい(1もんに 1つの くらべ) などの絵のプリントです。お金は、小学部2段階(1円・10円)→3段階(いくらかな・ぜんぶで いくら・ちょうど はらう)→中学部1段階(1000円まで・おつり)→2段階(おさつ・2つ買ったときのおつり)と少しずつ広げています。高等部の「くらし」(くらしの数学)は、買い物・料理・予定・時間・お金の使い方・荷物・電気・通勤・仕事・給与明細など、毎日のくらしや働くときの場面の問題です(数や場面は毎回かわります)。</li>
     <li><b>小単元</b> 小学校は、単元の中の小単元(たとえば「折れ線グラフと表」の「2本の折れ線グラフ」)だけのプリントも作れます。メニューの単元の「小単元をえらぶ」から、または上の「小単元」でえらびます。見出しは「単元名 番号」と「◎ 小単元名」になります。「まとめて作る」と組み合わせると、同じ小単元のプリントを何まいも作れます。</li>
-    <li><b>作り直しとシード番号</b> 「作り直し」を押すと別の問題になります。プリント左下の「No.」がシード番号(星の中の数字はページの番号)で、同じ番号・同じ設定なら同じプリントになります(先生用と児童用、やり直し用などに)。</li>
+    <li><b>作り直しと番号</b> 「作り直し」を押すと別の問題になります。プリント右下の「番号」に 学年・単元・設定と 問題の 番号が 入って います。くわしい設定の「番号」に 入れると、同じ プリントに なります(先生用と児童用、やり直し用などに)。星の中の数字はページの番号です。</li>
     <li><b>解答</b> 問題のページのあとに付きます。「答えのページ」が「プリントに書きこむ」のときは、問題のプリントと同じページに答えをオレンジの字で書きこんだ形になります(1ページずつ対応)。「答えだけの一覧」にすると、答えを短くまとめたページになります。「解答をつける」を外すと付きません。</li>
     <li><b>お手本(うすい字)</b> つけると、それぞれの大問の(1)に答えをうすい字で入れます。なぞって書き方をたしかめてから、つづきの問題をときます(まとめテストにはつきません)。</li>
     <li><b>習っていない漢字は使わない</b> 上の学年の漢字はもともとひらがなです。これをつけると、その学年で習う漢字もひらがなにします。まだ習っていない時期に使ってください(小学校のプリントだけ)。</li>
@@ -1322,6 +1323,118 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   function randomSeed() {
     return Math.floor(Math.random() * 9e5) + 1e5;
+  }
+  /* ===== プリントの 番号(国語プリントと おなじ しくみ):設定 + 問題の 番号(シード)を 1つの 数に =====
+     数 = (設定の 数 × 2 + 自分で 入れた 字が あるか) × 1000000 + シード。さいごに 2けたの たしかめ(÷97 の あまり)。4けたずつ「-」で 区切る。
+     設定は CODE_STEPS の じゅん(さきに 出る ものほど 下の けた)。それぞれ きまった 大きさ(r)の けたに 入れる ので、
+     単元や 小単元・えらぶ ものが ふえても、前の 番号は かわらない。新しい 設定は かならず うしろに 足す。
+     ふつうの えらび(さいしょの もの・チェックの きまり)は 0 なので、番号が みじかく なる。 */
+  var curSeed = 1;
+  var CODE_CHECKS = ["withAnswers", "trace", "excludeCurrent", "furigana", "hints", "autoFit", "bigBox"];
+  function codeSteps() {
+    const idx = (sel) => Math.max(0, sel.selectedIndex);
+    const setIdx = (sel, i) => { if (i >= sel.options.length || sel.options[i].disabled) return false; sel.selectedIndex = i; return true; };
+    // 問題数は「ふつうの 数」から いくつ ずれて いるか(ふつうなら 0)
+    const cores = () => [...el.count.options].filter((o) => !o.dataset.base).map((o) => o.value);
+    const steps = [
+      { r: 40, get: () => Number(el.grade.value), set: (v) => GRADES[v] && [...el.grade.options].some((o) => o.value === String(v) && !o.disabled) ? (el.grade.value = String(v), refreshUnits(), true) : false },
+      { r: 32, get: () => idx(el.unit), set: (v) => setIdx(el.unit, v) && (refreshKinds(), true) },
+      { r: 32, on: () => !el.subWrap.hidden, get: () => Number(el.subunit.value) || 0, set: (v) => [...el.subunit.options].some((o) => o.value === String(v)) && (el.subunit.value = String(v), refreshSubKinds(), true) },
+      { r: 8, get: () => idx(el.kind), set: (v) => setIdx(el.kind, v) && (refreshCounts(), true) },
+      { r: 4, get: () => idx(el.level), set: (v) => setIdx(el.level, v) },
+      { r: 128, on: () => !el.fromWrap.hidden, get: () => idx(el.from), set: (v) => setIdx(el.from, v) && (refreshCounts(), true) },
+      { r: 64, on: () => !el.count.disabled, get: () => {
+        const cs = cores(), i = cs.indexOf(String(countBase())), d = Math.max(0, cs.indexOf(el.count.dataset.def || ""));
+        return i < 0 ? 0 : (i - d + 64) % 64;
+      }, set: (v) => {
+        const cs = cores(), d = Math.max(0, cs.indexOf(el.count.dataset.def || "")), i = (v + d) % 64;
+        if (i >= cs.length) return false;
+        el.count.value = cs[i];
+        return true;
+      } },
+      { r: 4, get: () => idx(el.ansStyle), set: (v) => setIdx(el.ansStyle, v) }
+    ];
+    for (const id of CODE_CHECKS) steps.push({ r: 2, get: () => el[id].checked === el[id].defaultChecked ? 0 : 1, set: (v) => (el[id].checked = v ? !el[id].defaultChecked : el[id].defaultChecked, true) });
+    // 小単元の えらべる 設定(画面の じゅん)。字を 入れる ものは 番号に 入らない
+    const w = $("optWrap");
+    for (const s2 of w.querySelectorAll("select")) steps.push({ r: 64, get: () => idx(s2), set: (v) => setIdx(s2, v) });
+    for (const c2 of w.querySelectorAll(".opt-checks input[type=checkbox]")) steps.push({ r: 2, get: () => c2.checked ? 1 : 0, set: (v) => (c2.checked = !!v, true) });
+    return steps;
+  }
+  var codeTexts = () => [...$("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")].filter((i2) => i2.value.trim());
+  function codeOf(seed) {
+    let P = 0n, mul = 1n;
+    for (const st of codeSteps()) {
+      if (st.on && !st.on()) continue;
+      const v = Math.min(st.r - 1, Math.max(0, st.get()));
+      P += BigInt(v) * mul;
+      mul *= BigInt(st.r);
+    }
+    const texts = codeTexts();
+    const V = (P * 2n + (texts.length ? 1n : 0n)) * 1000000n + BigInt(Math.max(1, Math.min(999999, seed || 1)));
+    const s = String(V * 100n + V % 97n).padStart(8, "0");
+    if (texts.length) {
+      try {
+        const m = JSON.parse(store.get("codeText") || "{}");
+        delete m[s];
+        m[s] = Object.fromEntries(texts.map((i2) => [i2.dataset.opt, i2.value]));
+        const ks = Object.keys(m);
+        for (const k of ks.slice(0, Math.max(0, ks.length - 300))) delete m[k];
+        store.set("codeText", JSON.stringify(m));
+      } catch (e) {
+      }
+    }
+    return s;
+  }
+  var codeFmt = (s) => s.match(/.{1,4}/g).join("-");
+  var seedCode = (seed) => codeFmt(codeOf(seed));
+  // 番号 → 画面の 設定。うまく いかない ときは 理由の 文を かえす
+  function codeApply(str) {
+    const s = String(str).replace(/\D/g, "");
+    if (s.length < 7) return "番号が ちがう ようです。もう一度 たしかめて ください。";
+    const c = BigInt(s);
+    let V = c / 100n;
+    if (V % 97n !== c % 100n) return "番号が ちがう ようです。もう一度 たしかめて ください。";
+    const seed = Number(V % 1000000n) || 1;
+    V /= 1000000n;
+    const text = V % 2n === 1n;
+    V /= 2n;
+    const snap = { f: formSnap(), from: el.from.value, ans: el.ansStyle.value, ch: CODE_CHECKS.map((id) => el[id].checked) };
+    let ok = true;
+    // 1つ 入れる たびに 画面が かわる(単元の 一覧 など)ので、そのつど つぎの けたを しらべる
+    for (let i = 0; ; i++) {
+      const steps = codeSteps();
+      if (i >= steps.length) break;
+      const st = steps[i];
+      if (st.on && !st.on()) continue;
+      const v = Number(V % BigInt(st.r));
+      V /= BigInt(st.r);
+      if (!st.set(v)) { ok = false; break; }
+    }
+    if (!ok || V !== 0n) {
+      formRestore(snap.f);
+      el.from.value = snap.from;
+      el.ansStyle.value = snap.ans;
+      CODE_CHECKS.forEach((id, k) => el[id].checked = snap.ch[k]);
+      return "この 番号の プリントは 見つかりません(番号が ちがうか、プリントの しゅるいが かわった かも しれません)。";
+    }
+    let msg = "";
+    if (text) {
+      let t = null;
+      try {
+        t = JSON.parse(store.get("codeText") || "{}")[s];
+      } catch (e) {
+        t = null;
+      }
+      if (t) {
+        for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (t[i2.dataset.opt] != null) i2.value = t[i2.dataset.opt];
+      } else msg = "この プリントは 自分で 入れた 字(駅の 名前 など)を つかって います。字は 番号に 入らないので、入れなおして ください。";
+    }
+    for (const id of ["ansStyle", "autoFit", "bigBox"]) {
+      if (id === "ansStyle") store.set("ansStyle", el.ansStyle.value);
+      else store.set(id, el[id].checked ? "1" : "0");
+    }
+    return { seed, msg };
   }
 
   // src/core/fraction.js
@@ -35734,7 +35847,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
     }).join("");
-    const footer = `<footer class="sheet-footer"><span class="ft-no" data-seed="No.${sheet.seed}">No.${sheet.seed}</span></footer>`;
+    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span><span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
@@ -35766,8 +35879,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
-        const f13 = p.querySelector(".ft-no");
-        if (f13) f13.textContent = `${f13.dataset.seed}　${i + 1}/${pages.length}`;
+        const f13 = p.querySelector(".ft-no"), fp = p.querySelector(".ft-pg");
+        if (f13) f13.textContent = `番号 ${seedCode(Number(f13.dataset.seed))}`;
+        if (fp) fp.textContent = `${i + 1}/${pages.length}`;
         setSheetNo(p, isAns && !first.classList.contains("filled") ? null : i + 1);
       });
       // 答えのページ:問題のページをそのまま写して、答えを書きこんだ形にする
@@ -40891,6 +41005,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     }
     fill2(el.count, counts.map((c) => ({ value: c, label: label(c) })));
+    el.count.dataset.def = String(def);
     el.count.value = counts.includes(Number(prev)) ? prev : def;
   }
   // 問題数(「○問(ふやした)」の ときは もとの 数)
@@ -40908,7 +41023,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       count: el.count.disabled ? null : Number(countBase()),
       // いちばん 少ない 問題数(この数で 何まいに なるかが「1まいぶん」の めやす)
       minCount: el.count.disabled ? null : Math.min(...[...el.count.options].filter((o) => !o.dataset.base).map((o) => Number(o.value)).filter((v) => v > 0)),
-      seed: Number(el.seed.value) || 1,
+      seed: curSeed,
       from: el.fromWrap.hidden ? 0 : Number(el.from.value) || 0,
       topicNo: el.subWrap.hidden ? 0 : Number(el.subunit.value) || 0,
       opts: currentOpts(),
@@ -41161,6 +41276,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (document.body.dataset.view !== "print") document.body.dataset.view = "print";
     el.msg.textContent = "";
     bigFigBox = !el.bigBox || el.bigBox.checked;
+    // 番号の らんに 6けた までの 数が 入って いれば、その 問題の 番号で 作る(長い 番号は 入れた ときに もう 読んで いる)
+    {
+      const sv = el.seed.value.replace(/\D/g, "");
+      if (sv && sv.length <= 6) curSeed = Math.max(1, Number(sv));
+    }
     try {
       const spec = currentSpec();
       if (!spec.gradeData) throw new Error("この学年はまだ準備中です");
@@ -41193,7 +41313,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       fitPreview();
       updateSummary();
       buildPager();
-      document.title = `${stripRuby(renderText(sheet.title, policy))} No.${sheet.seed}`;
+      document.title = `${stripRuby(renderText(sheet.title, policy))} 番号${seedCode(sheet.seed)}`;
+      el.seed.value = seedCode(sheet.seed);
       el.print.disabled = false;
     } catch (e) {
       el.preview.innerHTML = "";
@@ -41212,8 +41333,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (el.preview.innerHTML) render();
   });
   el.make.addEventListener("click", render);
+  // 作り直し:つぎの 番号(国語プリントと おなじ)
   el.remake.addEventListener("click", () => {
-    el.seed.value = randomSeed();
+    curSeed = curSeed % 999999 + 1;
+    el.seed.value = String(curSeed);
     render();
   });
   el.print.addEventListener("click", () => window.print());
@@ -41564,7 +41687,22 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   if (q.get("excludeCurrent") === "1") el.excludeCurrent.checked = true;
   if (q.get("furigana") === "1") el.furigana.checked = true;
   if (q.get("hints") === "1") el.hints.checked = true;
-  el.seed.value = q.get("seed") || randomSeed();
+  curSeed = Math.max(1, Math.min(999999, Number(q.get("seed")) || 1));
+  el.seed.value = String(curSeed);
+  // 番号の 入力:6けた までは 問題の 番号だけ、それより 長い ときは 設定ごと もどす
+  el.seed.addEventListener("change", () => {
+    const v = el.seed.value.replace(/\D/g, "");
+    el.msg.textContent = "";
+    if (!v) { el.seed.value = seedCode(curSeed); return; }
+    if (v.length <= 6) { curSeed = Math.max(1, Number(v)); render(); return; }
+    const r = codeApply(v);
+    if (typeof r === "string") { el.msg.textContent = r; return; }
+    curSeed = r.seed;
+    render();
+    if (r.msg) el.msg.textContent = r.msg;
+  });
+  // ?no=番号 で ひらくと、その プリントを 出す
+  if (q.get("no")) setTimeout(() => { el.seed.value = q.get("no"); el.seed.dispatchEvent(new Event("change")); }, 0);
   // ===== メニュー画面 =====
   var store = {
     get(k) {
@@ -41721,6 +41859,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/09", t: "プリントの 番号を 国語プリントと おなじ しくみに しました。右下の「番号」に 学年・単元・設定も 入って いて、「番号」の らんに 入れると どの 端末でも 同じ プリントに なります。「作り直し」は つぎの 番号(1→2→3…)です", tag: "ホーム" },
     { d: "26/12/09", t: "ようじ〜2年と 特別支援の プリントは、答えの 四角を 大きく しました(高さ 15mm、はば 28mm より 大きく)。図の 中の「□こぶん」「□まい」などの 四角も 大きく。こたえの ページは 図の 四角に 答えが 入ります。いつもの 大きさに もどす ときは「くわしい設定」の「答えの 四角を 大きく する」を はずします", tag: "ぜんぶ", g: 1, unit: "g1-03", sub: 1, kind: "drill" },
     { d: "26/12/09", t: "1年「どちらが ながい」の「でんしゃ・けしごむの いくつぶん」の 答えの 四角を 大きく しました。よこに 長い 四角です(下の「こたえ」の 線は なくしました。こたえの ページは 四角に 答えが 入ります)", g: 1, unit: "g1-05", sub: 3, kind: "figure" },
     { d: "26/12/09", t: "1年 とけい「とけいを よむ」の 答えの 四角を 大きく しました", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
@@ -42103,7 +42242,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return { type: "line", dots, pairs, given };
   }
   function makeSolveQs() {
-    el.seed.value = randomSeed();
+    curSeed = randomSeed();
+    el.seed.value = String(curSeed);
     const spec = currentSpec(), kind = spec.kind;
     if (!spec.gradeData || !spec.unitId) throw new Error("この 単元は まだ とけません");
     // 問題数:ドリル・えの プリントは 10問、ほかは 5問(つくれない ときは へらす)
@@ -42502,7 +42642,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     if (count != null && !el.count.disabled && [...el.count.options].some((o) => o.value === String(count))) el.count.value = String(count);
     el.level.value = homeLevel;
-    el.seed.value = randomSeed();
+    curSeed = 1;
+    el.seed.value = "1";
     showView("print");
     render();
     favSync();
@@ -42671,12 +42812,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     $("hw-start").showModal();
   }
   // いまの プリントの 設定(番号・答えの 出し方 なども)
-  var hwSnap = () => ({ f: formSnap(), from: el.from.value, seed: el.seed.value, ansStyle: el.ansStyle.value, trace: el.trace.checked, hints: el.hints.checked,
+  var hwSnap = () => ({ f: formSnap(), from: el.from.value, seed: curSeed, ansStyle: el.ansStyle.value, trace: el.trace.checked, hints: el.hints.checked,
     furigana: el.furigana.checked, excl: el.excludeCurrent.checked, autoFit: el.autoFit.checked });
   function hwApply(it) {
     formRestore(it.f);
     if (it.from != null && !el.fromWrap.hidden) { el.from.value = it.from; refreshCounts(); if ([...el.count.options].some((o) => o.value === it.f.c)) el.count.value = it.f.c; }
-    el.seed.value = it.seed;
+    curSeed = Math.max(1, Math.min(999999, Number(it.seed) || 1));
+    el.seed.value = String(curSeed);
     el.ansStyle.value = it.ansStyle;
     el.trace.checked = !!it.trace; el.hints.checked = !!it.hints; el.furigana.checked = !!it.furigana; el.excludeCurrent.checked = !!it.excl;
     if (it.autoFit != null) el.autoFit.checked = !!it.autoFit;
