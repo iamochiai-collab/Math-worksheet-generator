@@ -21,6 +21,8 @@ var g1PicGraph = (() => {
     return null;
   }
   const lineAns = (lines) => lines.map((l, i) => `(${i + 1}) ${l}`);
+  // こたえの ページで 図の 四角に 入れる 字(四角の あとに「こ」が あるので 数だけ)
+  const pgFills = (parts) => parts.flatMap(([l, a]) => l.filter((x) => x && x.box).length === 2 ? String(a).split("と ") : [String(a).replace(/^(\d+)(こ|しゅるい)$/, "$1")]);
 
   // ===== よこむきの えグラフ =====
   const SC = 10.5, SR = 10;

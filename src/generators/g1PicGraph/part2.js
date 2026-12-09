@@ -17,7 +17,7 @@
         softKey: kinds[0],
         text: title,
         figure: { type: "draw", w: Math.max(g.w + 6, q.w + 5), h: g.h + 10 + q.h, items: [...g.items, ...q.items] },
-        answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c } },
+        answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c }, boxFills: pgFills(parts) },
         workspace: { type: "none" },
         meta: { kinds, c, asks }
       };
@@ -94,7 +94,7 @@
           softKey: kinds[0],
           text: "えの　かずを　よこむきの　えグラフに　あらわしました。",
           figure: { type: "draw", w: Math.max(g.w + 6, q.w + 5), h: g.h + 13 + q.h, items: [...g.items, ...q.items] },
-          answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c } },
+          answer: { display: lineAns(parts.map((x) => x[1])).join("　"), value: { counts: c }, boxFills: pgFills(parts) },
           workspace: { type: "none" },
           meta: { kinds, c, asks, gx: g.gx, gy: g.y }
         };

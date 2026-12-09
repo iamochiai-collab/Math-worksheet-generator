@@ -326,3 +326,9 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - g1.lengthUnit(でんしゃ・けしごむの いくつぶん):qLines に mid(四角を 字の まん中に)と { pad } を 足した。四角 15×14、行の あいだ 18。正方形に ちかいので figBox で「こたえ」の 線が 出なくなった(前は 11×9 で 線が 出て いた)。こたえの ページは answer.figure(電車の まども lead の 四角なので、q2 の 四角だけで keyFigure)。
   - とけいを よむ(g1.clockHour・g1.clockMinute):bigAns → item に big-ans。四角の 高さ 15mm(6問の compact は 10mm)、はばは ansify で 1.4ばい。
   - (つづき、先生「もう少し横に長く」)四角を よこ 24 × たて 14 に。正方形で なくなったので noAnswerBox で「こたえ」の 線を 出さない。よこに 長く なりすぎる 行は 2行に(★★★の (2) いちばん ながい/みじかい、けしごむの (2))。pad で 四角の 位置を そろえる。
+- (2026-12-09、先生「回答欄はすべて基本はこのようなくらい大きく」→ ようじ〜2年と 特別支援、数が へっても よい、スイッチ つき)
+  - くわしい設定に「答えの 四角を 大きく する」(#bigBox、store "bigBox"、さいしょは オン)。sheetHtml が ようじ〜2年(grade ≤ 2)と 特別支援(sheet.stage)の とき sheet に bigbox を つける。
+  - CSS:.sheet.bigbox .abox.ans { height 15mm; min-width 28mm }、compact は 11mm、tall は 20mm。もとから はばの ある 四角(ことばの 答え)は そのまま。ページ分けは DOM で はかるので、入らない 問題は 次の ページへ。
+  - 図の 中の 四角(qLines):bigFigBox(render が el.bigBox から きめる)なら 24×14、字 5.6、行 18、四角を 字の まん中に。四角の poly に abox: true(figBox は abox を 四角と みる → 正方形で なくても「こたえ」の 線が 出ない)。2行めの「　 」は「(1) 」の はばに そろえる。
+  - answer.boxFills:図の abox に じゅんに 答えを 書く(itemKey)。lengthUnit・lengthGrid・volumeCups・graphRead・areaJintori・areaTiles・g1PicGraph(pgFills)。
+  - まだ 小さい まま:図に じかに かいた 四角(さくらんぼ計算の □、かずの せんの □、かずを かぞえるの □ など)。先生に 聞いて から 1つずつ。
