@@ -77,6 +77,18 @@
     });
     return out;
   }
+  // ちかくの 点で まよわない:線で つながって いない とおくの 点(3つ いじょう はなれた 点)は、となりの 点より 1.35ばい いじょう とおい
+  function nearOk(pts) {
+    const n = pts.length, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    for (let i = 0; i < n; i++) {
+      const lim = Math.max(D(pts[i], pts[(i + 1) % n]), D(pts[i], pts[(i - 1 + n) % n])) * 1.35;
+      for (let j = 0; j < n; j++) {
+        const k = Math.min((j - i + n) % n, (i - j + n) % n);
+        if (k >= 3 && D(pts[i], pts[j]) < lim) return false;
+      }
+    }
+    return true;
+  }
   const DC = { basic: { n: 10, step: 1 }, normal: { n: 20, step: 1 }, challenge: { n: 30, step: 1 } };
   const tDotConnect = {
     id: "t.dotConnect",
@@ -85,11 +97,28 @@
     levels: { basic: { set: "basic" }, normal: { set: "normal" }, challenge: { set: "challenge" } },
     generate(rng, p) {
       const base = DC[p.set] || DC.basic;
-      const n = Number(pick(p, "dots", base.n)), step = Number(pick(p, "step", base.step));
+      const nonum = pick(p, "num", base.num || "on") === "off";
+      let n = Number(pick(p, "dots", nonum ? { basic: 14, normal: 20, challenge: 28 }[p.set] || 14 : base.n));
+      const step = Number(pick(p, "step", base.step));
       const start = step === 1 ? 1 : step;
-      const cands = DC_SHAPES.filter((s) => (s.corners || s.pts).length <= n);
-      const shape = rng.pick(cands);
-      let pts = resample(shape, n);
+      let shape, pts;
+      if (nonum) {
+        // すうじなし:どの 点も、つなぐ 2つが いちばん ちかい 点に なる ものだけ(ほかの 点は はっきり とおい)
+        n = Math.max(n, 14);
+        for (const sh of rng.shuffle(DC_SHAPES.slice())) {
+          for (let m = n; m <= n + 16 && !pts; m += 2) {
+            if ((sh.corners || sh.pts).length > m) continue;
+            const q = resample(sh, m);
+            if (q && nearOk(q)) { shape = sh; pts = q; n = m; }
+          }
+          if (pts) break;
+        }
+        if (!pts) throw new Error("ちかくの 点で つなげる 絵が ない");
+      } else {
+        const cands = DC_SHAPES.filter((s) => (s.corners || s.pts).length <= n);
+        shape = rng.pick(cands);
+        pts = resample(shape, n);
+      }
       // はじまりの 点と まわる 向きを かえる
       const off = rng.int(0, n - 1);
       pts = [...pts.slice(off), ...pts.slice(0, off)];
@@ -108,37 +137,40 @@
         v = lv < 0.2 ? n1 : [v[0] / lv, v[1] / lv];
         if (inPoly([q[0] + v[0] * 2, q[1] + v[1] * 2], poly)) v = [-v[0], -v[1]];
         const [x, y] = mp(q);
-        items.push(dotI(x, y, 1.1));
-        items.push(txt(x + v[0] * 4.6, y + v[1] * 4.6 + fs * 0.35, nums[i], fs, { bold: i === 0 }));
+        items.push(dotI(x, y, nonum ? 1.4 : 1.1));
+        if (!nonum) items.push(txt(x + v[0] * 4.6, y + v[1] * 4.6 + fs * 0.35, nums[i], fs, { bold: i === 0 }));
         const [x2, y2] = mp(next);
         keys.push({ t: "line", x1: x, y1: y, x2, y2, w: 1, cap: "round", color: RED });
       });
       // はじめの 点に ◎(★1 か 設定)
-      if (p.set === "basic" || pick(p, "mark", "") === "on") {
+      if (pick(p, "mark", p.set === "basic" ? "on" : "off") === "on") {
         const [x, y] = mp(pts[0]);
         items.push({ t: "circle", cx: x, cy: y, r: 2.6, w: 0.6, fill: "none", lead: true });
       }
       // 目・まど・タイヤ(絵が わかりやすく なるように)
       const deco = [];
       if (shape.eye) { const [x, y] = mp(shape.eye); deco.push({ t: "circle", cx: x, cy: y, r: shape.eye[2] * S * 0.6, w: 0.6, fill: "none", lead: true }); }
-      (shape.eyes || []).forEach((e) => { const [x, y] = mp(e); deco.push({ t: "circle", cx: x, cy: y, r: e[2] * S * 0.6, w: 0, fill: "black", lead: true }); });
+      // すうじなしの ときは 目を 白ぬきに(点と まちがえない ように)
+      (shape.eyes || []).forEach((e) => { const [x, y] = mp(e); deco.push(nonum ? { t: "circle", cx: x, cy: y, r: e[2] * S * 0.9, w: 0.6, fill: "none", lead: true } : { t: "circle", cx: x, cy: y, r: e[2] * S * 0.6, w: 0, fill: "black", lead: true }); });
       (shape.wheels || []).forEach((e) => { const [x, y] = mp(e); deco.push({ t: "circle", cx: x, cy: y, r: e[2] * S, w: 0.7, fill: "none", lead: true }); });
       (shape.deco || []).forEach(([a, b, c, d]) => { const [x1, y1] = mp([a, b]), [x2, y2] = mp([c, d]); deco.push(line(x1, y1, x2, y2, { w: 0.7 })); });
       const H = Y0 + 100 * S + 6;
       const say = step === 1 ? "1から" : `${start}から ${step}とびで`;
       return {
-        key: `dn:${shape.name}:${n}:${step}:${off}`,
-        softKey: `dn:${shape.name}:${n}`,
-        text: `${say} じゅんばんに てんを せんで つなぎましょう。さいごの ${nums[n - 1]}は ${start}に つなぎます。なんの えが できるかな。`,
+        key: nonum ? `dn0:${shape.name}:${n}` : `dn:${shape.name}:${n}:${step}:${off}`,
+        softKey: `dn${nonum ? 0 : ""}:${shape.name}:${n}`,
+        text: nonum ? "ちかくの てんを じゅんに せんで つなぎましょう。ぐるっと ひとまわり したら、できあがり。なんの えが できるかな。"
+          : `${say} じゅんばんに てんを せんで つなぎましょう。さいごの ${nums[n - 1]}は ${start}に つなぎます。なんの えが できるかな。`,
         noAnswerBox: true, paper: true, wide: true,
         figure: draw(176, H, [...deco, ...items]),
         answer: { display: "", figure: draw(176, H, [...deco, ...keys, ...items, txt(176 - 4, H - 2, `(${shape.name})`, 4.4, { anchor: "end", color: RED, bold: true })]) },
         workspace: { type: "none" },
-        meta: { n, step, start, nums, shape: shape.name }
+        meta: { n, step, start, nums, shape: shape.name, nonum, pts }
       };
     },
     verify(pr) {
-      const { n, step, start, nums } = pr.meta;
+      const { n, step, start, nums, nonum, pts } = pr.meta;
+      if (nonum && !nearOk(pts)) return "ちかくの 点が まぎらわしい";
       if (nums.length !== n) return "点の 数が ちがう";
       if (nums.some((v, i) => v !== start + i * step)) return "数の じゅんばんが ちがう";
       if (pr.answer.figure.items.filter((it) => it.t === "line" && it.color === RED).length !== n) return "線の 数";
@@ -396,6 +428,7 @@
     dots: { key: "dots", label: "点の かず", choices: [["auto", "★に合わせる"], ["10", "10こ"], ["20", "20こ"], ["30", "30こ"]] },
     step: { key: "step", label: "かぞえかた", choices: [["auto", "1ずつ"], ["2", "2とび"], ["5", "5とび"], ["10", "10とび"]] },
     mark: { key: "mark", label: "はじめの 点の ◎", choices: [["auto", "★に合わせる(★1は あり)"], ["on", "あり"], ["off", "なし"]] },
+    num: { key: "num", label: "すうじ", choices: [["auto", "あり(1→2→3…)"], ["off", "なし(ちかくの てんを つなぐ)"]] },
     price: { key: "price", label: "ねだん", choices: [["auto", "★に合わせる"], ["p1", "1〜9えん"], ["p10", "10〜90えん"], ["p100", "100〜390えん"]] },
     throws: { key: "throws", label: "サイコロを ふる かず", choices: [["auto", "★に合わせる"], ["2", "2かい"], ["3", "3かい"], ["4", "4かい"]] },
     change: { key: "change", label: "おつりの もんだい", choices: [["auto", "★に合わせる(★3は あり)"], ["on", "あり"], ["off", "なし"]] },
@@ -405,7 +438,10 @@
     place: { key: "place", label: "くらいの なまえ(ひゃく・じゅう・いち)", choices: [["auto", "★に合わせる(★3は なし)"], ["on", "あり"], ["off", "なし"]] },
     tgHint: { key: "hint", label: "ヒントの せん", choices: [["auto", "★に合わせる"], ["many", "おおい(大きい いた 3まい)"], ["few", "すこし(1まい)"], ["none", "なし"]] }
   };
-  const dotTopic = (lv) => ["t.dotConnect", lv, { label: "てんつなぎ", kinds: ["yoji"], paper: true, onePage: true, options: [OPT.dots, OPT.step, OPT.mark] }];
+  const dotTopic = (lv) => ["t.dotConnect", lv, { label: "てんつなぎ", kinds: ["yoji"], paper: true, onePage: true, options: [OPT.num, OPT.dots, OPT.step, OPT.mark] }];
+  // すうじの ない てんつなぎ(ちかくの てんを つなぐ)。点の かずは ★で ふえる
+  const nearTopic = ["t.dotConnect", { basic: { set: "basic", num: "off" }, normal: { set: "normal", num: "off" }, challenge: { set: "challenge", num: "off" } },
+    { label: "ちかくの てんを つなごう", kinds: ["yoji"], paper: true, onePage: true, options: [{ ...OPT.dots, choices: [["auto", "★に合わせる"], ["14", "すくない"], ["20", "ふつう"], ["28", "おおい"]] }, { ...OPT.mark, choices: [["auto", "★に合わせる(★1は あり)"], ["on", "あり"], ["off", "なし"]] }] }];
   const sgTopic = (lv) => ["t.shopSugoroku", lv, { label: "おかいもの すごろく", kinds: ["yoji"], paper: true, onePage: true, options: [OPT.price, OPT.throws, OPT.change] }];
   const cardTopic = (lv) => ["t.cardNum", lv, { label: "すうじカードで かずを つくる", kinds: ["yoji"], paper: true, options: [OPT.digits, OPT.zero, OPT.second, OPT.place] }];
   const tgTopic = (lv) => ["t.tangram", lv, { label: "タングラム(7まいの いた)", kinds: ["yoji"], paper: true, onePage: true, options: [OPT.tgHint] }];
@@ -414,6 +450,8 @@
   const addFrom = (key, name, ...topics) => { const s = stage(key), u = s && s.units.find((x) => x.name === name); if (u) u.from.push(...topics); };
   // てんつなぎ:10まで(小学部2段階)・20/30(小学部3段階)
   addFrom(22, "かずの じゅんばん", dotTopic(L("basic", "basic", "basic")));
+  addFrom(21, "かたちの じゅんばん・めいろ", nearTopic);
+  addFrom(22, "かたちの じゅんばん・めいろ", nearTopic);
   addFrom(23, "20までの かず", dotTopic(L("normal", "normal", "normal")));
   addFrom(23, "100までの かず", dotTopic(L("challenge", "challenge", "challenge")));
   // おかいもの すごろく
@@ -429,6 +467,6 @@
   addFrom(24, "三角形と四角形", tgTopic(L("basic", "normal", "challenge")));
   if (typeof puzzleStage !== "undefined") {
     const u = puzzleStage.units.find((x) => x.name === "みる・うつす・じゅんばん");
-    if (u) u.from.push(dotTopic(L("basic", "normal", "challenge")), tgTopic(L("basic", "normal", "challenge")));
+    if (u) u.from.push(dotTopic(L("basic", "normal", "challenge")), nearTopic, tgTopic(L("basic", "normal", "challenge")));
   }
 })();
