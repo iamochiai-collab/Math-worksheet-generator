@@ -945,6 +945,8 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .sheet.grade-1 .abox { width: 1.6em; height: 1.35em; border-width: 1.4pt; }
 .sheet.grade-1 .block.word .block-text { font-size: 17pt; line-height: 2.1; }
 .sheet.grade-1 .figure { margin-left: 30pt; }
+/* figCenter:大きな 図(めもりの とけい など)は 紙の まん中に */
+.sheet .item.fig-center .figure { margin-left: auto; margin-right: auto; width: fit-content; }
 .sheet.grade-1 .ws-lines { margin-left: 30pt; }
 .sheet.grade-1 .ws-line { height: 44pt; gap: 12pt; }
 .sheet.grade-1 .block.word .ws-line:first-child { height: 50pt; }
@@ -35794,7 +35796,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
           ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
@@ -41877,6 +41879,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/11", t: "1年 とけい「めもりは なんぷん」:とけいを 紙の まん中に して、答えの 四角を 大きく しました(2けたが 書ける 大きさ。四角どうしは かさならない)", g: 1, unit: "g1-16", sub: 6, kind: "figure" },
     { d: "26/12/11", t: "「ものさしで 線を ひく」。●から 6cm・4cm5mm・57mm などの 線を ものさしで ひきます。図は 本当の 長さ なので、印刷は「実際の サイズ(100%)」で(2年「長さのたんい」・特別支援 中学部1段階「長さ」・測定)", g: 2, unit: "g2-04", sub: 6, kind: "figure" },
     { d: "26/12/11", t: "「けいさん ぬりえ」。こたえが きまった 数の ますを ぬると 絵(ハート・ほし・いえ・き など)が でます。たしざん・ひきざん(10まで・くりあがり/くりさがり)・九九から えらべます(1年・2年「かけ算(2)」・特別支援・計算・パズル)", g: 1, unit: "g1-11", sub: 4, kind: "figure" },
     { d: "26/12/11", t: "「わけっこ」。おさら(または 人)に ○を かいて、おなじ かずずつ わけます。3年は しき(÷)も かきます(2年「かけ算(1)」・3年「わり算」・特別支援)", g: 3, unit: "g3-03", sub: 6, kind: "figure" },
