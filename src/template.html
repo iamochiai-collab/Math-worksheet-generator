@@ -35093,7 +35093,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function figureHtmlRaw(fig, policy) {
     if (!fig) return "";
     if (fig.type === "multi") return fig.items.map((f13) => figureHtml(f13, policy)).join("");
-    if (fig.type === "draw") return `<div class="figure">${svgDraw(fig, (s) => renderText(s, policy))}</div>`;
+    if (fig.type === "draw") return `<div class="figure${fig.exact ? " exact" : ""}">${svgDraw(fig, (s) => renderText(s, policy))}</div>`;
     const segs = (f13) => (f13.segments || []).map((sg) => ({ label: esc2(renderText(sg.label, policy)), pct: sg.pct }));
     if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null, color: fig.color, pad: fig.pad })}</div>`;
     if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig), color: fig.color })}</div>`;
@@ -36114,7 +36114,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var GROW_MAX = 1.5;
   function growFigures(page) {
     const body = page.querySelector(".body");
-    const figs = [...body.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure"));
+    const figs = [...body.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure") && !f13.classList.contains("exact"));
     if (!figs.length) return;
     // もう ちぢめてある図は、その大きさを もとに 同じ わりあいで 大きくする(大きさを そろえる)
     const base = figs.map((f13) => Number(f13.style.zoom) || 1);
@@ -36146,6 +36146,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (svg.closest(".key, .key-fig")) continue;
       let f13 = svg.closest(".figure");
       while (f13 && f13.parentElement?.closest(".figure")) f13 = f13.parentElement.closest(".figure");
+      if (f13 && f13.classList.contains("exact")) continue;
       const gen = svg.closest("[data-gen]")?.dataset.gen;
       if (!f13 || !gen) continue;
       const vbw = Number(svg.getAttribute("viewBox").split(/[\s,]+/)[2]), w = svg.getBoundingClientRect().width;
@@ -36172,7 +36173,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function unifyGrow(pages) {
     const P = pages.map((p) => {
       const body = p.querySelector(".body");
-      return { p, body, figs: [...body.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure")) };
+      return { p, body, figs: [...body.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure") && !f13.classList.contains("exact")) };
     }).filter((x) => x.figs.length);
     if (!P.length) return;
     // 下が あまり あいていない ページが あれば 大きくしない(いままでと おなじ めやす)
@@ -36239,7 +36240,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   // 図(.figure)だけを縮めてページに収める。収まれば true
   function tryShrink(page, blk, min = SHRINK_MIN) {
-    const figs = [...blk.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure"));
+    const figs = [...blk.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure") && !f13.classList.contains("exact"));
     if (!figs.length) return !overflows(page);
     const body = page.querySelector(".body");
     const over = body.scrollHeight - body.clientHeight;
@@ -36257,7 +36258,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // くらしの数学など:ページの図をみんな同じだけ小さくして、もう1問入れる(後半が空きすぎないように)
   var SHRINK_ALL_MIN = 0.68;
   function tryShrinkAll(page) {
-    const figs = [...page.querySelectorAll(".body .figure")].filter((f13) => !f13.parentElement.closest(".figure"));
+    const figs = [...page.querySelectorAll(".body .figure")].filter((f13) => !f13.parentElement.closest(".figure") && !f13.classList.contains("exact"));
     if (!figs.length) return false;
     const old = figs.map((f13) => f13.style.zoom);
     for (let z = 0.96; z >= SHRINK_ALL_MIN - 1e-9; z -= 0.02) {
@@ -40693,6 +40694,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 
   // src/app.js
     var GRADES = { ...typeof yojiGrade !== "undefined" ? { 0: yojiGrade } : {}, ...typeof chu1Grade !== "undefined" ? { 7: chu1Grade } : {}, ...typeof chu2Grade !== "undefined" ? { 8: chu2Grade } : {}, ...typeof chu3Grade !== "undefined" ? { 9: chu3Grade } : {}, ...typeof kou1Grade !== "undefined" ? { 10: kou1Grade } : {}, ...typeof kouAGrade !== "undefined" ? { 11: kouAGrade } : {}, ...typeof kou2Grade !== "undefined" ? { 12: kou2Grade } : {}, ...typeof kouBGrade !== "undefined" ? { 13: kouBGrade } : {}, ...typeof kou3Grade !== "undefined" ? { 14: kou3Grade } : {}, ...typeof kouCGrade !== "undefined" ? { 15: kouCGrade } : {}, 1: grade1_default, 2: grade2_default, 3: grade3_default, 4: grade4_default, 5: grade5_default, 6: grade6_default };
+  // generators の ファイルから 学年の 単元に 小単元を 足す(さいごに 足すので「g2-04:5」などの 番号は かわらない)
+  if (typeof gradeTopicAdds !== "undefined") for (const [uid, tp] of gradeTopicAdds) {
+    const u2 = Object.values(GRADES).flatMap((g3) => g3.units || []).find((x) => x.id === uid);
+    if (u2) u2.topics.push(tp);
+  }
   // ===== 特別支援学校(知的障害)の段階:いまある単元・小単元の問題を、学習指導要領の段階・内容にならべなおす =====
   if (typeof tokushiStages !== "undefined") {
     const findUnit = (id) => {
@@ -41871,6 +41877,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/11", t: "「ものさしで 線を ひく」。●から 6cm・4cm5mm・57mm などの 線を ものさしで ひきます。図は 本当の 長さ なので、印刷は「実際の サイズ(100%)」で(2年「長さのたんい」・特別支援 中学部1段階「長さ」・測定)", g: 2, unit: "g2-04", sub: 6, kind: "figure" },
+    { d: "26/12/11", t: "「けいさん ぬりえ」。こたえが きまった 数の ますを ぬると 絵(ハート・ほし・いえ・き など)が でます。たしざん・ひきざん(10まで・くりあがり/くりさがり)・九九から えらべます(1年・2年「かけ算(2)」・特別支援・計算・パズル)", g: 1, unit: "g1-11", sub: 4, kind: "figure" },
+    { d: "26/12/11", t: "「わけっこ」。おさら(または 人)に ○を かいて、おなじ かずずつ わけます。3年は しき(÷)も かきます(2年「かけ算(1)」・3年「わり算」・特別支援)", g: 3, unit: "g3-03", sub: 6, kind: "figure" },
     { d: "26/12/10", t: "特別支援に「ちかくの てんを つなごう」。すうじの ない てんつなぎです。ちかくの てんを じゅんに つなぐと 絵が でます(小学部1・2段階「かたちの じゅんばん・めいろ」、計算・パズル)。「てんつなぎ」の 設定でも すうじを なしに できます。絵は しかく・さんかく・まる・ひしがた・ろっかくけい・たまご・おにぎり・ふうせん・りんご・コップ・やじるし なども あります", g: 22, unit: "s22-10", sub: 3, kind: "yoji" },
     { d: "26/12/10", t: "特別支援に「タングラム」。7まいの いたで かたち(ふね・ロケット・さんかく など)を つくり、いたの せんを かきます。うえの いたを きって つかう ことも できます(小学部3段階・中学部1段階・計算・パズル)", g: 23, unit: "s23-11", sub: 9, kind: "yoji" },
     { d: "26/12/10", t: "特別支援に「すうじカードで かずを つくる」。カードを ならべて いちばん おおきい かず・ちいさい かずを つくります(2〜4けた、0の カード、2ばんめに おおきい かず も えらべます)", g: 24, unit: "s24-01", sub: 6, kind: "yoji" },
