@@ -35890,6 +35890,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         if (growOn()) unifyGrow(pages);
         unifyFigs(pages);
         pages.forEach((pg2) => stretchPage(pg2, true));
+        pages.forEach(centerWideFigs);
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
@@ -35911,6 +35912,34 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           fitKeys(c);
         }
       }
+    }
+  }
+  // 紙の はば いっぱいに ちかい 図(かいてある ところ が 本文の 6わり いじょう)は、右に よらない ように 左の あきを へらして まん中に。
+  // (1年 などは 図の 左を あけて いるので、大きな 図は 右に よって 見えた)
+  function centerWideFigs(page) {
+    const body = page.querySelector(".body");
+    if (!body) return;
+    const br = body.getBoundingClientRect();
+    if (!br.width) return;
+    for (const fig of body.querySelectorAll(".item .figure")) {
+      const sv = fig.querySelector(":scope > svg");
+      if (!sv || fig.closest(".side")) continue;
+      let bb;
+      try {
+        bb = sv.getBBox();
+      } catch (e) {
+        continue;
+      }
+      const r = sv.getBoundingClientRect(), vb = sv.viewBox && sv.viewBox.baseVal;
+      if (!r.width || !bb.width) continue;
+      const k = vb && vb.width ? r.width / vb.width : 1;
+      const cl = r.left + (bb.x - (vb ? vb.x : 0)) * k, cw = bb.width * k;
+      if (cw < 0.6 * br.width) continue;
+      const off = cl + cw / 2 - (br.left + br.width / 2);
+      if (off < 8) continue;
+      const ml = parseFloat(getComputedStyle(fig).marginLeft) || 0;
+      const sh = Math.min(off, ml);
+      if (sh > 0) fig.style.marginLeft = `${(ml - sh).toFixed(1)}px`;
     }
   }
   // 見出しの星の番号(null は答えの一覧のページ)
@@ -41879,6 +41908,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/11", t: "紙の はば いっぱいに ちかい 大きな 図(点を つないで かく・100より 大きい かず の ブロック・かずを かぞえる など)が 右に よって いたのを、まん中に なるように しました", tag: "ぜんぶ", g: 1, unit: "g1-18", sub: 4, kind: "figure" },
     { d: "26/12/11", t: "1年 とけい「めもりは なんぷん」:とけいを 紙の まん中に して、答えの 四角を 大きく しました(2けたが 書ける 大きさ。四角どうしは かさならない)", g: 1, unit: "g1-16", sub: 6, kind: "figure" },
     { d: "26/12/11", t: "「ものさしで 線を ひく」。●から 6cm・4cm5mm・57mm などの 線を ものさしで ひきます。図は 本当の 長さ なので、印刷は「実際の サイズ(100%)」で(2年「長さのたんい」・特別支援 中学部1段階「長さ」・測定)", g: 2, unit: "g2-04", sub: 6, kind: "figure" },
     { d: "26/12/11", t: "「けいさん ぬりえ」。こたえが きまった 数の ますを ぬると 絵(ハート・ほし・いえ・き など)が でます。たしざん・ひきざん(10まで・くりあがり/くりさがり)・九九から えらべます(1年・2年「かけ算(2)」・特別支援・計算・パズル)", g: 1, unit: "g1-11", sub: 4, kind: "figure" },
