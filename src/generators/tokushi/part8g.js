@@ -374,8 +374,7 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
   addFrom(23, "お金", exTopic(L3(S("basic"), S("normal"), S("normal"))));
   addFrom(24, "お金と かいもの", exTopic(L3(S("basic"), S("normal"), S("challenge"))));
   addFrom(25, "かいもの", exTopic(L3({ set: "normal", siki: "on" }, { set: "challenge", siki: "on" }, { set: "challenge", siki: "on" })));
-  // カレンダー(小学部:とけいの 単元)
-  addFrom(23, "とけい", calTopic(L3(S("basic"), S("basic"), S("normal"))));
+  // カレンダー:小学部3段階の とけい(s23-15)は 1年 g1-16 から 自動で 出る
   // 測定:おんど(あたらしい 単元)と とけいに カレンダー
   if (typeof sokuteiStage !== "undefined") {
     sokuteiStage.units.push({ name: "おんど", domain: "温度計", from: [thTopic(L3(S("basic"), S("normal"), S("challenge"))), clTopic(null)] });
