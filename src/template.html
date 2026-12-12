@@ -25583,6 +25583,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var clockColor = () => (CLOCK_COL.on = false);
   // aux:ほじょの数字(時計の外がわ)。"5" … 5ふんごと(5〜55)、"1" … 1ぷんごと(1〜59。5の倍数は太く)
   // "near" … 5ふんごと(5〜55)と、長いはりの ある ところの 1ぷんの数字だけ(れい:20と25のあいだなら 21〜24)。時計が 小さくて すむので 6問 入る
+  var CLOCK_DIAL = "on";
   function clockItems(cx, cy, R5, t2, { hour = true, minute = true, aux = "none" } = {}) {
     const items = [{ t: "circle", cx, cy, r: R5, w: 0.7, fill: "white" }];
     if (aux === "5" || aux === "1" || aux === "near") {
@@ -25617,9 +25618,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 白黒でも わかるように:みじかい はりは 太く みじかく、ながい はりは 細く 長く
     if (hour) items.push(hand(cx, cy, hourDeg(t2), lenM * 0.64, R5 >= 16 ? 1.35 : 1, "hour"));
     if (minute) items.push(hand(cx, cy, minuteDeg(t2), lenM, R5 >= 16 ? 0.6 : 0.45, "minute"));
+    // もじばんの 数字(CLOCK_DIAL):on あり/off なし/write じぶんで 書く(うすい ○だけ)
     for (let n = 1; n <= 12; n++) {
       const [x, y] = at(cx, cy, n * 30, numR);
-      items.push({ t: "text", x, y: y + fs * 0.36, s: String(n), size: fs });
+      if (CLOCK_DIAL === "write") items.push({ t: "circle", cx: x, cy: y, r: fs * 0.62, w: 0.2, color: "#9a9a9a", fill: "none", dash: "0.6 0.6", aux: true });
+      else if (CLOCK_DIAL !== "off") items.push({ t: "text", x, y: y + fs * 0.36, s: String(n), size: fs });
     }
     items.push({ t: "circle", cx, cy, r: R5 >= 16 ? 1.1 : 0.8, w: 0, fill: "black" });
     return items;
@@ -25674,6 +25677,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     { key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ・6じ00ぷん)"], ["30", "なんじはん まで"], ["15", "15ふんごと(00・15・30・45ふん)"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] },
     { key: "aux", label: "ほじょの 数字", choices: [["auto", "なし"], ["5", "5ふんごと(5・10…55)"], ["near", "1ぷんごと(はりの ちかくだけ・6問まで できる)"], ["1", "1ぷんごと(1〜59 ぜんぶ・2問まで)"]] },
     { key: "scene", label: "場面(おきた とき など)", choices: [["auto", "あり(絵と ことば)"], ["off", "なし(時計だけ)"]] },
+    { key: "dial", label: "もじばんの 数字(1〜12)", choices: [["auto", "あり"], ["off", "なし(えきの とけいの ように)"], ["write", "じぶんで 書く(うすい ○)"]] },
     { key: "per", label: "1ページの問題数", num: true, choices: [["auto", "おまかせ"], ["2", "2問(大きく)"], ["4", "4問"], ["6", "6問(小さく)"]] }
   ];
   // 「なんじなんぷん」を よむ:答えの らんに「じ・ふん」「時・分」を 先に 書いておける
@@ -25905,6 +25909,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ★1・★2 は 1つめの とけいに うすい「れい」の 線を ひいておく。答えは 赤い 線
   var CLOCK_MATCH_OPTS = [
     CLOCK_OPTS[0],
+    CLOCK_OPTS.find((o) => o.key === "dial"),
     { key: "pairs", label: "1問の くみの 数", num: true, choices: [["auto", "★に合わせる"], ["3", "3つ"], ["4", "4つ"]] },
     { key: "moji", label: "よみかたの 字", choices: [["auto", "ひらがな(4じはん)"], ["kanji", "漢字(4時半)"]] }
   ];
@@ -34139,6 +34144,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const out = [];
       const start = madeCount.get(topic.label) || 0;
       madeCount.set(topic.label, start + n);
+      CLOCK_DIAL = p.dial || "on";
       for (let i = 0; i < n; i++) {
         let pr = null;
         for (let t2 = 0; t2 < 120; t2++) {
@@ -34159,6 +34165,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         if (pr.softKey) usedSoft.add(`${gen2.id}:${pr.softKey}`);
         out.push({ ...(p.pics === "on" ? picify(pr, seed) : pr), topic: topic.label, generator: gen2.id, points });
       }
+      CLOCK_DIAL = "on";
       return { instruction: (gen2.instructionFor ? gen2.instructionFor(p) : gen2.instruction) || null, topic: topic.label, problems: out, pointsEach: points, group: curGroup };
     };
     const sections = [];
