@@ -280,6 +280,8 @@
 var chu1Grade = (() => {
   const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
   const D = ["drill", "test"], W = ["word", "test"], F = ["figure", "test"];
+  // 学年復習テストの セット(generator は 1ばんめの 問題の もの。じっさいは review の じゅんに 作る)
+  const RV = (label, review) => ({ label, generator: review[0].items[0][0], kinds: ["review"], review });
   const units = [
     ["c1-01", "正の数・負の数", "{正|せい}の{数|すう}・{負|ふ}の{数|すう}", "数と式", [T("正の数・負の数で表す", "c1.signWord", D), T("数の大小", "c1.compare", D), T("絶対値", "c1.absValue", D), T("数直線", "c1.numLine", F), T("加法・減法", "c1.addSub", D, { weight: 2 }), T("乗法・除法", "c1.mulDiv", D, { weight: 2 }), T("四則の混じった計算", "c1.fourOps", D, { weight: 2 }), T("素因数分解", "c1.primeFactor", D), T("基準との差と平均", "c1.avgDiff", W)], { drill: [10, 4], figure: [2, 15], word: [2, 15] }],
     ["c1-02", "文字と式", "{文字|もじ}と{式|しき}", "数と式", [T("文字式の表し方", "c1.notation", D), T("式の値", "c1.exprValue", D), T("一次式の計算", "c1.linear", D, { weight: 2 }), T("数量を文字式で表す", "c1.exprWrite", W), T("関係を等式・不等式で表す", "c1.relation", W)], { drill: [13, 4], word: [6, 8] }],
@@ -287,7 +289,59 @@ var chu1Grade = (() => {
     ["c1-04", "比例と反比例", "{比例|ひれい}と{反比例|はんぴれい}", "関数", [T("比例・反比例の式", "c1.propFormula", W), T("比例・反比例の表", "c1.propTable", F), T("座標", "c1.coord", F), T("比例・反比例のグラフ", "c1.graphEq", F), T("比例・反比例の利用", "c1.propWord", W)], { word: [5, 10], figure: [5, 10] }],
     ["c1-05", "平面図形", "{平面図形|へいめんずけい}", "図形", [T("直線と角・円の用語", "c1.planeTerms", W), T("図形の移動", "c1.move", F), T("基本の作図", "c1.construction", F), T("おうぎ形の弧と面積", "c1.sector", D)], { drill: [6, 5], word: [4, 5], figure: [5, 10] }],
     ["c1-06", "空間図形", "{空間図形|くうかんずけい}", "図形", [T("いろいろな立体", "c1.polyhedron", D), T("直線や平面の位置関係", "c1.cuboidRelation", F), T("回転体", "c1.rotationSolid", F), T("立体の体積", "c1.solidVol", D), T("立体の表面積", "c1.solidSurf", D)], { drill: [12, 5], figure: [4, 10] }],
-    ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
+    ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }],
+    // 学年復習テスト(先生の ねがい。市販の テストの 形を 参考に、問題は 自分で 作る):セットごとに 大問(■)の ならびと 配点(合計50点)。
+    // items は [generator, 問題の数, 1問の点, params]。kinds は review だけ(単元まとめテスト・ドリルには 出さない)
+    ["c1-08", "学年復習テスト", "{学年復習|がくねんふくしゅう}テスト", "総復習", [
+      RV("セット01", [
+        { items: [["c1.fourOps", 3, 2], ["c1.linear", 3, 3]] },
+        { items: [["c1.termsCoef", 2, 3]] },
+        { items: [["c1.eqSolve", 1, 5]] },
+        { items: [["c1.eqWord", 1, 10, { types: ["give"] }]] },
+        { items: [["c1.construction", 1, 7, { types: ["angleBis"] }]] },
+        { items: [["c1.stats", 1, 7, { kinds: ["median"] }]] }
+      ]),
+      RV("セット02", [
+        { items: [["c1.mulDiv", 3, 2], ["c1.linear", 3, 3]] },
+        { items: [["c1.signWord", 2, 4]] },
+        { items: [["c1.orderNums", 1, 6]] },
+        { items: [["c1.propFormula", 2, 6]] },
+        { items: [["c1.graphEq", 1, 9, { types: ["draw"] }]] }
+      ]),
+      RV("セット03", [
+        { items: [["c1.addSub", 3, 2], ["c1.linear", 2, 3]] },
+        { items: [["c1.exprValue", 2, 4]] },
+        { items: [["c1.graphEq", 1, 8, { types: ["read"] }]] },
+        { items: [["c1.eqWord", 1, 10, { types: ["chase"] }]] },
+        { items: [["c1.freqTable", 1, 12, { Ns: [20, 25], cumRel: false, askMed: false }]] }
+      ]),
+      RV("セット04", [
+        { items: [["c1.fourOps", 3, 2]] },
+        { items: [["c1.eqSolve", 2, 4]] },
+        { items: [["c1.absValue", 2, 3]] },
+        { items: [["c1.stats", 1, 5, { kinds: ["median"] }]] },
+        { items: [["c1.propFormula", 2, 5]] },
+        { items: [["c1.sector", 1, 5]] },
+        { items: [["c1.exprValue", 2, 5]] }
+      ]),
+      RV("セット05", [
+        { items: [["c1.linear", 2, 3]] },
+        { items: [["c1.ratioEq", 2, 3]] },
+        { items: [["c1.construction", 1, 6, { types: ["bisector"] }]] },
+        { items: [["c1.eqWord", 1, 10, { types: ["pay", "spend"] }]] },
+        { items: [["c1.primeFactor", 2, 3]] },
+        { items: [["c1.relation", 2, 8]] }
+      ]),
+      RV("セット06", [
+        { items: [["c1.signWord", 2, 3]] },
+        { items: [["c1.nExpr", 2, 4]] },
+        { items: [["c1.magic", 1, 10]] },
+        { items: [["c1.polyhedron", 2, 3, { types: ["reg"] }]] },
+        { items: [["c1.construction", 1, 7, { types: ["perpFrom"] }]] },
+        { items: [["c1.solidSurf", 1, 6]] },
+        { items: [["c1.eqWord", 1, 7, { types: ["age"] }]] }
+      ])
+    ], null]
   ];
   return {
     grade: 7,

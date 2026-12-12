@@ -16,7 +16,9 @@ const { chromium } = require('playwright');
       if (unitsArg !== 'all' && !unitsArg.split(',').includes(unit.id)) continue;
       let lower = ''; if (Number(g) < 7) for (let k = 1; k < Number(g); k++) lower += T.kanji_default[String(k)] || '';
       const lowerSet = new Set(lower);
-      for (const topic of unit.topics) {
+      // 学年復習テストの セット(review)は、中の 問題 ひとつずつを 小単元と して しらべる
+      const topicsX = unit.topics.flatMap((tp) => tp.review ? tp.review.flatMap((sec) => sec.items.map(([gid, , , params]) => ({ label: `${tp.label}:${gid}`, generator: gid, params: params || {}, kinds: ['review'] }))) : [tp]);
+      for (const topic of topicsX) {
         // 特別支援の段階(21〜)は、もとの単元と同じ小単元はとばす(段階だけの部品・しぼりこみのあるものだけ調べる)
         if (Number(g) >= 21 && unitsArg === 'all' && !topic.levels && !/^t\./.test(topic.generator)) continue;
         const gen = T.getGenerator(topic.generator);

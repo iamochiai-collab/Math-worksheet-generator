@@ -366,3 +366,11 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - g2ClockMatch/part1.js:g2.clockMatchRel(2年 g2-07 の 4ばんめ「何分前・何分後(線で むすぶ)」、onePage)。上に 今の とけい、左に「1時間後」など、右に とけい(ならびは シャッフル)、点を 線で むすぶ。★は 今が ○時・○時30分、★★・★★★は 5分ごと。★・★★は れい(うすい 線)つき。答えは 赤い 線(タブレットは 線で むすぶ)。図は 170×(42+行×32)mm、scaleK 1。
   - g3BoxFig/part1.js:g3.boxEqFig(3年 g3-16 の 3ばんめ「図を つかって 考える」)。式の □ は [[sqr]](新しい しるし。class sqr の 小さな 黒い □。答えの 四角に ならない)。図は 線と 上の 弧(部分)・下の 弧(ぜんたい)、□×b・÷ で 5こ いじょうは 3こ+…+1こ。答えは ansBox「[[sqr]]＝□」。
   - とけいを よむ(clockHour・clockMinute):per に 8・12(CLOCK_OPTS)。clockLayout が small → rowFig(item に row-fig:番号・とけい・答えを 1行。「答え」の 字なし、四角 29×12mm)、場面の 絵なし。refreshCounts は per に 12 が ある 小単元の 問題数に 8・12 を 足す。per を 8・12 に すると 問題数も その 数に(optWrap の change を capture)。
+- (2026-12-12、先生 PDF「中一のやつに似たようなやつ作って入れといて。レイアウトとかも参考に」「余白が多すぎるところは工夫して」)中1「学年復習テスト」
+  - 新しい 種類 review(KINDS9)。単元 c1-08(chu1/part5.js の さいご)。小単元 セット01〜06 は RV(label, review)。review は [{ items: [[generator, 数, 1問の点, params]], inst? }]。ぜんぶ(セットなし)は シードで セットを かえる。
+  - buildSheet の review:make3 で 作って 大問(■)ごとに まとめる。問題は ①② とおし番号(p.noLabel)、見出しに 配点(［①～③各2点, ④⑤各3点］ など、自動)。合計点(totalPoints)を 右上に。考える スペースは なし(work 0)、長い 計算だけ rv-work(下に 少し)。
+  - 見た目:.sheet.review = CSS columns 2れつ+たて線。overflows は 3れつめ(scrollWidth が 24px より 大きく はみ出す)も はみ出し。2ページに なったら tight(字・すきま 小さく)に して 1回 やりなおす。stretch/grow/centerWideFigs は しない。図は max-height 44mm(tight 38mm)。答えの 四角は 24mm まで(rvSmall 15mm、rvWide 制限なし)。
+  - 中学は ふだん 小単元を えらばないが、review の ある 単元だけ えらべる(refreshSubs)。
+  - 新しい 問題(chu1Review/part1.js):c1.termsCoef(項の数・係数)、c1.orderNums(5つの 数を 小さい順)、c1.nExpr(3n＋1 → 3でわると1余る整数)、c1.magic(魔方陣)。
+  - tools/test/generators.js は review の 中の 問題も しらべる。
+  - ぜんぶの ★・セットで 1ページ(+答え)に なる ことを たしかめた(/home/claude/work/rvshot.js セット ★ 出力 シード)。

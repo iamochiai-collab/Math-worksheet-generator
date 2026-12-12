@@ -969,6 +969,40 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* ===== 答えの四角(1字 1cm 以上) ===== */
 .sheet .abox.ans { height: 11mm; min-width: 12mm; border: 1.5pt solid var(--box); border-radius: 2.2mm; vertical-align: middle; margin: 1mm 0.25em; box-sizing: border-box; }
 .sheet .abox.ans.tall { height: 17mm; }
+/* 学年復習テスト:2れつ(たての 線で 区切る)、大問の 番号の かわりに ■、問題は ①② */
+.sheet.review .body { column-count: 2; column-gap: 7mm; column-rule: 0.6pt solid #9aa3b2; column-fill: auto; }
+.sheet.review .body .item, .sheet.review .body .figure, .sheet.review .body table, .sheet.review .body .block-head, .sheet.review .body .ans-under, .sheet.review .body .ws { break-inside: avoid; }
+.sheet.review .body .block-head { break-after: avoid; }
+.sheet.review .block-no, .sheet.review .block-head .points { display: none; }
+.sheet.review .block-head .block-text::before { content: "■ "; }
+.sheet.review .block-head { font-size: 10.5pt; }
+.sheet.review .block-text, .sheet.review .item-body { word-break: normal; overflow-wrap: anywhere; }
+.sheet.review .items.cols-2, .sheet.review .items.cols-3 { grid-template-columns: 1fr; }
+.sheet.review .figure svg { max-width: 100%; height: auto; }
+.sheet.review .ans-under { text-align: right; }
+.sheet.review .item-body .abox.ans { max-width: 22mm; }
+.sheet.review .body .item { padding-bottom: 1.5mm; }
+.sheet.review .body .item.rv-work { padding-bottom: 7mm; }
+.sheet.review .abox.ans { height: 8.5mm; }
+
+.sheet.review .block { margin-bottom: 2.5mm; }
+.sheet.review .block-head { margin-bottom: 1mm; }
+.sheet.review .item-body .abox.ans { max-width: 24mm; }
+.sheet.review .item.rv-small .item-body .abox.ans { max-width: 15mm; }
+.sheet.review .item.rv-wide .abox.ans { max-width: none; }
+/* 1ページに 入らない ときは 少し 小さく */
+.sheet.review.tight .item, .sheet.review.tight .item-body, .sheet.review.tight .block-text { font-size: 9.5pt; }
+.sheet.review.tight .body .item { padding-bottom: 0.8mm; }
+.sheet.review.tight .body .item.rv-work { padding-bottom: 4mm; }
+.sheet.review.tight .abox.ans { height: 7.5mm; }
+.sheet.review.tight .figure svg { max-height: 38mm; }
+.sheet.review .body { font-size: 10.5pt; }
+.sheet.review .item, .sheet.review .item-body, .sheet.review .block-text { font-size: 10.5pt; }
+.sheet.review table { max-width: 100%; font-size: 8.5pt; }
+.sheet.review .figure { max-width: 100%; }
+.sheet.review .figure table { width: 100%; }
+.sheet.review .figure table td, .sheet.review .figure table th { padding: 1px 2px; font-size: 8pt; }
+.sheet.review .figure svg { max-height: 44mm; width: auto; }
 /* 答えの 四角を 大きく(くわしい設定「答えの 四角を 大きく」。ようじ〜2年・特別支援):高さ 15mm、はばは 28mm より 小さく しない */
 .sheet.bigbox .abox.ans { height: 15mm; min-width: 28mm; }
 .sheet.bigbox .abox.ans.tall { height: 20mm; }
@@ -34078,6 +34112,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // まとめプリント(くらしの数学):単元の小単元を順に 1問ずつ(計算は数問)、記録シートもふくめて 1つのプリントにする
     matome: { label: "まとめプリント", sheetLabel: "まとめプリント", counts: null, defaultCount: null },
     test: { label: "単元まとめテスト", sheetLabel: "{単元|たんげん}まとめテスト", counts: null, defaultCount: null },
+    // 学年復習テスト(中1 など):小単元(セット)の review に かいた じゅんに、いろいろな 単元の 問題を 1まいに。2れつ、■の 見出しと 配点
+    review: { label: "学年復習テスト", sheetLabel: "{学年復習|がくねんふくしゅう}テスト", counts: null, defaultCount: null },
     yoji: { label: "プリント", sheetLabel: "", counts: [2, 3, 4, 6], defaultCount: 3 }
   };
   var LEVELS = {
@@ -34235,6 +34271,24 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           addSpread(topics, n, pts);
         }
       }
+    } else if (kind === "review") {
+      // セットを えらんで いない ときは、番号(シード)で セットを じゅんに かえる
+      const sets = unit.topics.filter((t2) => t2.review);
+      const st = subTopic && subTopic.review ? subTopic : sets[((seed - 1) % sets.length + sets.length) % sets.length];
+      let k = 0;
+      for (const sec of st.review) {
+        curGroup = `review${k}`;
+        const parts = sec.items.map(([gid, n, pts, params]) => make3({ label: `${st.label}:${k}:${gid}`, generator: gid, params: params || {}, kinds: ["review"] }, n, pts));
+        k++;
+        // 2れつなので 考える スペースは 小さく:かんたんな 計算は 答えの 四角を 式の すぐ うしろに(0)、方程式などは 12mm
+        for (const x of parts) for (const pr of x.problems) {
+          pr.work = 0;
+          // 計算の 長い ものだけ、下に 少し 書く ところ(rv-work)
+          pr.rvWork = (CHU_WORK[pr.generator] ?? 0) > 24 && !pr.figure;
+        }
+        sections.push({ ...parts[0], problems: parts.flatMap((x) => x.problems), instruction: sec.inst || parts.find((x) => x.instruction)?.instruction || "{次|つぎ}の{問|と}いに{答|こた}えましょう。", group: curGroup });
+      }
+      sections.reviewSet = st;
     } else if (kind === "matome") {
       // 順番は単元の小単元の順(本と同じ)。extra は、ページがあまったときに文章題・図をふやす数
       const tps = topicsOf("matome"), more = tps.map(() => 0);
@@ -34271,6 +34325,27 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         p.no = s.instruction && s.problems.length > 1 && !p.hideNo ? i + 1 : null;
       });
     }
+    // 学年復習テスト:問題は ①② と とおし番号。見出しに 配点(［各2点］・［①～③各2点, ④⑤各3点］)
+    if (kind === "review") {
+      const MARU2 = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+      let q = 0;
+      for (const s of sections) {
+        const nos = s.problems.map((p) => {
+          q++;
+          p.no = q;
+          p.noLabel = MARU2[q - 1] || `(${q})`;
+          return p.noLabel;
+        });
+        const runs = [];
+        s.problems.forEach((p, i) => {
+          const r = runs[runs.length - 1];
+          if (r && r.pts === p.points) r.to = i;
+          else runs.push({ pts: p.points, from: i, to: i });
+        });
+        const lab = runs.length === 1 ? s.problems.length === 1 ? `${runs[0].pts}{点|てん}` : `{各|かく}${runs[0].pts}{点|てん}` : runs.map((r) => `${r.from === r.to ? nos[r.from] : `${nos[r.from]}～${nos[r.to]}`}${r.from === r.to ? "" : "{各|かく}"}${r.pts}{点|てん}`).join(", ");
+        s.instruction = `${s.instruction}　［${lab}］`;
+      }
+    }
     const total = sections.reduce((a, s) => a + s.problems.reduce((b, p) => b + (p.points || 0), 0), 0);
     return {
       grade: gradeData.grade,
@@ -34281,15 +34356,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       level,
       levelLabel: LEVELS[level].label,
       seed,
-      title: subTopic ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name} ${topicNo}　${subTopic.rubyLabel || topicRuby(subTopic.label)}` : KINDS9[kind].sheetLabel ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name}　${KINDS9[kind].sheetLabel}` : UNIT_RUBY[unit.id] || unit.rubyName || unit.name,
+      title: kind === "review" ? UNIT_RUBY[unit.id] || unit.rubyName || unit.name : subTopic ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name} ${topicNo}　${subTopic.rubyLabel || topicRuby(subTopic.label)}` : KINDS9[kind].sheetLabel ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name}　${KINDS9[kind].sheetLabel}` : UNIT_RUBY[unit.id] || unit.rubyName || unit.name,
       unitTitle: (UNIT_RUBY[unit.id] || unit.rubyName || unit.name) + (subTopic ? ` ${topicNo}` : ""),
       // 特別支援の段階のプリントにも、段階の名前(何学部何段階)は書かない
-      sheetLabel: subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
+      sheetLabel: kind === "review" ? `${gradeData.grade >= 7 && gradeData.grade <= 9 ? `{中|ちゅう}${gradeData.grade - 6}{内容|ないよう}　` : ""}${sections.reviewSet?.label || ""}` : subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
       stage: gradeData.stage || 0,
       topicNo: subTopic ? topicNo : 0,
       answerStyle: kind === "yoji" ? "filled" : null,
       sections,
-      totalPoints: kind === "test" ? total : null,
+      totalPoints: kind === "test" || kind === "review" ? total : null,
       problemCount: sections.reduce((a, s) => a + s.problems.length, 0)
     };
   }
@@ -35816,8 +35891,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
-          ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.rvWork ? " rv-work" : ""}${p2.rvSmall ? " rv-small" : ""}${p2.rvWide ? " rv-wide" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+          ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">${p2.noLabel || `(${p2.no})`}</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
           ${mv && mv.box ? `<div class="ans-under">${t("{答|こた}え", policy)} ${tk(mv.box)}</div>` : ""}
@@ -35876,7 +35951,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const ansFig = (p) => p.answer.figure ? `<span class="ans-fig">${figureHtml(p.answer.figure, policy)}</span>` : "";
     const answerSections = keyMode ? "" : sheet.answerStyle === "filled" ? sectionsHtml(true) : sheet.sections.map((s) => {
       if (s.instruction) {
-        return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items">${s.problems.map((p2) => `<span class="ans-item">${p2.no ? `<span class="ans-part">(${p2.no})</span>` : ""}${ans(p2.answer.display)}${ansFig(p2)}</span>`).join("")}</div></div>`;
+        return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items">${s.problems.map((p2) => `<span class="ans-item">${p2.no ? `<span class="ans-part">${p2.noLabel || `(${p2.no})`}</span>` : ""}${ans(p2.answer.display)}${ansFig(p2)}</span>`).join("")}</div></div>`;
       }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
@@ -35885,6 +35960,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
+    if (sheet.kind === "review") gc += " review";
     if (policy && policy.furigana) gc += " furi";
     // 答えの 四角を 大きく:ようじ〜2年と 特別支援(くわしい設定で きりかえ)
     if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
@@ -35903,14 +35979,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const first of sheets) {
       const isAns = first.classList.contains("answers");
       if (isAns && order) reorderAnswers(first, order);
-      const pages = fillPages(first, !isAns);
+      let pages = fillPages(first, !isAns);
+      // 学年復習テスト:2ページに なったら、字と すきまを 少し 小さく(tight)して 1ページに おさめて みる
+      if (!isAns && pages.length > 1 && first.classList.contains("review") && !first.classList.contains("tight")) {
+        const fb = first.querySelector(".body");
+        for (const pg2 of pages.slice(1)) {
+          for (const ch of [...pg2.querySelector(".body").children]) fb.appendChild(ch);
+          pg2.remove();
+        }
+        first.classList.add("tight");
+        pages = fillPages(first, !isAns);
+      }
       if (!isAns) {
         balanceTail(pages);
         // 図を 大きくする ときは、どの ページも 同じ わりあいに する(ページごとに 大きさが かわらないように)
-        if (growOn()) unifyGrow(pages);
+        const rv = first.classList.contains("review");
+        if (growOn() && !rv) unifyGrow(pages);
         unifyFigs(pages);
-        pages.forEach((pg2) => stretchPage(pg2, true));
-        pages.forEach(centerWideFigs);
+        if (!rv) pages.forEach((pg2) => stretchPage(pg2, true));
+        if (!rv) pages.forEach(centerWideFigs);
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
@@ -36345,6 +36432,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     });
   }
   function overflows(sheet) {
+    // 2れつ(学年復習テスト)は、3れつめに あふれたら はみ出し
+    if (sheet.classList.contains("review")) {
+      const b2 = sheet.querySelector(".body");
+      if (b2.scrollWidth > b2.clientWidth + 24) return true;
+    }
     const body = sheet.querySelector(".body");
     return body.scrollHeight > body.clientHeight + 1;
   }
@@ -40860,7 +40952,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function refreshSubs() {
     const g3 = Number(el.grade.value);
     const unit = GRADES[g3]?.units.find((u2) => u2.id === el.unit.value);
-    const on = !!(hasSubs(g3) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
+    // 中学は 小単元を えらばない。ただし 学年復習テスト(セット)は えらべる
+    const on = !!((hasSubs(g3) || unit?.topics.some((tp) => tp.review)) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
     const opts = [{ value: "0", label: "ぜんぶ" }];
     if (on) unit.topics.forEach((tp, i) => {
       if (topicKinds(tp).length) opts.push({ value: String(i + 1), label: `${i + 1} ${tp.label}` });
@@ -41942,6 +42035,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/12", t: "中1に「学年復習テスト」を ふやしました(セット01〜06)。1年間の いろいろな 単元の 問題を 1まいに、2れつ・■の 見出しと 配点つき、50点まんてん。答えの ページも あります", g: 7, unit: "c1-08", sub: 1, kind: "review" },
     { d: "26/12/12", t: "2年「時こくと時間」に「何分前・何分後(線で むすぶ)」を ふやしました。今の 時こくと「1時間後」「30分前」を 見て、とけいと 線で むすびます", g: 2, unit: "g2-07", sub: 4, kind: "figure" },
     { d: "26/12/12", t: "3年「□を使った式」に「図を つかって 考える」を ふやしました。式と 線・弧の 図を 見て、□に あてはまる 数を もとめます", g: 3, unit: "g3-16", sub: 3, kind: "drill" },
     { d: "26/12/12", t: "1年 とけい「とけいを よむ」で、1ページの問題数に「8問」「12問」を ふやしました。小さな とけいの 右に 答えの 四角が ならびます", g: 1, unit: "g1-08", sub: 1, kind: "figure" },

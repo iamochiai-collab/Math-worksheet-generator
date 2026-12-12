@@ -969,6 +969,40 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* ===== 答えの四角(1字 1cm 以上) ===== */
 .sheet .abox.ans { height: 11mm; min-width: 12mm; border: 1.5pt solid var(--box); border-radius: 2.2mm; vertical-align: middle; margin: 1mm 0.25em; box-sizing: border-box; }
 .sheet .abox.ans.tall { height: 17mm; }
+/* 学年復習テスト:2れつ(たての 線で 区切る)、大問の 番号の かわりに ■、問題は ①② */
+.sheet.review .body { column-count: 2; column-gap: 7mm; column-rule: 0.6pt solid #9aa3b2; column-fill: auto; }
+.sheet.review .body .item, .sheet.review .body .figure, .sheet.review .body table, .sheet.review .body .block-head, .sheet.review .body .ans-under, .sheet.review .body .ws { break-inside: avoid; }
+.sheet.review .body .block-head { break-after: avoid; }
+.sheet.review .block-no, .sheet.review .block-head .points { display: none; }
+.sheet.review .block-head .block-text::before { content: "■ "; }
+.sheet.review .block-head { font-size: 10.5pt; }
+.sheet.review .block-text, .sheet.review .item-body { word-break: normal; overflow-wrap: anywhere; }
+.sheet.review .items.cols-2, .sheet.review .items.cols-3 { grid-template-columns: 1fr; }
+.sheet.review .figure svg { max-width: 100%; height: auto; }
+.sheet.review .ans-under { text-align: right; }
+.sheet.review .item-body .abox.ans { max-width: 22mm; }
+.sheet.review .body .item { padding-bottom: 1.5mm; }
+.sheet.review .body .item.rv-work { padding-bottom: 7mm; }
+.sheet.review .abox.ans { height: 8.5mm; }
+
+.sheet.review .block { margin-bottom: 2.5mm; }
+.sheet.review .block-head { margin-bottom: 1mm; }
+.sheet.review .item-body .abox.ans { max-width: 24mm; }
+.sheet.review .item.rv-small .item-body .abox.ans { max-width: 15mm; }
+.sheet.review .item.rv-wide .abox.ans { max-width: none; }
+/* 1ページに 入らない ときは 少し 小さく */
+.sheet.review.tight .item, .sheet.review.tight .item-body, .sheet.review.tight .block-text { font-size: 9.5pt; }
+.sheet.review.tight .body .item { padding-bottom: 0.8mm; }
+.sheet.review.tight .body .item.rv-work { padding-bottom: 4mm; }
+.sheet.review.tight .abox.ans { height: 7.5mm; }
+.sheet.review.tight .figure svg { max-height: 38mm; }
+.sheet.review .body { font-size: 10.5pt; }
+.sheet.review .item, .sheet.review .item-body, .sheet.review .block-text { font-size: 10.5pt; }
+.sheet.review table { max-width: 100%; font-size: 8.5pt; }
+.sheet.review .figure { max-width: 100%; }
+.sheet.review .figure table { width: 100%; }
+.sheet.review .figure table td, .sheet.review .figure table th { padding: 1px 2px; font-size: 8pt; }
+.sheet.review .figure svg { max-height: 44mm; width: auto; }
 /* 答えの 四角を 大きく(くわしい設定「答えの 四角を 大きく」。ようじ〜2年・特別支援):高さ 15mm、はばは 28mm より 小さく しない */
 .sheet.bigbox .abox.ans { height: 15mm; min-width: 28mm; }
 .sheet.bigbox .abox.ans.tall { height: 20mm; }
@@ -36545,6 +36579,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var chu1Grade = (() => {
     const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
     const D = ["drill", "test"], W = ["word", "test"], F = ["figure", "test"];
+    // 学年復習テストの セット(generator は 1ばんめの 問題の もの。じっさいは review の じゅんに 作る)
+    const RV = (label, review) => ({ label, generator: review[0].items[0][0], kinds: ["review"], review });
     const units = [
       ["c1-01", "正の数・負の数", "{正|せい}の{数|すう}・{負|ふ}の{数|すう}", "数と式", [T("正の数・負の数で表す", "c1.signWord", D), T("数の大小", "c1.compare", D), T("絶対値", "c1.absValue", D), T("数直線", "c1.numLine", F), T("加法・減法", "c1.addSub", D, { weight: 2 }), T("乗法・除法", "c1.mulDiv", D, { weight: 2 }), T("四則の混じった計算", "c1.fourOps", D, { weight: 2 }), T("素因数分解", "c1.primeFactor", D), T("基準との差と平均", "c1.avgDiff", W)], { drill: [10, 4], figure: [2, 15], word: [2, 15] }],
       ["c1-02", "文字と式", "{文字|もじ}と{式|しき}", "数と式", [T("文字式の表し方", "c1.notation", D), T("式の値", "c1.exprValue", D), T("一次式の計算", "c1.linear", D, { weight: 2 }), T("数量を文字式で表す", "c1.exprWrite", W), T("関係を等式・不等式で表す", "c1.relation", W)], { drill: [13, 4], word: [6, 8] }],
@@ -36552,13 +36588,274 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       ["c1-04", "比例と反比例", "{比例|ひれい}と{反比例|はんぴれい}", "関数", [T("比例・反比例の式", "c1.propFormula", W), T("比例・反比例の表", "c1.propTable", F), T("座標", "c1.coord", F), T("比例・反比例のグラフ", "c1.graphEq", F), T("比例・反比例の利用", "c1.propWord", W)], { word: [5, 10], figure: [5, 10] }],
       ["c1-05", "平面図形", "{平面図形|へいめんずけい}", "図形", [T("直線と角・円の用語", "c1.planeTerms", W), T("図形の移動", "c1.move", F), T("基本の作図", "c1.construction", F), T("おうぎ形の弧と面積", "c1.sector", D)], { drill: [6, 5], word: [4, 5], figure: [5, 10] }],
       ["c1-06", "空間図形", "{空間図形|くうかんずけい}", "図形", [T("いろいろな立体", "c1.polyhedron", D), T("直線や平面の位置関係", "c1.cuboidRelation", F), T("回転体", "c1.rotationSolid", F), T("立体の体積", "c1.solidVol", D), T("立体の表面積", "c1.solidSurf", D)], { drill: [12, 5], figure: [4, 10] }],
-      ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }]
+      ["c1-07", "データの活用", "データの{活用|かつよう}", "データの活用", [T("代表値と範囲", "c1.stats", W), T("度数分布表", "c1.freqTable", F), T("ヒストグラム", "c1.histRead", F), T("ヒストグラムをかく", "g6.dsHistDraw", F), T("2つのデータをくらべる", "g6.dsTwoDot", F, { params: { chu: true } }), T("相対度数と確率", "c1.probability", F)], { word: [4, 10], figure: [3, 20] }],
+      // 学年復習テスト(先生の ねがい。市販の テストの 形を 参考に、問題は 自分で 作る):セットごとに 大問(■)の ならびと 配点(合計50点)。
+      // items は [generator, 問題の数, 1問の点, params]。kinds は review だけ(単元まとめテスト・ドリルには 出さない)
+      ["c1-08", "学年復習テスト", "{学年復習|がくねんふくしゅう}テスト", "総復習", [
+        RV("セット01", [
+          { items: [["c1.fourOps", 3, 2], ["c1.linear", 3, 3]] },
+          { items: [["c1.termsCoef", 2, 3]] },
+          { items: [["c1.eqSolve", 1, 5]] },
+          { items: [["c1.eqWord", 1, 10, { types: ["give"] }]] },
+          { items: [["c1.construction", 1, 7, { types: ["angleBis"] }]] },
+          { items: [["c1.stats", 1, 7, { kinds: ["median"] }]] }
+        ]),
+        RV("セット02", [
+          { items: [["c1.mulDiv", 3, 2], ["c1.linear", 3, 3]] },
+          { items: [["c1.signWord", 2, 4]] },
+          { items: [["c1.orderNums", 1, 6]] },
+          { items: [["c1.propFormula", 2, 6]] },
+          { items: [["c1.graphEq", 1, 9, { types: ["draw"] }]] }
+        ]),
+        RV("セット03", [
+          { items: [["c1.addSub", 3, 2], ["c1.linear", 2, 3]] },
+          { items: [["c1.exprValue", 2, 4]] },
+          { items: [["c1.graphEq", 1, 8, { types: ["read"] }]] },
+          { items: [["c1.eqWord", 1, 10, { types: ["chase"] }]] },
+          { items: [["c1.freqTable", 1, 12, { Ns: [20, 25], cumRel: false, askMed: false }]] }
+        ]),
+        RV("セット04", [
+          { items: [["c1.fourOps", 3, 2]] },
+          { items: [["c1.eqSolve", 2, 4]] },
+          { items: [["c1.absValue", 2, 3]] },
+          { items: [["c1.stats", 1, 5, { kinds: ["median"] }]] },
+          { items: [["c1.propFormula", 2, 5]] },
+          { items: [["c1.sector", 1, 5]] },
+          { items: [["c1.exprValue", 2, 5]] }
+        ]),
+        RV("セット05", [
+          { items: [["c1.linear", 2, 3]] },
+          { items: [["c1.ratioEq", 2, 3]] },
+          { items: [["c1.construction", 1, 6, { types: ["bisector"] }]] },
+          { items: [["c1.eqWord", 1, 10, { types: ["pay", "spend"] }]] },
+          { items: [["c1.primeFactor", 2, 3]] },
+          { items: [["c1.relation", 2, 8]] }
+        ]),
+        RV("セット06", [
+          { items: [["c1.signWord", 2, 3]] },
+          { items: [["c1.nExpr", 2, 4]] },
+          { items: [["c1.magic", 1, 10]] },
+          { items: [["c1.polyhedron", 2, 3, { types: ["reg"] }]] },
+          { items: [["c1.construction", 1, 7, { types: ["perpFrom"] }]] },
+          { items: [["c1.solidSurf", 1, 6]] },
+          { items: [["c1.eqWord", 1, 7, { types: ["age"] }]] }
+        ])
+      ], null]
     ];
     return {
       grade: 7,
       note: "中学1年。学習指導要領(平成29年告示)の内容の順。問題文はすべてこのファイルで作ったもの。",
       units: units.map(([id, name, rubyName, domain, topics, testPlan], i) => ({ id, order: i + 1, name, rubyName, domain, topics, testPlan }))
     };
+  })();
+
+  // add/chu1Review
+  // 中1「学年復習テスト」で つかう 問題(2026/12、先生の ねがい。市販の 学年復習テストを 参考に、問題・文・図は 自分で 作った もの)。
+  //  - c1.termsCoef  式の 項の 数と、文字の 係数
+  //  - c1.orderNums  5つの 数を 小さい 順に
+  //  - c1.nExpr      n を 整数と するとき、式が 表す 数(3n＋1 → 3でわると1余る整数)
+  //  - c1.magic      魔方陣(たて・よこ・ななめの 和が 同じ)を うめる
+  // 文の 漢字は chu1 の R()(RUBY 辞書)で ふりがなを つける。
+  var chu1Review = (() => {
+    const { R, RUBY, RED } = chuLib;
+    Object.assign(RUBY, {
+      項の数: "{項|こう}の{数|かず}", 項: "こう", 係数: "けいすう", 文字: "もじ", 並べましょう: "{並|なら}べましょう", 順: "じゅん",
+      続いた: "{続|つづ}いた", 余る: "{余|あま}る", 倍数: "ばいすう", 偶数: "ぐうすう", 奇数: "きすう", 表していますか: "{表|あらわ}していますか",
+      魔方陣: "まほうじん", 斜め: "{斜|なな}め", 並ぶ: "{並|なら}ぶ", 足して: "{足|た}して", 書きましょう: "{書|か}きましょう", 和: "わ", 答えましょう: "{答|こた}えましょう"
+    });
+    const V = (L) => `[[v:${L}]]`;
+    const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+    // 係数(n/d)を 式の 中の 字に。first:さいしょの 項(＋を つけない)
+    const coefStr = (n, d, first) => {
+      const sg = n < 0 ? "－" : first ? "" : "＋", a = Math.abs(n);
+      if (d === 1) return sg + (a === 1 ? "" : String(a));
+      return `${sg}[[f:${a}/${d}]]`;
+    };
+    const coefAns = (n, d) => (n < 0 ? "－" : "") + (d === 1 ? String(Math.abs(n)) : `[[f:${Math.abs(n)}/${d}]]`);
+
+    const termsCoef = {
+      id: "c1.termsCoef",
+      instruction: R("次の式の項の数と、指示された文字の係数を答えましょう。").replace("指示", "{指示|しじ}"),
+      defaults: { maxVars: 2, frac: false },
+      levels: { basic: { maxVars: 2, frac: false }, normal: { maxVars: 3, frac: true }, challenge: { maxVars: 4, frac: true } },
+      generate(rng, p) {
+        const LET = ["x", "y", "z", "a", "b", "c", "m", "n"];
+        for (let t = 0; t < 200; t++) {
+          const nv = rng.int(1, p.maxVars), lets = rng.shuffle([...LET]).slice(0, nv);
+          const terms = lets.map((L) => {
+            if (p.frac && rng.chance(0.3)) {
+              const d = rng.pick([2, 3, 5, 7, 9]), n0 = rng.int(1, d - 1);
+              if (gcd(n0, d) !== 1) return { L, n: (rng.chance(0.5) ? -1 : 1), d: 1 };
+              return { L, n: (rng.chance(0.5) ? -1 : 1) * n0, d };
+            }
+            let n = rng.int(-15, 15);
+            if (n === 0) n = 1;
+            return { L, n, d: 1 };
+          });
+          if (rng.chance(0.65)) terms.push({ L: "", n: (rng.chance(0.5) ? -1 : 1) * rng.int(1, 15), d: 1 });
+          if (terms.length < 2 && nv === 1 && rng.chance(0.5)) continue;
+          const order = rng.shuffle(terms);
+          const expr = order.map((tm, i) => tm.L ? `${coefStr(tm.n, tm.d, i === 0)}${V(tm.L)}` : `${tm.n < 0 ? "－" : i === 0 ? "" : "＋"}${Math.abs(tm.n)}`).join("");
+          const ask = rng.pick(terms.filter((tm) => tm.L));
+          const ans = coefAns(ask.n, ask.d);
+          return {
+            key: `tc:${expr}:${ask.L}`,
+            text: `${expr}[[br]]${R("項の数")}　□[[br]]${V(ask.L)} の${R("係数")}　□`,
+            answer: { display: `${terms.length}、${ans}`, value: { count: terms.length, coef: [ask.n, ask.d] } },
+            workspace: { type: "none" },
+            meta: { terms, ask }
+          };
+        }
+        throw new Error("項と係数の問題が作れない");
+      },
+      verify(pr) {
+        const { terms, ask } = pr.meta;
+        if (new Set(terms.map((tm) => tm.L)).size !== terms.length) return "同じ文字の項が2つある";
+        if (pr.answer.value.count !== terms.length) return "項の数";
+        if (!ask.L || ask.n === 0) return "係数";
+        return null;
+      }
+    };
+
+    const orderNums = {
+      id: "c1.orderNums",
+      instruction: R("次の5つの数を、小さい順に並べましょう。"),
+      defaults: { dec: 1 },
+      levels: { basic: { dec: 1 }, normal: { dec: 2 }, challenge: { dec: 2 } },
+      generate(rng, p) {
+        for (let t = 0; t < 300; t++) {
+          const vals = [];
+          for (let i = 0; i < 5; i++) {
+            const kind = rng.pick(["int", "int", "dec", "dec"]);
+            const v = kind === "int" ? rng.int(-30, 90) : Math.round(rng.int(-99, 99) * (p.dec === 2 && rng.chance(0.5) ? 0.01 : 0.1) * 100) / 100;
+            vals.push(v);
+          }
+          if (new Set(vals).size !== 5 || vals.includes(0)) continue;
+          if (vals.filter((v) => v < 0).length < 2 || vals.filter((v) => v > 0).length < 1) continue;
+          const str = (v) => (v < 0 ? "－" : rng.chance(0.4) ? "＋" : "") + String(Math.abs(v));
+          const shown = vals.map(str);
+          const sorted = vals.map((v, i) => [v, shown[i]]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+          return {
+            key: `on:${vals.join(",")}`,
+            text: `${shown.join("　，　")}[[br]]□　＜　□　＜　□[[br]]＜　□　＜　□`,
+            answer: { display: sorted.join("、"), value: [...vals].sort((a, b) => a - b) },
+            rvSmall: true,
+            workspace: { type: "none" },
+            meta: { vals }
+          };
+        }
+        throw new Error("ならべる数が作れない");
+      },
+      verify(pr) {
+        const v = pr.answer.value;
+        for (let i = 1; i < v.length; i++) if (!(v[i - 1] < v[i])) return "順がおかしい";
+        const parse = (s) => Number(s.replace("－", "-").replace("＋", ""));
+        const ds = pr.answer.display.split("、").map(parse);
+        return ds.every((x, i) => Math.abs(x - v[i]) < 1e-9) ? null : "答えの順";
+      }
+    };
+
+    const nExpr = {
+      id: "c1.nExpr",
+      instruction: R(`${V("n")} を整数とします。次の式は、どんな数を表していますか。`),
+      defaults: { types: ["rem", "mul", "pair"] },
+      levels: { basic: { types: ["mul", "pair", "eo"] }, normal: { types: ["rem", "mul", "pair"] }, challenge: { types: ["rem", "pair", "rem"] } },
+      generate(rng, p, ctx) {
+        const type = ctx && Number.isInteger(ctx.index) ? p.types[ctx.index % p.types.length] : rng.pick(p.types);
+        const n = V("n");
+        let e, a;
+        if (type === "rem") {
+          const k = rng.int(3, 9), r = rng.int(1, k - 1);
+          e = `${k}${n}＋${r}`;
+          a = `${k}でわると${r}余る整数`;
+        } else if (type === "mul") {
+          const k = rng.int(3, 9);
+          e = `${k}${n}`;
+          a = `${k}の倍数`;
+        } else if (type === "eo") {
+          [e, a] = rng.pick([[`2${n}`, "偶数"], [`2${n}＋1`, "奇数"]]);
+        } else {
+          [e, a] = rng.pick([
+            [`2${n}－1 ，2${n}＋1`, "2つの続いた奇数"], [`2${n}＋1 ，2${n}＋3`, "2つの続いた奇数"],
+            [`2${n} ，2${n}＋2`, "2つの続いた偶数"], [`${n}－1 ，${n}`, "2つの続いた整数"], [`${n} ，${n}＋1`, "2つの続いた整数"]
+          ]);
+        }
+        return {
+          key: `ne:${e}`,
+          softKey: type,
+          text: e,
+          ansBox: "□",
+          ansBoxW: 62,
+          rvWide: true,
+          answer: { display: R(a), fills: [R(a)] },
+          workspace: { type: "none" },
+          meta: { type, e, a }
+        };
+      },
+      verify(pr) {
+        const { type, e, a } = pr.meta;
+        const m = /^(\d)\[\[v:n\]\]＋(\d)$/.exec(e);
+        if (type === "rem" && (!m || !a.startsWith(`${m[1]}でわると${m[2]}`) || Number(m[2]) >= Number(m[1]))) return "あまりの式";
+        if (type === "mul" && !a.endsWith("の倍数")) return "倍数";
+        return null;
+      }
+    };
+
+    // 魔方陣:中心 c、a・b で 9つの 数を きめる(どの たて・よこ・ななめも 和 3c)
+    const magic = {
+      id: "c1.magic",
+      instruction: R("縦、横、斜めに並ぶどの3つの数を足しても同じ数になるように、あいているところに数を書きましょう。").replace("縦", "{縦|たて}").replace("横", "{横|よこ}"),
+      defaults: { lo: -12, hi: 12, give: 4 },
+      levels: { basic: { lo: -9, hi: 9, give: 5 }, normal: { lo: -12, hi: 12, give: 4 }, challenge: { lo: -20, hi: 20, give: 3 } },
+      generate(rng, p) {
+        for (let t = 0; t < 400; t++) {
+          const c = rng.int(p.lo, p.hi), a = rng.int(-9, 9), b = rng.int(-9, 9);
+          let g = [[c + a, c - a - b, c + b], [c - a + b, c, c + a - b], [c - b, c + a + b, c - a]];
+          // まわす・うらがえす
+          for (let r = rng.int(0, 3); r > 0; r--) g = g[0].map((_, j) => g.map((row) => row[j]).reverse());
+          if (rng.chance(0.5)) g = g.map((row) => [...row].reverse());
+          const flat = g.flat();
+          if (new Set(flat).size !== 9 || flat.filter((v) => v < 0).length < 3) continue;
+          // 見せる マス:どこかの 1れつ(たて・よこ)ぜんぶ + のこりから
+          const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]];
+          const base = rng.pick(lines);
+          let shown = [...base];
+          if (p.give === 3) shown = base; // 1れつだけ(★★★)
+          else for (const i of rng.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => !base.includes(i)))) if (shown.length < p.give) shown.push(i);
+          if (p.give === 3 && base.includes(4)) continue;
+          const X0 = 2, Y0 = 2, items = [], C = 17;
+          for (let k = 0; k <= 3; k++) {
+            items.push({ t: "line", x1: X0, y1: Y0 + k * C, x2: X0 + 3 * C, y2: Y0 + k * C, w: k % 3 ? 0.4 : 0.8 });
+            items.push({ t: "line", x1: X0 + k * C, y1: Y0, x2: X0 + k * C, y2: Y0 + 3 * C, w: k % 3 ? 0.4 : 0.8 });
+          }
+          const txt = (i, color) => ({ t: "text", x: X0 + (i % 3 + 0.5) * C, y: Y0 + (Math.floor(i / 3) + 0.5) * C + 2, s: flat[i] < 0 ? `－${-flat[i]}` : String(flat[i]), size: 6, color, bold: !!color });
+          for (const i of shown) items.push(txt(i, null));
+          const fig = { type: "draw", w: X0 * 2 + 3 * C, h: Y0 * 2 + 3 * C, items, scaleK: 1 };
+          const rest = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => !shown.includes(i));
+          return {
+            key: `mg:${flat.join(",")}:${shown.join("")}`,
+            text: "",
+            figure: fig,
+            figCenter: true,
+            noAnswerBox: true,
+            answer: { display: `${R("和")}は ${3 * c < 0 ? "－" : ""}${Math.abs(3 * c)}`, figure: { ...fig, items: [...items, ...rest.map((i) => txt(i, RED))] } },
+            workspace: { type: "none" },
+            meta: { flat, shown }
+          };
+        }
+        throw new Error("魔方陣が作れない");
+      },
+      verify(pr) {
+        const f = pr.meta.flat, S = f[0] + f[1] + f[2];
+        const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+        for (const l of L) if (l.reduce((a, i) => a + f[i], 0) !== S) return "和がそろわない";
+        // 見せた マスから ほかが きまるか(1れつ ぜんぶ 見えて いれば 和が わかり、のこりも きまる)
+        if (pr.meta.shown.length < 3) return "見せるマスが少ない";
+        return null;
+      }
+    };
+
+    return [termsCoef, orderNums, nExpr, magic];
   })();
 
   // add/chu2
@@ -62659,7 +62956,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     prismNet_default,
     cylinderNet_default
   ];
-  list.push(...chu1, ...chu2, ...chu3, ...g1Clock2, ...g1PicGraph, ...g1Shape, ...g2AddSub, ...g2ClockMatch, ...g2Hissan, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3BoxFig, ...g3DivMore, ...g3Mental, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5BandGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
+  list.push(...chu1, ...chu1Review, ...chu2, ...chu3, ...g1Clock2, ...g1PicGraph, ...g1Shape, ...g2AddSub, ...g2ClockMatch, ...g2Hissan, ...g2MaruGraph, ...g2TapeLen, ...g3BarGraph, ...g3BoxFig, ...g3DivMore, ...g3Mental, ...g3MergeTables, ...g4Change, ...g4LineGraph, ...g5BandGraph, ...g5PieRead, ...g6DataStudy, ...kou0, ...kou1, ...kou2, ...kou3, ...kouA, ...kouB, ...kouC, ...puzzle, ...sokutei, ...tokushi, ...unitPick, ...yoji);
   var generators = Object.fromEntries(list.map((g3) => [g3.id, g3]));
   function getGenerator(id) {
     const g3 = generators[id];
@@ -62678,6 +62975,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // まとめプリント(くらしの数学):単元の小単元を順に 1問ずつ(計算は数問)、記録シートもふくめて 1つのプリントにする
     matome: { label: "まとめプリント", sheetLabel: "まとめプリント", counts: null, defaultCount: null },
     test: { label: "単元まとめテスト", sheetLabel: "{単元|たんげん}まとめテスト", counts: null, defaultCount: null },
+    // 学年復習テスト(中1 など):小単元(セット)の review に かいた じゅんに、いろいろな 単元の 問題を 1まいに。2れつ、■の 見出しと 配点
+    review: { label: "学年復習テスト", sheetLabel: "{学年復習|がくねんふくしゅう}テスト", counts: null, defaultCount: null },
     yoji: { label: "プリント", sheetLabel: "", counts: [2, 3, 4, 6], defaultCount: 3 }
   };
   var LEVELS = {
@@ -62835,6 +63134,24 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           addSpread(topics, n, pts);
         }
       }
+    } else if (kind === "review") {
+      // セットを えらんで いない ときは、番号(シード)で セットを じゅんに かえる
+      const sets = unit.topics.filter((t2) => t2.review);
+      const st = subTopic && subTopic.review ? subTopic : sets[((seed - 1) % sets.length + sets.length) % sets.length];
+      let k = 0;
+      for (const sec of st.review) {
+        curGroup = `review${k}`;
+        const parts = sec.items.map(([gid, n, pts, params]) => make3({ label: `${st.label}:${k}:${gid}`, generator: gid, params: params || {}, kinds: ["review"] }, n, pts));
+        k++;
+        // 2れつなので 考える スペースは 小さく:かんたんな 計算は 答えの 四角を 式の すぐ うしろに(0)、方程式などは 12mm
+        for (const x of parts) for (const pr of x.problems) {
+          pr.work = 0;
+          // 計算の 長い ものだけ、下に 少し 書く ところ(rv-work)
+          pr.rvWork = (CHU_WORK[pr.generator] ?? 0) > 24 && !pr.figure;
+        }
+        sections.push({ ...parts[0], problems: parts.flatMap((x) => x.problems), instruction: sec.inst || parts.find((x) => x.instruction)?.instruction || "{次|つぎ}の{問|と}いに{答|こた}えましょう。", group: curGroup });
+      }
+      sections.reviewSet = st;
     } else if (kind === "matome") {
       // 順番は単元の小単元の順(本と同じ)。extra は、ページがあまったときに文章題・図をふやす数
       const tps = topicsOf("matome"), more = tps.map(() => 0);
@@ -62871,6 +63188,27 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         p.no = s.instruction && s.problems.length > 1 && !p.hideNo ? i + 1 : null;
       });
     }
+    // 学年復習テスト:問題は ①② と とおし番号。見出しに 配点(［各2点］・［①～③各2点, ④⑤各3点］)
+    if (kind === "review") {
+      const MARU2 = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+      let q = 0;
+      for (const s of sections) {
+        const nos = s.problems.map((p) => {
+          q++;
+          p.no = q;
+          p.noLabel = MARU2[q - 1] || `(${q})`;
+          return p.noLabel;
+        });
+        const runs = [];
+        s.problems.forEach((p, i) => {
+          const r = runs[runs.length - 1];
+          if (r && r.pts === p.points) r.to = i;
+          else runs.push({ pts: p.points, from: i, to: i });
+        });
+        const lab = runs.length === 1 ? s.problems.length === 1 ? `${runs[0].pts}{点|てん}` : `{各|かく}${runs[0].pts}{点|てん}` : runs.map((r) => `${r.from === r.to ? nos[r.from] : `${nos[r.from]}～${nos[r.to]}`}${r.from === r.to ? "" : "{各|かく}"}${r.pts}{点|てん}`).join(", ");
+        s.instruction = `${s.instruction}　［${lab}］`;
+      }
+    }
     const total = sections.reduce((a, s) => a + s.problems.reduce((b, p) => b + (p.points || 0), 0), 0);
     return {
       grade: gradeData.grade,
@@ -62881,15 +63219,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       level,
       levelLabel: LEVELS[level].label,
       seed,
-      title: subTopic ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name} ${topicNo}　${subTopic.rubyLabel || topicRuby(subTopic.label)}` : KINDS9[kind].sheetLabel ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name}　${KINDS9[kind].sheetLabel}` : UNIT_RUBY[unit.id] || unit.rubyName || unit.name,
+      title: kind === "review" ? UNIT_RUBY[unit.id] || unit.rubyName || unit.name : subTopic ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name} ${topicNo}　${subTopic.rubyLabel || topicRuby(subTopic.label)}` : KINDS9[kind].sheetLabel ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name}　${KINDS9[kind].sheetLabel}` : UNIT_RUBY[unit.id] || unit.rubyName || unit.name,
       unitTitle: (UNIT_RUBY[unit.id] || unit.rubyName || unit.name) + (subTopic ? ` ${topicNo}` : ""),
       // 特別支援の段階のプリントにも、段階の名前(何学部何段階)は書かない
-      sheetLabel: subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
+      sheetLabel: kind === "review" ? `${gradeData.grade >= 7 && gradeData.grade <= 9 ? `{中|ちゅう}${gradeData.grade - 6}{内容|ないよう}　` : ""}${sections.reviewSet?.label || ""}` : subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
       stage: gradeData.stage || 0,
       topicNo: subTopic ? topicNo : 0,
       answerStyle: kind === "yoji" ? "filled" : null,
       sections,
-      totalPoints: kind === "test" ? total : null,
+      totalPoints: kind === "test" || kind === "review" ? total : null,
       problemCount: sections.reduce((a, s) => a + s.problems.length, 0)
     };
   }
@@ -64416,8 +64754,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
-          ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.rvWork ? " rv-work" : ""}${p2.rvSmall ? " rv-small" : ""}${p2.rvWide ? " rv-wide" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+          ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">${p2.noLabel || `(${p2.no})`}</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
           ${mv && mv.box ? `<div class="ans-under">${t("{答|こた}え", policy)} ${tk(mv.box)}</div>` : ""}
@@ -64476,7 +64814,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const ansFig = (p) => p.answer.figure ? `<span class="ans-fig">${figureHtml(p.answer.figure, policy)}</span>` : "";
     const answerSections = keyMode ? "" : sheet.answerStyle === "filled" ? sectionsHtml(true) : sheet.sections.map((s) => {
       if (s.instruction) {
-        return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items">${s.problems.map((p2) => `<span class="ans-item">${p2.no ? `<span class="ans-part">(${p2.no})</span>` : ""}${ans(p2.answer.display)}${ansFig(p2)}</span>`).join("")}</div></div>`;
+        return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items">${s.problems.map((p2) => `<span class="ans-item">${p2.no ? `<span class="ans-part">${p2.noLabel || `(${p2.no})`}</span>` : ""}${ans(p2.answer.display)}${ansFig(p2)}</span>`).join("")}</div></div>`;
       }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
@@ -64485,6 +64823,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
+    if (sheet.kind === "review") gc += " review";
     if (policy && policy.furigana) gc += " furi";
     // 答えの 四角を 大きく:ようじ〜2年と 特別支援(くわしい設定で きりかえ)
     if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
@@ -64503,14 +64842,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const first of sheets) {
       const isAns = first.classList.contains("answers");
       if (isAns && order) reorderAnswers(first, order);
-      const pages = fillPages(first, !isAns);
+      let pages = fillPages(first, !isAns);
+      // 学年復習テスト:2ページに なったら、字と すきまを 少し 小さく(tight)して 1ページに おさめて みる
+      if (!isAns && pages.length > 1 && first.classList.contains("review") && !first.classList.contains("tight")) {
+        const fb = first.querySelector(".body");
+        for (const pg2 of pages.slice(1)) {
+          for (const ch of [...pg2.querySelector(".body").children]) fb.appendChild(ch);
+          pg2.remove();
+        }
+        first.classList.add("tight");
+        pages = fillPages(first, !isAns);
+      }
       if (!isAns) {
         balanceTail(pages);
         // 図を 大きくする ときは、どの ページも 同じ わりあいに する(ページごとに 大きさが かわらないように)
-        if (growOn()) unifyGrow(pages);
+        const rv = first.classList.contains("review");
+        if (growOn() && !rv) unifyGrow(pages);
         unifyFigs(pages);
-        pages.forEach((pg2) => stretchPage(pg2, true));
-        pages.forEach(centerWideFigs);
+        if (!rv) pages.forEach((pg2) => stretchPage(pg2, true));
+        if (!rv) pages.forEach(centerWideFigs);
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
@@ -64945,6 +65295,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     });
   }
   function overflows(sheet) {
+    // 2れつ(学年復習テスト)は、3れつめに あふれたら はみ出し
+    if (sheet.classList.contains("review")) {
+      const b2 = sheet.querySelector(".body");
+      if (b2.scrollWidth > b2.clientWidth + 24) return true;
+    }
     const body = sheet.querySelector(".body");
     return body.scrollHeight > body.clientHeight + 1;
   }
@@ -69392,7 +69747,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function refreshSubs() {
     const g3 = Number(el.grade.value);
     const unit = GRADES[g3]?.units.find((u2) => u2.id === el.unit.value);
-    const on = !!(hasSubs(g3) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
+    // 中学は 小単元を えらばない。ただし 学年復習テスト(セット)は えらべる
+    const on = !!((hasSubs(g3) || unit?.topics.some((tp) => tp.review)) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
     const opts = [{ value: "0", label: "ぜんぶ" }];
     if (on) unit.topics.forEach((tp, i) => {
       if (topicKinds(tp).length) opts.push({ value: String(i + 1), label: `${i + 1} ${tp.label}` });
@@ -70474,6 +70830,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/12", t: "中1に「学年復習テスト」を ふやしました(セット01〜06)。1年間の いろいろな 単元の 問題を 1まいに、2れつ・■の 見出しと 配点つき、50点まんてん。答えの ページも あります", g: 7, unit: "c1-08", sub: 1, kind: "review" },
     { d: "26/12/12", t: "2年「時こくと時間」に「何分前・何分後(線で むすぶ)」を ふやしました。今の 時こくと「1時間後」「30分前」を 見て、とけいと 線で むすびます", g: 2, unit: "g2-07", sub: 4, kind: "figure" },
     { d: "26/12/12", t: "3年「□を使った式」に「図を つかって 考える」を ふやしました。式と 線・弧の 図を 見て、□に あてはまる 数を もとめます", g: 3, unit: "g3-16", sub: 3, kind: "drill" },
     { d: "26/12/12", t: "1年 とけい「とけいを よむ」で、1ページの問題数に「8問」「12問」を ふやしました。小さな とけいの 右に 答えの 四角が ならびます", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
