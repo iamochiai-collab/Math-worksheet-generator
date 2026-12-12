@@ -910,6 +910,13 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .item.ans-right-fig > .item-head { grid-column: 1; grid-row: 1; }
 .item.ans-right-fig > .ans-under { grid-column: 2; grid-row: 1; margin: 0 6mm 0 0; }
 .item.ans-right-fig > :not(.item-head):not(.ans-under) { grid-column: 1 / -1; }
+/* rowFig:番号・図・答えを 1行に(12問の とけい など) */
+.sheet .item.row-fig { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 2.5mm; align-items: center; }
+.sheet .item.row-fig > .item-head { grid-column: 1; grid-row: 1; align-self: start; }
+.sheet .item.row-fig > .figure { grid-column: 2; grid-row: 1; margin: 0; }
+.sheet .item.row-fig > .ans-under { grid-column: 3; grid-row: 1; margin: 0; justify-self: start; }
+.sheet.sheet .item.row-fig .ans-under > .kbox:only-child .abox.ans { min-width: 0; width: 29mm !important; height: 12mm; }
+.sheet .item.row-fig > :not(.item-head):not(.figure):not(.ans-under) { grid-column: 1 / -1; }
 .item.has-hissan { flex-direction: row; align-items: flex-start; flex-wrap: nowrap; }
 .item.has-hissan .item-no { min-width: 18pt; padding-top: 2pt; }
 .item.has-hissan > .item-head { flex: none; }
@@ -925,6 +932,8 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* ===== 1年: 大きい字・教科書体・答えを書く四角 ===== */
 /* [[box]] の四角(どの学年でも使える) */
 .abox { display: inline-block; width: 1.5em; height: 1.3em; border: 1.2pt solid var(--box, var(--ink)); border-radius: 0.18em; vertical-align: middle; margin: 0 0.15em; }
+/* [[sqr]]:式の 中の □(答えの 四角では ない。黒い 小さな □) */
+.sqr { display: inline-block; width: 0.95em; height: 0.95em; border: 1pt solid var(--ink); vertical-align: -0.12em; margin: 0 0.1em; }
 .sheet.grade-1 {
   font-family: "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R", "UD デジタル 教科書体 NK-R", "UD Digi Kyokasho NK-R",
     "BIZ UDPGothic", "BIZ UDゴシック", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
@@ -25678,7 +25687,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     { key: "aux", label: "ほじょの 数字", choices: [["auto", "なし"], ["5", "5ふんごと(5・10…55)"], ["near", "1ぷんごと(はりの ちかくだけ・6問まで できる)"], ["1", "1ぷんごと(1〜59 ぜんぶ・2問まで)"]] },
     { key: "scene", label: "場面(おきた とき など)", choices: [["auto", "あり(絵と ことば)"], ["off", "なし(時計だけ)"]] },
     { key: "dial", label: "もじばんの 数字(1〜12)", choices: [["auto", "あり"], ["off", "なし(えきの とけいの ように)"], ["write", "じぶんで 書く(うすい ○)"]] },
-    { key: "per", label: "1ページの問題数", num: true, choices: [["auto", "おまかせ"], ["2", "2問(大きく)"], ["4", "4問"], ["6", "6問(小さく)"]] }
+    { key: "per", label: "1ページの問題数", num: true, choices: [["auto", "おまかせ"], ["2", "2問(大きく)"], ["4", "4問"], ["6", "6問(小さく)"], ["8", "8問(とけいの 右に 答え)"], ["12", "12問(とけいの 右に 答え・小さく)"]] }
   ];
   // 「なんじなんぷん」を よむ:答えの らんに「じ・ふん」「時・分」を 先に 書いておける
   var CLOCK_READ_OPTS = [...CLOCK_OPTS, { key: "afmt", label: "答えの らん", choices: [["auto", "□ だけ"], ["jifun", "□じ □ふん"], ["kanji", "□時 □分"]] }];
@@ -25717,6 +25726,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const per = aux === "1" ? 2 : Number(p.per) || (aux === "5" ? 2 : aux === "near" ? 4 : 4);
     // 答えを書く欄は いつも 時計の下(まん中)。2問は 1行に1つの 大きな時計
     if (per <= 2) return { cols: 1, ansRight: false, scaleK: aux === "1" ? 0.86 : aux === "5" ? 1.02 : aux === "near" ? 0.92 : 1.4 };
+    // 12問・8問:2列。小さな 時計の 右に 答えの 四角(場面の 絵は なし)
+    if (per >= 8 && aux !== "1" && aux !== "5") return { cols: 2, ansRight: true, compact: true, small: true, scaleK: per >= 12 ? 0.6 : 0.7 };
     // 6問:2列×3だん。答えの四角は時計の下に 少しひくく(compact)
     if (per >= 6) return { cols: 2, ansRight: false, compact: true, scaleK: aux === "5" ? 0.6 : aux === "near" ? 0.56 : 0.84 };
     if (aux === "near") return { cols: 2, ansRight: false, scaleK: 0.78 };
@@ -25751,7 +25762,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       clockColor(p);
       const wantHalf = rng.chance(p.half);
       const { scene, t: t2 } = pickSceneTime(rng, tkFilter(rng, p, (t3) => t3 % 60 === (wantHalf ? 30 : 0)));
-      const L = clockLayout(p), sc = sceneOn(p) ? scene.text : null;
+      const L = clockLayout(p), sc = sceneOn(p) && !L.small ? scene.text : null;
       const af = p.tk === "15" || p.tk === "5" || p.tk === "1" || p.tk === "tricky" ? clockAnsFmt(p, t2) : clockHourFmt(p, t2);
       return {
         ...(af.ansBox ? { ansBox: af.ansBox, ansBoxW: af.ansBoxW } : {}),
@@ -25760,8 +25771,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         text: sc ? (ILLUST[SCENE_IMG[sc]] ? `[[ill:${SCENE_IMG[sc]}]]` : "") + sc : "",
         cols: L.cols,
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
-        ansRight: L.ansRight,
-        ansCenter: true,
+        ansRight: L.ansRight && !L.small,
+        rowFig: !!L.small,
+        ansCenter: !L.small,
         bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2, { han: true }), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
@@ -25810,7 +25822,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         return true;
       };
       const { scene, t: t2 } = pickSceneTime(rng, tkFilter(rng, p, ok3));
-      const L = clockLayout(p), sc = sceneOn(p) ? scene.text : null;
+      const L = clockLayout(p), sc = sceneOn(p) && !L.small ? scene.text : null;
       const af = clockAnsFmt(p, t2);
       return {
         ...(af.ansBox ? { ansBox: af.ansBox, ansBoxW: af.ansBoxW } : {}),
@@ -25819,8 +25831,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         text: sc ? (ILLUST[SCENE_IMG[sc]] ? `[[ill:${SCENE_IMG[sc]}]]` : "") + sc : "",
         cols: L.cols,
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
-        ansRight: L.ansRight,
-        ansCenter: true,
+        ansRight: L.ansRight && !L.small,
+        rowFig: !!L.small,
+        ansCenter: !L.small,
         bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
@@ -35043,7 +35056,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var unMarks = (s) => s.replace(/\ue00b([^\ue00c]*)\ue00c/g, '<i class="var">$1</i>').replace(/\ue000/g, '<sub class="sb">').replace(/\ue001/g, "</sub>").replace(/\ue002/g, "<sup>").replace(/\ue003/g, "</sup>").replace(/\ue004/g, '<span class="vec">').replace(/\ue005/g, "</span>").replace(/\ue006/g, '<span class="ovl">').replace(/\ue007/g, "</span>").replace(/\ue00d/g, '<span class="rdot">').replace(/\ue00e/g, "</span>");
   function inlineMath(text) {
-    return unMarks(sqrtHtml(mathMarks(esc2(text)).replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\[\[sys:(.*?):sys\]\]/g, (_, body) => `<span class="sys"><span class="brace">{</span><span class="eqs">${body.split("||").map((e) => `<span>${e}</span>`).join("")}</span></span>`).replace(/\[\[br\]\]/g, "<br>").replace(/\[\[pic:(\d+):(\w+)\]\]/g, (_, n, ic) => picHtml(n, ic)).replace(/\[\[ill:(\w+)\]\]/g, (_, k) => `<i class="ill pic-${k}"></i>`).replace(/\[\[nw\]\]/g, '<span class="nw">').replace(/\[\[\/nw\]\]/g, "</span>").replace(/\[\[(a|p|t)box:([\d.]+)\]\]/g, (_, k, w2) => `<span class="abox ans${k === "t" ? " tall" : ""}" style="width:${w2}mm"></span>`).replace(/\[\[fbox(1?)\]\]/g, (_, one) => `<span class="fbox"><span class="fb-n${one ? " gray" : ""}">${one ? "1" : ""}</span><span class="fb-bar${one ? " gray" : ""}"></span><span class="fb-d"></span></span>`).replace(/\[\[mbox\]\]/g, '<span class="abox ans" style="width:12mm"></span><span class="fbox"><span class="fb-n"></span><span class="fb-bar"></span><span class="fb-d"></span></span>').replace(/\[\[aline\]\]/g, '<span class="aline"></span>').replace(/\[\[box\]\]/g, '<span class="abox"></span>').replace(/\[\[v:([a-zA-Z])\]\]/g, '<i class="var">$1</i>').replace(/\[\[m:(\d+):(\d+)\/(\d+)\]\]/g, (_, w2, n, d) => `<span class="mixed"><span class="whole">${w2}</span><span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span></span>`).replace(/\[\[f:([^\]\/]+)\/([^\]]+)\]\]/g, (_, n, d) => `<span class="frac"><span class="num">${italVars(n)}</span><span class="den">${italVars(d)}</span></span>`)));
+    return unMarks(sqrtHtml(mathMarks(esc2(text)).replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\[\[sys:(.*?):sys\]\]/g, (_, body) => `<span class="sys"><span class="brace">{</span><span class="eqs">${body.split("||").map((e) => `<span>${e}</span>`).join("")}</span></span>`).replace(/\[\[br\]\]/g, "<br>").replace(/\[\[pic:(\d+):(\w+)\]\]/g, (_, n, ic) => picHtml(n, ic)).replace(/\[\[ill:(\w+)\]\]/g, (_, k) => `<i class="ill pic-${k}"></i>`).replace(/\[\[nw\]\]/g, '<span class="nw">').replace(/\[\[\/nw\]\]/g, "</span>").replace(/\[\[(a|p|t)box:([\d.]+)\]\]/g, (_, k, w2) => `<span class="abox ans${k === "t" ? " tall" : ""}" style="width:${w2}mm"></span>`).replace(/\[\[fbox(1?)\]\]/g, (_, one) => `<span class="fbox"><span class="fb-n${one ? " gray" : ""}">${one ? "1" : ""}</span><span class="fb-bar${one ? " gray" : ""}"></span><span class="fb-d"></span></span>`).replace(/\[\[mbox\]\]/g, '<span class="abox ans" style="width:12mm"></span><span class="fbox"><span class="fb-n"></span><span class="fb-bar"></span><span class="fb-d"></span></span>').replace(/\[\[aline\]\]/g, '<span class="aline"></span>').replace(/\[\[box\]\]/g, '<span class="abox"></span>').replace(/\[\[sqr\]\]/g, '<span class="sqr"></span>').replace(/\[\[v:([a-zA-Z])\]\]/g, '<i class="var">$1</i>').replace(/\[\[m:(\d+):(\d+)\/(\d+)\]\]/g, (_, w2, n, d) => `<span class="mixed"><span class="whole">${w2}</span><span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span></span>`).replace(/\[\[f:([^\]\/]+)\/([^\]]+)\]\]/g, (_, n, d) => `<span class="frac"><span class="num">${italVars(n)}</span><span class="den">${italVars(d)}</span></span>`)));
   }
   // √ の中に √ があってもよいように、内側から順に
   var sqrtHtml = (s) => {
@@ -35803,12 +35816,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
           ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
           ${mv && mv.box ? `<div class="ans-under">${t("{答|こた}え", policy)} ${tk(mv.box)}</div>` : ""}
-          ${a.need && p2.figure ? `<div class="ans-under">${t("{答|こた}え", policy)} ${tk(a.box)}</div>` : ""}
+          ${a.need && p2.figure ? `<div class="ans-under">${p2.rowFig ? "" : `${t("{答|こた}え", policy)} `}${tk(a.box)}</div>` : ""}
           ${workspaceHtml(wsUsed, policy, p2, K?.lines, gridWs ? note : "")}
           ${calcMm || gridWs ? "" : note}
         </li>`;
@@ -37111,7 +37124,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "時間のたんい", generator: "g2.timeUnits", kinds: ["drill", "test"] },
           { label: "〜分後・〜分前の時こく", generator: "g2.clockAfter", kinds: ["figure", "test"] },
-          { label: "かかった時間", generator: "g2.clockSpan", kinds: ["figure", "test"] }
+          { label: "かかった時間", generator: "g2.clockSpan", kinds: ["figure", "test"] },
+          { label: "何分前・何分後(線で むすぶ)", generator: "g2.clockMatchRel", kinds: ["figure"], onePage: true }
         ]
       },
       {
@@ -38216,7 +38230,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
               "word",
               "test"
             ]
-          }
+          },
+          { label: "図を つかって 考える", generator: "g3.boxEqFig", kinds: ["drill", "test"] }
         ]
       },
       {
@@ -41017,6 +41032,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) o[i2.dataset.opt] = i2.value.trim() || "auto";
     return Object.keys(o).length ? o : null;
   };
+  // 「1ページの問題数」を 8問・12問に したら、問題数も そろえる(先に うごくように capture)
+  $("optWrap").addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t || t.dataset.opt !== "per") return;
+    const n = Number(t.value);
+    if (n >= 8 && [...el.count.options].some((o) => o.value === String(n))) el.count.value = String(n);
+  }, true);
   function refreshCounts() {
     const k = KINDS9[el.kind.value];
     if (!k || !k.counts) {
@@ -41046,6 +41068,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 1まいに 1つの 大きな 問題(おかねの しゅるい など)は 1問だけ
     const tp0 = unit?.topics?.[Number(el.subunit.value) - 1];
     if (tp0?.onePage) counts = [1], def = 1;
+    // とけいの「1ページの問題数」に 8問・12問が ある ときは、問題数にも 8・12 を 足す
+    {
+      const perSel = $("optWrap").querySelector('select[data-opt="per"]');
+      if (perSel && [...perSel.options].some((o) => o.value === "12") && !unit?.per) counts = [...new Set([...counts, 8, 12])].sort((a, b) => a - b);
+    }
     if (unit?.starts) {
       const prevFrom = Number(el.from.value);
       if (el.from.dataset.unit !== unit.id) {
@@ -41915,6 +41942,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/12", t: "2年「時こくと時間」に「何分前・何分後(線で むすぶ)」を ふやしました。今の 時こくと「1時間後」「30分前」を 見て、とけいと 線で むすびます", g: 2, unit: "g2-07", sub: 4, kind: "figure" },
+    { d: "26/12/12", t: "3年「□を使った式」に「図を つかって 考える」を ふやしました。式と 線・弧の 図を 見て、□に あてはまる 数を もとめます", g: 3, unit: "g3-16", sub: 3, kind: "drill" },
+    { d: "26/12/12", t: "1年 とけい「とけいを よむ」で、1ページの問題数に「8問」「12問」を ふやしました。小さな とけいの 右に 答えの 四角が ならびます", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
     { d: "26/12/12", t: "「カレンダーを よもう」。「15にちは なんようび?」「3にち あとは?」「らいしゅうの げつようびは?」や、ついたち・ふつか の よみかたを こたえます(1年「なんじなんぷん」・2年「時こくと時間」・特別支援・測定)", g: 2, unit: "g2-07", sub: 4, kind: "figure" },
     { d: "26/12/12", t: "とけいに「もじばんの 数字」の 設定。あり・なし(駅の とけいの ように)・じぶんで 書く(うすい ○)から えらべます(1年 とけい・特別支援・測定)", g: 1, unit: "g1-16", sub: 1, kind: "figure", opts: { dial: "off" } },
     { d: "26/12/12", t: "「おんどけいを よもう」(1めもり 1℃・2℃)と「きおんで ふくを えらぼう」(てんき よほうの きおんを 見て ふくに ○)。測定に「おんど」を 足しました(4年「折れ線グラフと表」にも)", g: 29, unit: "s29-05", sub: 1, kind: "figure" },

@@ -362,3 +362,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 数字の ない とけい:CLOCK_OPTS に dial(あり/なし/じぶんで 書く=うすい 点線の ○)。clockItems は グローバルの CLOCK_DIAL を 見る(buildSheet の make3 で p.dial を 入れて、おわったら "on" に もどす)。CLOCK_MATCH_OPTS にも。
   - t.calRead カレンダー(ひらがな。「◎は きょう」):★1 なんようび・あした・きのう・よみかた(ついたち・ふつか…に ○)、★2 なんにち あと/まえ・らいしゅう/せんしゅう、★3 7〜14にち あと/まえ・なんかい ある・なんばんめ。1つの 図に 3もん。g1-16・g2-07(s24-13 にも 出る)・測定 とけい(s23-15 は g1-16 から 自動)。
   - けんさ:generators all 40 failures 0。layout 22,29 は s22-04・s22-11 の overflow だけ(まえから)。
+- (2026-12-12、先生 写真3まい「こんなんある?」→「両方作る。3は同じようなものを再現してちいさく」)
+  - g2ClockMatch/part1.js:g2.clockMatchRel(2年 g2-07 の 4ばんめ「何分前・何分後(線で むすぶ)」、onePage)。上に 今の とけい、左に「1時間後」など、右に とけい(ならびは シャッフル)、点を 線で むすぶ。★は 今が ○時・○時30分、★★・★★★は 5分ごと。★・★★は れい(うすい 線)つき。答えは 赤い 線(タブレットは 線で むすぶ)。図は 170×(42+行×32)mm、scaleK 1。
+  - g3BoxFig/part1.js:g3.boxEqFig(3年 g3-16 の 3ばんめ「図を つかって 考える」)。式の □ は [[sqr]](新しい しるし。class sqr の 小さな 黒い □。答えの 四角に ならない)。図は 線と 上の 弧(部分)・下の 弧(ぜんたい)、□×b・÷ で 5こ いじょうは 3こ+…+1こ。答えは ansBox「[[sqr]]＝□」。
+  - とけいを よむ(clockHour・clockMinute):per に 8・12(CLOCK_OPTS)。clockLayout が small → rowFig(item に row-fig:番号・とけい・答えを 1行。「答え」の 字なし、四角 29×12mm)、場面の 絵なし。refreshCounts は per に 12 が ある 小単元の 問題数に 8・12 を 足す。per を 8・12 に すると 問題数も その 数に(optWrap の change を capture)。
