@@ -188,50 +188,61 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
     }
     return it;
   }
+  // 1まいに 何日ぶんも(rows。きまりは 5)。どの ふくも 1かいは こたえに なる
   const tClothes = {
     id: "t.clothes",
     instruction: null,
     defaults: {},
     generate(rng, p) {
-      const c = rng.pick(CL), hi = rng.int(c.lo, c.hi), lo = Math.max(c.id === "cold" ? -3 : 0, hi - rng.int(5, 9));
-      const order = rng.shuffle(CL.map((x) => x.id));
-      const [ic, wn] = WX[c.id];
-      const items = [], keys = [];
-      // てんきよほうの カード
-      items.push(rr(2, 2, 58, 40, 3));
-      items.push(txt(31, 9, "きょうの てんき よほう", 3.6, { bold: true }));
-      const im = typeof illust === "function" ? illust(ic, 15, 26, 17) : null;
-      items.push(im || txt(15, 27, wn, 4.4));
-      items.push(txt(43, 21, `さいこう ${hi}℃`, 4, { bold: true }), txt(43, 30, `さいてい ${lo}℃`, 3.5));
-      items.push(txt(43, 38.5, wn, 3.5));
-      // ふく 3つ(カードは はば 32)
-      order.forEach((id, j) => {
-        const cx = 82 + j * 36;
-        items.push(rr(cx - 16, 2, 32, 40, 3));
-        // チャッピーの 絵(assets/illust/cloth-*.webp)。なければ 線で かいた ふく
-        const im = typeof illust === "function" ? illust(`cloth-${id}`, cx, 17.5, 26) : null;
-        if (im) items.push(im); else items.push(...clothDraw(id, cx, 17));
-        const [l1, l2] = CL.find((x) => x.id === id).name.split(" ");
-        items.push(txt(cx, 34.5, l1, 3.2), txt(cx, 39.5, l2, 3.2));
-        if (id === c.id) keys.push({ ...ring(cx, 22, 17), tag: "pick", id });
+      const n = Math.max(3, Math.min(5, Number(p.rows) || 5)), RH = 47;
+      const ids = rng.shuffle([...CL.map((x) => x.id), ...Array.from({ length: n - 3 }, () => rng.pick(CL).id)]);
+      const items = [], keys = [], rows = [];
+      ids.forEach((cid, r) => {
+        const c = CL.find((x) => x.id === cid), y = r * RH;
+        const hi = rng.int(c.lo, c.hi), lo = Math.max(c.id === "cold" ? -3 : 0, hi - rng.int(5, 9));
+        const order = rng.shuffle(CL.map((x) => x.id));
+        const [ic, wn] = WX[c.id];
+        rows.push({ id: c.id, hi, lo });
+        items.push(txt(1, y + 23, `(${r + 1})`, 4.2, { anchor: "start" }));
+        // てんきよほうの カード
+        items.push(rr(10, y + 2, 52, 40, 3));
+        items.push(txt(36, y + 9, "てんき よほう", 3.6, { bold: true }));
+        const im = typeof illust === "function" ? illust(ic, 22, y + 26, 16) : null;
+        items.push(im || txt(22, y + 27, wn, 4.4));
+        items.push(txt(48, y + 21, `さいこう ${hi}℃`, 3.8, { bold: true }), txt(48, y + 30, `さいてい ${lo}℃`, 3.4), txt(48, y + 38.5, wn, 3.4));
+        // ふく 3つ(カードは はば 32)
+        order.forEach((id, j) => {
+          const cx = 84 + j * 35;
+          items.push(rr(cx - 16, y + 2, 32, 40, 3));
+          // チャッピーの 絵(assets/illust/cloth-*.webp)。なければ 線で かいた ふく
+          const im2 = typeof illust === "function" ? illust(`cloth-${id}`, cx, y + 17.5, 26) : null;
+          if (im2) items.push(im2); else items.push(...clothDraw(id, cx, y + 17));
+          const [l1, l2] = CL.find((x) => x.id === id).name.split(" ");
+          items.push(txt(cx, y + 34.5, l1, 3.2), txt(cx, y + 39.5, l2, 3.2));
+          if (id === c.id) keys.push({ ...ring(cx, y + 22, 17), tag: "pick", id, r });
+        });
       });
+      const H = n * RH;
       return {
-        key: `cl:${c.id}:${hi}:${lo}`,
-        softKey: `cl:${c.id}`,
-        text: "この ひに きる ふくは どれが よいですか。○を つけましょう。",
+        key: `cl:${rows.map((x) => `${x.id}${x.hi}`).join(":")}`,
+        softKey: `cl:${ids.join("")}`,
+        text: "その ひに きる ふくは どれが よいですか。○を つけましょう。",
         noAnswerBox: true, paper: true, wide: true,
-        figure: draw(172, 45, items),
-        answer: { display: "", figure: draw(172, 45, [...items, ...keys]) },
+        figure: draw(172, H, items),
+        answer: { display: "", figure: draw(172, H, [...items, ...keys]) },
         workspace: { type: "none" },
-        meta: { id: c.id, hi, lo }
+        meta: { rows }
       };
     },
     verify(pr) {
-      const { id, hi, lo } = pr.meta;
-      const c = CL.find((x) => x.id === id);
-      if (hi < c.lo || hi > c.hi || lo > hi) return "きおんが はんいの 外";
-      const r = pr.answer.figure.items.filter((it) => it.tag === "pick");
-      if (r.length !== 1 || r[0].id !== id) return "○が ちがう";
+      const { rows } = pr.meta;
+      if (rows.length < 3 || !CL.every((c) => rows.some((x) => x.id === c.id))) return "ふくの しゅるいが そろって いない";
+      for (const [r, x] of rows.entries()) {
+        const c = CL.find((z) => z.id === x.id);
+        if (x.hi < c.lo || x.hi > c.hi || x.lo > x.hi) return "きおんが はんいの 外";
+        const k = pr.answer.figure.items.filter((it) => it.tag === "pick" && it.r === r);
+        if (k.length !== 1 || k[0].id !== x.id) return "○が ちがう";
+      }
       return null;
     }
   };
@@ -367,7 +378,7 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
   const exTopic = (lv, kinds = ["yoji"]) => ["t.exchange", lv, { label: "お金の りょうがえ", kinds, paper: true, options: [OPT.money, OPT.tbl, OPT.siki] }];
   const calTopic = (lv, kinds = ["yoji"]) => ["t.calRead", lv, { label: "カレンダーを よもう", kinds, paper: true, options: [OPT.calSet] }];
   const thTopic = (lv) => ["t.thermo", lv, { label: "おんどけいを よもう", kinds: ["figure"], options: [OPT.scale, OPT.minus] }];
-  const clTopic = (lv, kinds = ["yoji"]) => ["t.clothes", lv, { label: "きおんで ふくを えらぼう", kinds, paper: true }];
+  const clTopic = (lv, kinds = ["yoji"]) => ["t.clothes", lv, { label: "きおんで ふくを えらぼう", kinds, paper: true, onePage: true, options: [{ key: "rows", label: "1まいの かず", choices: [["auto", "5日ぶん"], ["4", "4日ぶん"], ["3", "3日ぶん"]] }] }];
   const S = (set) => ({ set });
   const stage = (k) => typeof tokushiStages !== "undefined" && tokushiStages.find((s) => s.key === k);
   const addFrom = (k, name, ...topics) => { const s = stage(k), u = s && s.units.find((x) => x.name === name); if (u) u.from.push(...topics); else console.warn("part8g: 単元が ない", k, name); };
@@ -384,7 +395,7 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
     if (u) u.from.push(calTopic(L3(S("basic"), S("normal"), S("challenge"))));
   }
   // 学年の 単元(kinds は figure)
-  const G = (uid, ref, lv, o) => gradeTopicAdds.push([uid, { label: o.label, generator: ref, kinds: o.kinds || ["figure"], paper: o.paper, options: o.options, levels: lv }]);
+  const G = (uid, ref, lv, o) => gradeTopicAdds.push([uid, { label: o.label, generator: ref, kinds: o.kinds || ["figure"], paper: o.paper, ...o.onePage ? { onePage: true } : {}, options: o.options, levels: lv }]);
   G("g2-05", "t.exchange", L3(S("basic"), S("normal"), S("normal")), { ...exTopic()[2], kinds: ["figure"] });
   G("g2-13", "t.exchange", L3(S("normal"), S("challenge"), S("challenge")), { ...exTopic()[2], kinds: ["figure"] });
   G("g1-16", "t.calRead", L3(S("basic"), S("basic"), S("normal")), { ...calTopic()[2], kinds: ["figure"] });
