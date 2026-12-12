@@ -198,28 +198,30 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
       const [ic, wn] = WX[c.id];
       const items = [], keys = [];
       // てんきよほうの カード
-      items.push(rr(4, 2, 62, 40, 3));
-      items.push(txt(35, 9, "きょうの てんき よほう", 3.8, { bold: true }));
-      const im = typeof illust === "function" ? illust(ic, 18, 25, 18) : null;
-      items.push(im || txt(18, 27, wn, 4.4));
-      items.push(txt(46, 21, `さいこう ${hi}℃`, 4.4, { bold: true }), txt(46, 31, `さいてい ${lo}℃`, 3.8));
-      items.push(txt(46, 39, wn, 3.6));
+      items.push(rr(2, 2, 58, 40, 3));
+      items.push(txt(31, 9, "きょうの てんき よほう", 3.6, { bold: true }));
+      const im = typeof illust === "function" ? illust(ic, 15, 26, 17) : null;
+      items.push(im || txt(15, 27, wn, 4.4));
+      items.push(txt(43, 21, `さいこう ${hi}℃`, 4, { bold: true }), txt(43, 30, `さいてい ${lo}℃`, 3.5));
+      items.push(txt(43, 38.5, wn, 3.5));
       // ふく 3つ(カードは はば 32)
       order.forEach((id, j) => {
-        const cx = 92 + j * 37;
+        const cx = 82 + j * 36;
         items.push(rr(cx - 16, 2, 32, 40, 3));
-        items.push(...clothDraw(id, cx, 17));
+        // チャッピーの 絵(assets/illust/cloth-*.webp)。なければ 線で かいた ふく
+        const im = typeof illust === "function" ? illust(`cloth-${id}`, cx, 17.5, 26) : null;
+        if (im) items.push(im); else items.push(...clothDraw(id, cx, 17));
         const [l1, l2] = CL.find((x) => x.id === id).name.split(" ");
         items.push(txt(cx, 34.5, l1, 3.2), txt(cx, 39.5, l2, 3.2));
-        if (id === c.id) keys.push({ ...ring(cx, 22, 17.5), tag: "pick", id });
+        if (id === c.id) keys.push({ ...ring(cx, 22, 17), tag: "pick", id });
       });
       return {
         key: `cl:${c.id}:${hi}:${lo}`,
         softKey: `cl:${c.id}`,
         text: "この ひに きる ふくは どれが よいですか。○を つけましょう。",
         noAnswerBox: true, paper: true, wide: true,
-        figure: draw(176, 45, items),
-        answer: { display: "", figure: draw(176, 45, [...items, ...keys]) },
+        figure: draw(172, 45, items),
+        answer: { display: "", figure: draw(172, 45, [...items, ...keys]) },
         workspace: { type: "none" },
         meta: { id: c.id, hi, lo }
       };
