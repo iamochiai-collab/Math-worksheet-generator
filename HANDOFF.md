@@ -374,3 +374,4 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 新しい 問題(chu1Review/part1.js):c1.termsCoef(項の数・係数)、c1.orderNums(5つの 数を 小さい順)、c1.nExpr(3n＋1 → 3でわると1余る整数)、c1.magic(魔方陣)。
   - tools/test/generators.js は review の 中の 問題も しらべる。
   - ぜんぶの ★・セットで 1ページ(+答え)に なる ことを たしかめた(/home/claude/work/rvshot.js セット ★ 出力 シード)。
+- (2026-12-13、先生 スマホの 写真「解答欄が右消えてる」)とけいを よむ 8問・12問(row-fig):右の れつの 答えの 四角が はみ出し。原因は 下が あいた ときの 図の 拡大(growFigures)で とけいが 大きく なり、四角の 場所が なくなった こと。row-fig の 図は 拡大・ちぢめ の 対象から はずした(.figure の filter に !closest(".row-fig"))。8問の とけいは scaleK 0.64。四角は 29mm か 列の のこりの 小さい ほう(kbox を block、abox max-width 100%)。/home/claude/work/rowchk.js で パソコン・スマホ はばの はみ出しを たしかめる。
