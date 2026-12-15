@@ -168,7 +168,7 @@
     }
   };
 
-  return [yCount, yTrace, yTrace10, yMatch, yCompare, ySeq, yDots, yOrdinal, yPosition, yCompose, yAdd, ySub, yShape, yLength, yClock];
+  return [yCount, yTrace, yTrace10, yMatch, yCompare, ySeq, yDots, yOrdinal, yPosition, yCompose, yAdd, ySub, yShape, yLength, yClock, yComposeTree];
 })();
 var yojiGrade = {
   grade: 0,
@@ -188,6 +188,8 @@ var yojiGrade = {
     ["y-11", "のこりは いくつ", "けいさんの じゅんび", "y.sub"],
     ["y-12", "かたちを みつけよう", "かたち", "y.shape"],
     ["y-13", "ながさくらべ", "くらべる", "y.length"],
-    ["y-14", "とけい なんじ", "とけい", "y.clock"]
+    ["y-14", "とけい なんじ", "とけい", "y.clock"],
+    // さいごに 足す(とちゅうに 入れると、まえに 作った プリントの 番号が かわるため)
+    ["y-15", "いくつと いくつ（さくらんぼ）", "けいさんの じゅんび", "y.composeTree"]
   ].map(([id, name, domain, gen], i) => ({ id, order: i + 1, name, domain, topics: [{ label: name, generator: gen, kinds: ["yoji"] }], ...gen === "y.trace" ? { per: 3, starts: Array.from({ length: 100 }, (_, i) => i + 1), defaultCount: 1 } : gen === "y.trace10" ? { per: 10, starts: Array.from({ length: 10 }, (_, i) => i * 10 + 1), defaultCount: 1 } : gen === "y.seq" ? { starts: ["", ...Array.from({ length: 95 }, (_, i) => i + 1)] } : {} }))
 };

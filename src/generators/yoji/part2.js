@@ -272,6 +272,93 @@
     }
   };
 
+  // ===== 9b いくつと いくつ(さくらんぼの ず) =====
+  // 上の □ と 下の ○○ を 線で つなぐ。○の 下に ●(かずの ぶんだけ)。1まいに 8こ(2れつ × 4だん)。
+  // ★☆☆ 2〜5 を あわせる(□に かく)、★★☆ 5〜10 で あわせる・わける、★★★ 5〜10 で ●なし
+  const yComposeTree = {
+    id: "y.composeTree",
+    instruction: null,
+    defaults: { totals: [2, 3, 4, 5], split: false, dots: true, example: true },
+    levels: lv({ totals: [2, 3, 4, 5] }, { totals: [5, 6, 7, 8, 9, 10], split: true }, { totals: [5, 6, 7, 8, 9, 10], split: true, dots: false }),
+    generate(rng, p, ctx) {
+      const N = 8, COLW = W / 2, ROWH = 56;
+      const BS = 17, DX = 15, R = 8.2, GAP = 10, DP = 3.9, DR = 1.55;
+      // おなじ くみあわせが つづかないように えらぶ
+      const all = [];
+      for (const n of p.totals) for (let a = 1; a < n; a++) all.push([a, n - a]);
+      let pairs = [];
+      for (let t = 0; t < 50 && pairs.length < N; t++) {
+        const pool = rng.shuffle(all.slice());
+        for (const pr of pool) {
+          if (pairs.length >= N) break;
+          const last = pairs[pairs.length - 1];
+          if (last && last[0] === pr[0] && last[1] === pr[1] && all.length > 1) continue;
+          pairs.push(pr);
+        }
+      }
+      const qs = pairs.map(([a, b], i) => {
+        // わける ときは、○の どちらかを あける
+        const blank = !p.split ? "top" : rng.pick(["top", "left", "right"]);
+        return { a, b, n: a + b, blank };
+      });
+      const items = [], ansAt = [];
+      const dotsUnder = (cx, top, k) => {
+        const per = 5, rows = Math.ceil(k / per);
+        for (let r = 0; r < rows; r++) {
+          const m = Math.min(per, k - r * per), x0 = cx - (m - 1) * DP / 2;
+          for (let j = 0; j < m; j++) items.push({ t: "circle", cx: x0 + j * DP, cy: top + r * DP, r: DR, w: 0, fill: "black", lead: true });
+        }
+      };
+      qs.forEach((q, i) => {
+        const cx = COLW / 2 + (i % 2) * COLW, y0 = 2 + Math.floor(i / 2) * ROWH;
+        const bx = cx - BS / 2, cyC = y0 + BS + GAP + R;
+        const lx = cx - DX, rx = cx + DX;
+        items.push(box(bx, y0, BS));
+        items.push({ t: "line", x1: cx, y1: y0 + BS, x2: lx, y2: cyC - R, w: 0.4, lead: true });
+        items.push({ t: "line", x1: cx, y1: y0 + BS, x2: rx, y2: cyC - R, w: 0.4, lead: true });
+        items.push({ t: "circle", cx: lx, cy: cyC, r: R, w: 0.6, fill: "white", lead: true });
+        items.push({ t: "circle", cx: rx, cy: cyC, r: R, w: 0.6, fill: "white", lead: true });
+        const inCircle = (x, v, color) => txt(x, cyC + R * 0.5, v, R * 1.35, { color, font: FONT_NUM });
+        if (q.blank !== "left") items.push(inCircle(lx, q.a));
+        if (q.blank !== "right") items.push(inCircle(rx, q.b));
+        if (q.blank !== "top") items.push(numIn(bx, y0, BS, q.n));
+        if (p.dots) {
+          dotsUnder(lx, cyC + R + 3.6, q.a);
+          dotsUnder(rx, cyC + R + 3.6, q.b);
+        }
+        ansAt.push(q.blank === "top" ? (c) => numIn(bx, y0, BS, q.n, c)
+          : q.blank === "left" ? (c) => inCircle(lx, q.a, c) : (c) => inCircle(rx, q.b, c));
+      });
+      const example = p.example && ctx && ctx.index === 0;
+      const w = W + 4, h = 2 + 4 * ROWH;
+      const fig = (extra) => ({ type: "draw", w, h, items: [...items, ...extra], scaleK: 1 });
+      return {
+        key: (example ? "ex:" : "") + `yct:${qs.map((q) => `${q.a}-${q.b}${q.blank[0]}`).join(",")}`,
+        text: p.split ? "□や ○に はいる かずを かきましょう。「○と ○で いくつ」と いいながら かこう。" : "「○と ○で いくつ」と いいながら かずを かきましょう。",
+        figure: fig(example ? [ansAt[0](GRAY)] : []),
+        answer: { display: "", figure: fig(ansAt.map((f) => f(RED))) },
+        workspace: { type: "none" },
+        example,
+        meta: { qs, dots: p.dots }
+      };
+    },
+    verify(pr, p) {
+      const { qs } = pr.meta;
+      if (qs.length !== 8) return "8こ ない";
+      for (const q of qs) {
+        if (q.a < 1 || q.b < 1 || q.a + q.b !== q.n) return "合わない";
+        if (!p.totals.includes(q.n)) return "数が範囲外";
+        if (!p.split && q.blank !== "top") return "わける 問題が まざっている";
+      }
+      const want = qs.map((q) => String(q.blank === "top" ? q.n : q.blank === "left" ? q.a : q.b));
+      if (redNums(pr.answer.figure).join() !== want.join()) return "答えが合わない";
+      const dots = pr.figure.items.filter((it) => it.t === "circle" && it.r < 2).length;
+      const need = p.dots ? qs.reduce((s, q) => s + q.n, 0) : 0;
+      if (dots !== need) return "●の数が違う";
+      return null;
+    }
+  };
+
   // ===== 10 あわせて いくつ / ふえると いくつ =====
   function plate(items, kind, n, x, y, w, h, tagPre) {
     items.push({ t: "path", d: `M${x} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x + w} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x} ${y + h / 2}Z`, w: 0.6, fill: "white", lead: true });
