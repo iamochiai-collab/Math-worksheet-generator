@@ -375,3 +375,10 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - tools/test/generators.js は review の 中の 問題も しらべる。
   - ぜんぶの ★・セットで 1ページ(+答え)に なる ことを たしかめた(/home/claude/work/rvshot.js セット ★ 出力 シード)。
 - (2026-12-13、先生 スマホの 写真「解答欄が右消えてる」)とけいを よむ 8問・12問(row-fig):右の れつの 答えの 四角が はみ出し。原因は 下が あいた ときの 図の 拡大(growFigures)で とけいが 大きく なり、四角の 場所が なくなった こと。row-fig の 図は 拡大・ちぢめ の 対象から はずした(.figure の filter に !closest(".row-fig"))。8問の とけいは scaleK 0.64。四角は 29mm か 列の のこりの 小さい ほう(kbox を block、abox max-width 100%)。/home/claude/work/rowchk.js で パソコン・スマホ はばの はみ出しを たしかめる。
+- (2026-12-16、先生「数検verも作れる？」→ ぜんぶの 級・本番と ミニ 両方・下の 級を まぜる)数検れんしゅう
+  - src/generators/kentei/part1.js:kenteiUnits(学年 → 単元)。DEFS は [学年, 級, 単元ID, [[部(null/1次/2次), 本番の 分, 合格の わりあい, items]]]。items は [部品, 本番の 数, ミニの 数, params]。1つの リストから 本番・ミニの セット(review の 小単元)を 作る。topic.kentei = { kyu, part, mini, time, total, pass, rate }。
+  - template:GRADES の あと(gradeTopicAdds の つぎ)で 学年の さいごに 単元を 足す(g1-kentei … g6-kentei、c1/c2/c3-kentei。番号の しくみは かわらない)。種類は review の まま(セレクトの 名前は「検定れんしゅう」)。「ぜんぶ」は 本番(1ばんめ)。
+  - buildSheet:st.kentei の ときは 部品 1つ = 大問 1つ(まとめない)、配点なし、score は「/N問」と 合格の めやす、hd-sub に 時間、footer に「オリジナルです」。題は unit.sheetTitle(数検N級)、sheetLabel「(1次) れんしゅう 本番/ミニ」。
+  - 4年いじょう:学年復習テストと 同じ 2れつ(class review kentei。tight には しない、さいごの ページは column-fill balance、大問の 番号を 出す、答えの 四角 38mm まで)。work 0、長い 計算と 小学校の 文章題は rv-work。1〜3年は ふつうの プリントの ならべ方。
+  - 筆算の ます(grid)は cols 2 と keepCols(字が 2行に なっても 2れつ)。
+  - ページ数(★★、シード1):11級 6・10級 4・9級 4・8級 4・7級 4・6級 3〜4・5級 1次2/2次3・4級 2/3・3級 2/4(ミニは 1〜2)。/home/claude/work/ktshot.js 学年 単元 セット ★ シード 出力。

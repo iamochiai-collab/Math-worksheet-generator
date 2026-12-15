@@ -775,6 +775,10 @@ button.nw-row:hover { background: #fff3c9; }
 .sheet-header .score { flex: none; display: flex; align-items: flex-end; gap: 1pt; }
 .sheet-header .score-box { display: inline-block; width: 19mm; height: 15mm; border: 1.4pt solid var(--frame); border-radius: 2.5mm; }
 .sheet-header .score-total { font-size: 10.5pt; font-weight: bold; color: #333; }
+/* 数検の れんしゅう:点の かわりに 問題の 数と 合格の めやす、時間 */
+.sheet-header .kt-score { display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 1pt; row-gap: 1mm; }
+.sheet-header .kt-score .kt-pass { grid-column: 1 / -1; font-size: 8pt; font-weight: bold; color: #555; text-align: center; white-space: nowrap; }
+.sheet-footer .kt-note { flex: 1; text-align: center; font-size: 7pt; color: #888; }
 
 .body { flex: 1; min-height: 0; overflow: hidden; }
 .block { margin: 0 0 15pt; break-inside: avoid; }
@@ -977,6 +981,10 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .sheet.review .body .block-head { break-after: avoid; }
 .sheet.review .block-no, .sheet.review .block-head .points { display: none; }
 .sheet.review .block-head .block-text::before { content: "■ "; }
+/* 数検の れんしゅう:■ では なく 大問の 番号(1, 2, …)と (1)(2) */
+.sheet.review.kentei .block-no { display: inline-flex; }
+.sheet.review.kentei .block-head .block-text::before { content: none; }
+.sheet.review.kentei .item-body .abox.ans { max-width: 38mm; }
 .sheet.review .block-head { font-size: 10.5pt; }
 .sheet.review .block-text, .sheet.review .item-body { word-break: normal; overflow-wrap: anywhere; }
 .sheet.review .items.cols-2, .sheet.review .items.cols-3 { grid-template-columns: 1fr; }
@@ -34280,9 +34288,29 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     } else if (kind === "review") {
       // セットを えらんで いない ときは、番号(シード)で セットを じゅんに かえる
       const sets = unit.topics.filter((t2) => t2.review);
-      const st = subTopic && subTopic.review ? subTopic : sets[((seed - 1) % sets.length + sets.length) % sets.length];
+      // 数検の れんしゅうは「ぜんぶ」なら 本番(1ばんめ)
+      const st = subTopic && subTopic.review ? subTopic : unit.kentei ? sets[0] : sets[((seed - 1) % sets.length + sets.length) % sets.length];
       let k = 0;
-      for (const sec of st.review) {
+      // 数検の れんしゅう:部品 1つが 大問 1つ。ふつうの プリントと 同じ ならべ方(考える ところも のこす)、配点は つけない(1問 1つ)
+      if (st.kentei) for (const sec of st.review) {
+        curGroup = `kentei${k++}`;
+        for (const [gid, n, , params] of sec.items) {
+          const s2 = make3({ label: `${st.label}:${k}:${gid}`, generator: gid, params: params || {}, kinds: ["review"] }, n, null);
+          // 筆算の ます(grid)は 1れつに ならべると あきが 多いので、2つずつ よこに
+          for (const pr of s2.problems) if (pr.workspace?.type === "grid" && !pr.wide) {
+            if ((pr.cols ?? 1) < 2) pr.cols = 2;
+            pr.keepCols = true;
+          }
+          // 4年いじょうは 学年復習テストと 同じ 2れつ(考える スペースは 小さく。長い 計算だけ 下に 少し)
+          if (gradeData.grade >= 4) for (const pr of s2.problems) {
+            pr.work = 0;
+            // 小学校の 文章題(式・答えの 線)も 下に 少し 考える ところ
+            pr.rvWork = (CHU_WORK[pr.generator] ?? 0) > 24 && !pr.figure || gradeData.grade <= 6 && pr.workspace?.type === "lines";
+          }
+          sections.push(s2);
+        }
+      }
+      else for (const sec of st.review) {
         curGroup = `review${k}`;
         const parts = sec.items.map(([gid, n, pts, params]) => make3({ label: `${st.label}:${k}:${gid}`, generator: gid, params: params || {}, kinds: ["review"] }, n, pts));
         k++;
@@ -34332,7 +34360,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       });
     }
     // 学年復習テスト:問題は ①② と とおし番号。見出しに 配点(［各2点］・［①～③各2点, ④⑤各3点］)
-    if (kind === "review") {
+    if (kind === "review" && !sections.reviewSet?.kentei) {
       const MARU2 = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
       let q = 0;
       for (const s of sections) {
@@ -34358,19 +34386,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       unitId: unit.id,
       unitName: unit.name,
       kind,
-      kindLabel: KINDS9[kind].label,
+      kindLabel: unit.kentei && kind === "review" ? "検定れんしゅう" : KINDS9[kind].label,
+      kentei: kind === "review" ? sections.reviewSet?.kentei || null : null,
       level,
       levelLabel: LEVELS[level].label,
       seed,
       title: kind === "review" ? UNIT_RUBY[unit.id] || unit.rubyName || unit.name : subTopic ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name} ${topicNo}　${subTopic.rubyLabel || topicRuby(subTopic.label)}` : KINDS9[kind].sheetLabel ? `${UNIT_RUBY[unit.id] || unit.rubyName || unit.name}　${KINDS9[kind].sheetLabel}` : UNIT_RUBY[unit.id] || unit.rubyName || unit.name,
-      unitTitle: (UNIT_RUBY[unit.id] || unit.rubyName || unit.name) + (subTopic ? ` ${topicNo}` : ""),
+      unitTitle: unit.sheetTitle || (UNIT_RUBY[unit.id] || unit.rubyName || unit.name) + (subTopic ? ` ${topicNo}` : ""),
       // 特別支援の段階のプリントにも、段階の名前(何学部何段階)は書かない
-      sheetLabel: kind === "review" ? `${gradeData.grade >= 7 && gradeData.grade <= 9 ? `{中|ちゅう}${gradeData.grade - 6}{内容|ないよう}　` : ""}${sections.reviewSet?.label || ""}` : subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
+      sheetLabel: kind === "review" && sections.reviewSet?.kentei ? `${sections.reviewSet.kentei.part ? `${sections.reviewSet.kentei.part.replace("次", "{次|じ}")} ` : ""}${sections.reviewSet.kentei.mini ? "れんしゅう ミニ" : "れんしゅう {本番|ほんばん}"}` : kind === "review" ? `${gradeData.grade >= 7 && gradeData.grade <= 9 ? `{中|ちゅう}${gradeData.grade - 6}{内容|ないよう}　` : ""}${sections.reviewSet?.label || ""}` : subTopic ? subTopic.rubyLabel || topicRuby(subTopic.label) : KINDS9[kind].sheetLabel || "",
       stage: gradeData.stage || 0,
       topicNo: subTopic ? topicNo : 0,
       answerStyle: kind === "yoji" ? "filled" : null,
       sections,
-      totalPoints: kind === "test" || kind === "review" ? total : null,
+      totalPoints: kind === "test" || kind === "review" && !sections.reviewSet?.kentei ? total : null,
       problemCount: sections.reduce((a, s) => a + s.problems.length, 0)
     };
   }
@@ -35799,13 +35828,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <header class="sheet-header${yoji ? " yoji-head" : ""}">
       <div class="hd-card">
         <h1${tl > (yoji ? 9 : 16) ? ' class="xlong"' : tl > (yoji ? 6 : 11) ? ' class="long"' : ""}>${t(titleSrc, policy)}</h1>
-        <div class="hd-sub">${sheet.sheetLabel ? `<span class="hd-mark">◎</span><span>${t(sheet.sheetLabel, policy)}</span>` : ""}<span class="meta">${t(sheet.levelLabel, policy)}</span><span class="hd-ans">${t("{答|こた}え", policy)}</span></div>
+        <div class="hd-sub">${sheet.sheetLabel ? `<span class="hd-mark">◎</span><span>${t(sheet.sheetLabel, policy)}</span>` : ""}<span class="meta">${t(sheet.levelLabel, policy)}</span>${sheet.kentei ? `<span class="meta kt-time">${t("{時間|じかん}", policy)} ${sheet.kentei.time}${t("{分|ふん}", policy)}</span>` : ""}<span class="hd-ans">${t("{答|こた}え", policy)}</span></div>
       </div>
       <div class="hd-star">${STAR_SVG}<span class="hd-num">1</span></div>
       <div class="name-block">
         ${yoji ? "" : `<div class="field date"><span class="label">${t("{日|ひ}にち：", policy)}</span><span class="box short"></span><span class="label">${t("{月|がつ}", policy)}</span><span class="box short"></span><span class="label">${t("{日|にち}", policy)}</span></div>`}
         <div class="field"><span class="label">${t("{名前|なまえ}", policy)}</span><span class="box"></span></div>
       </div>
+      ${sheet.kentei ? `<div class="score kt-score"><span class="score-box"></span><span class="score-total">/${sheet.problemCount}${t("{問|もん}", policy)}</span><span class="kt-pass">${t("{合格|ごうかく}のめやす", policy)} ${Math.ceil(sheet.problemCount * sheet.kentei.rate - 1e-9)}${t("{問|もん}", policy)}</span></div>` : ""}
       ${sheet.totalPoints ? `<div class="score"><span class="score-box"></span><span class="score-total">/${sheet.totalPoints}${t("{点|てん}", policy)}</span></div>` : ""}
     </header>`;
     // 答えを四角に書きこむための目じるし(四角の前後に私用文字を入れて、t() のあとで答えの字にかえる)
@@ -35924,7 +35954,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
             return w + 4;
           };
           const need = Math.max(...s.problems.map(est));
-          while (cols > 1 && need > (172 - 6 * (cols - 1)) / cols) cols--;
+          // 数検の れんしゅうの 筆算(ます)は、字が 2行に なっても 2れつの まま(あきを へらす)
+          const keep = s.problems.every((p2) => p2.keepCols) ? 2 : 1;
+          while (cols > keep && need > (172 - 6 * (cols - 1)) / cols) cols--;
         }
         return `
       <section class="block"${da}>
@@ -35962,11 +35994,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
     }).join("");
-    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span><span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
+    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span>${sheet.kentei ? `<span class="kt-note">${t("{問題|もんだい}は この アプリの オリジナルです({数検|すうけん}の {公式|こうしき}{問題|もんだい}では ありません)", policy)}</span>` : ""}<span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
-    if (sheet.kind === "review") gc += " review";
+    if (sheet.kind === "review" && (!sheet.kentei || sheet.grade >= 4)) gc += " review";
+    if (sheet.kentei) gc += " kentei";
     if (policy && policy.furigana) gc += " furi";
     // 答えの 四角を 大きく:ようじ〜2年と 特別支援(くわしい設定で きりかえ)
     if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
@@ -35987,7 +36020,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (isAns && order) reorderAnswers(first, order);
       let pages = fillPages(first, !isAns);
       // 学年復習テスト:2ページに なったら、字と すきまを 少し 小さく(tight)して 1ページに おさめて みる
-      if (!isAns && pages.length > 1 && first.classList.contains("review") && !first.classList.contains("tight")) {
+      if (!isAns && pages.length > 1 && first.classList.contains("review") && !first.classList.contains("kentei") && !first.classList.contains("tight")) {
         const fb = first.querySelector(".body");
         for (const pg2 of pages.slice(1)) {
           for (const ch of [...pg2.querySelector(".body").children]) fb.appendChild(ch);
@@ -36004,6 +36037,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         unifyFigs(pages);
         if (!rv) pages.forEach((pg2) => stretchPage(pg2, true));
         if (!rv) pages.forEach(centerWideFigs);
+        // 数検の れんしゅう(2れつ):さいごの ページは 左右の れつの 高さを そろえる
+        if (rv && first.classList.contains("kentei") && pages.length > 1) pages[pages.length - 1].querySelector(".body").style.columnFill = "balance";
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
@@ -40850,6 +40885,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const u2 = Object.values(GRADES).flatMap((g3) => g3.units || []).find((x) => x.id === uid);
     if (u2) u2.topics.push(tp);
   }
+  // 数検の れんしゅう(kentei/part1.js):学年の さいごに 単元を 足す(さいごなので いまの 単元の 番号は かわらない)
+  if (typeof kenteiUnits !== "undefined") for (const [g3, u2] of Object.entries(kenteiUnits)) {
+    if (GRADES[g3]) GRADES[g3].units.push({ ...u2, order: GRADES[g3].units.length + 1 });
+  }
   // ===== 特別支援学校(知的障害)の段階:いまある単元・小単元の問題を、学習指導要領の段階・内容にならべなおす =====
   if (typeof tokushiStages !== "undefined") {
     const findUnit = (id) => {
@@ -40978,7 +41017,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const unit = data?.units.find((u2) => u2.id === el.unit.value);
     const sub = !el.subWrap.hidden && Number(el.subunit.value) ? unit?.topics[Number(el.subunit.value) - 1] : null;
     const avail = sub ? topicKinds(sub) : unit ? unitKindsAvailable(unit) : [];
-    fill2(el.kind, Object.entries(KINDS9).map(([k, v]) => ({ value: k, label: v.label, disabled: !avail.includes(k) })), true);
+    fill2(el.kind, Object.entries(KINDS9).map(([k, v]) => ({ value: k, label: k === "review" && unit?.kentei ? "検定れんしゅう" : v.label, disabled: !avail.includes(k) })), true);
     fill2(el.level, Object.entries(LEVELS).map(([k, v]) => ({ value: k, label: v.label })), true);
     // 小単元が1つだけの単元(はかり・計量カップ など)は、単元のままでも その設定を出す
     // 単元のまま作るときは、小単元の設定を まとめて出す(とけいの「ほじょの 数字」など。その設定をもつ小単元だけに きく)
@@ -42041,6 +42080,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/16", t: "「数検れんしゅう」を ふやしました(1年=11級 〜 中3=3級。各学年の さいごの 単元)。本番と 同じ 問題の 数(15・20・30問、3〜5級は 1次・2次)と、半分の「ミニ」が えらべます。下の 学年の 問題も 3わり まぜています。右上に 合格の めやすと 時間。問題は この アプリの オリジナルです", tag: "プリント", g: 4, unit: "g4-kentei", sub: 1, kind: "review" },
     { d: "26/12/14", g: 0, unit: "y-15", t: "幼児:「いくつと いくつ(さくらんぼ)」を ふやしました。□と ○○を 線で つないだ 図で、○の 下の ●を かぞえながら 「○と ○で いくつ」を かきます(1まいに 8こ)" },
     { d: "26/12/13", t: "高等部「くらしの数学」に「チラシで予算内の買い物」を ふやしました。パンと飲み物を1つずつ、★1は2つの組み合わせから選び、★2は自分で選んで合計を出します", g: 28, unit: "s28-07", sub: 7, kind: "word" },
     { d: "26/12/13", t: "右はしに「ご要望」を つけました。こまったこと・ほしい プリントを 制作者に 送れます(いま見ている プリントの 番号・設定も ボタン1つで 入ります)", tag: "ご要望" },
