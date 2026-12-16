@@ -494,6 +494,8 @@
   addFrom(21, "おなじ かたちを かこう(もしゃ)", ["t.posCopy", { basic: { set: "basic" }, normal: { set: "basic" }, challenge: { set: "normal" } }, posTopic[2]]);
   addFrom(22, "おなじ かたちを かこう(もしゃ)", dotTopic, posTopic);
   addAfter(23, "かたちあそび・かたちづくり", { name: "てんずけい・おなじ ところ", domain: "B 図形", from: [["t.dotCopy", { basic: { set: "normal" }, normal: { set: "challenge" }, challenge: { set: "challenge" } }, dotTopic[2]], ["t.posCopy", { basic: { set: "normal" }, normal: { set: "challenge" }, challenge: { set: "challenge" } }, posTopic[2]]] });
+  // いくつと いくつ(さくらんぼの ず):ようじの y-15 を 小学部2段階にも(さいごに 足す)
+  addFrom(22, "いくつと いくつ", ["y-15"]);
   // かぞえかた
   addAfter(22, "いくつと いくつ", { name: "ものの かぞえかた", domain: "A 数と計算", from: [ctrTopics[0], ctrTopics[1]] });
   addAfter(23, "100までの かず", { name: "ものの かぞえかた", domain: "A 数と計算", from: ctrTopics });

@@ -60899,6 +60899,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     addFrom(21, "おなじ かたちを かこう(もしゃ)", ["t.posCopy", { basic: { set: "basic" }, normal: { set: "basic" }, challenge: { set: "normal" } }, posTopic[2]]);
     addFrom(22, "おなじ かたちを かこう(もしゃ)", dotTopic, posTopic);
     addAfter(23, "かたちあそび・かたちづくり", { name: "てんずけい・おなじ ところ", domain: "B 図形", from: [["t.dotCopy", { basic: { set: "normal" }, normal: { set: "challenge" }, challenge: { set: "challenge" } }, dotTopic[2]], ["t.posCopy", { basic: { set: "normal" }, normal: { set: "challenge" }, challenge: { set: "challenge" } }, posTopic[2]]] });
+    // いくつと いくつ(さくらんぼの ず):ようじの y-15 を 小学部2段階にも(さいごに 足す)
+    addFrom(22, "いくつと いくつ", ["y-15"]);
     // かぞえかた
     addAfter(22, "いくつと いくつ", { name: "ものの かぞえかた", domain: "A 数と計算", from: [ctrTopics[0], ctrTopics[1]] });
     addAfter(23, "100までの かず", { name: "ものの かぞえかた", domain: "A 数と計算", from: ctrTopics });
@@ -71163,7 +71165,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var CHANGES = [
     { d: "26/12/16", t: "「数検れんしゅう」を ふやしました(1年=11級 〜 中3=3級。各学年の さいごの 単元)。本番と 同じ 問題の 数(15・20・30問、3〜5級は 1次・2次)と、半分の「ミニ」が えらべます。下の 学年の 問題も 3わり まぜています。右上に 合格の めやすと 時間。問題は この アプリの オリジナルです", tag: "プリント", g: 4, unit: "g4-kentei", sub: 1, kind: "review" },
-    { d: "26/12/14", g: 0, unit: "y-15", t: "幼児:「いくつと いくつ(さくらんぼ)」を ふやしました。□と ○○を 線で つないだ 図で、○の 下の ●を かぞえながら 「○と ○で いくつ」を かきます(1まいに 8こ)" },
+    { d: "26/12/14", g: 0, unit: "y-15", t: "幼児:「いくつと いくつ(さくらんぼ)」を ふやしました。□と ○○を 線で つないだ 図で、○の 下の ●を かぞえながら 「○と ○で いくつ」を かきます(1まいに 8こ)。特別支援の 小学部2段階「いくつと いくつ」にも 入っています" },
     { d: "26/12/13", t: "高等部「くらしの数学」に「チラシで予算内の買い物」を ふやしました。パンと飲み物を1つずつ、★1は2つの組み合わせから選び、★2は自分で選んで合計を出します", g: 28, unit: "s28-07", sub: 7, kind: "word" },
     { d: "26/12/13", t: "右はしに「ご要望」を つけました。こまったこと・ほしい プリントを 制作者に 送れます(いま見ている プリントの 番号・設定も ボタン1つで 入ります)", tag: "ご要望" },
     { d: "26/12/13", t: "とけいを よむ(8問・12問)で、右の れつの 答えの 四角が 紙から はみ出して いたのを なおしました", g: 1, unit: "g1-08", sub: 1, kind: "figure" },
