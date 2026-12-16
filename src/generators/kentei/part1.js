@@ -84,21 +84,47 @@ var kenteiUnits = (() => {
         ["c3.areaVolRatio", 1, 1], ["c3.inscribedCalc", 1, 1], ["c3.inscribed", 1, 0], ["c3.pythag", 1, 1], ["c3.specialTri", 1, 0],
         ["c3.sampleEst", 1, 1], ["c3.exprUse", 1, 0]
       ]]
+    ]],
+    // 準2級(高1=数I・A)。中3の 問題を 4わり くらい
+    [10, "準2", "k1-kentei", [
+      ["1次", 50, 0.7, [
+        ["c3.expand", 1, 1], ["c3.factor", 1, 0], ["c3.sqrtCalc", 1, 0], ["c3.rationalize", 1, 0], ["c3.quadSolve", 1, 1], ["c3.sqFormula", 1, 0],
+        ["k1.factor", 1, 1], ["k1.surd", 1, 1], ["k1.ineq", 1, 1], ["k1.setOps", 1, 0], ["k1.vertex", 1, 1], ["k1.trigVal", 1, 1],
+        ["k1.quart", 1, 0], ["kA.permCalc", 1, 1], ["kA.base", 1, 0]
+      ]],
+      ["2次", 90, 0.6, [
+        ["c3.quadWord", 1, 1], ["c3.pythag", 1, 1], ["c3.inscribedCalc", 1, 0], ["c3.sampleEst", 1, 0],
+        ["k1.maxWord", 1, 1], ["k1.measWord", 1, 0], ["kA.prob", 1, 1], ["kA.comb", 1, 0], ["k1.variance", 1, 1], ["kA.centers", 1, 0]
+      ]]
+    ]],
+    // 2級(高2=数II・B)。高1の 問題を 4わり くらい。2次は 必須2題と、5題から 3題 えらぶ
+    [12, 2, "k2-kentei", [
+      ["1次", 50, 0.7, [
+        ["k1.factor", 1, 1], ["k1.surd", 1, 0], ["k1.quadIneq", 1, 1], ["k1.trigRel", 1, 0], ["k1.cosLaw", 1, 1], ["kA.permCalc", 1, 0],
+        ["k2.binom", 1, 0], ["k2.complex", 1, 1], ["k2.remThm", 1, 0], ["k2.circleEq", 1, 0], ["k2.addForm", 1, 1], ["k2.logCalc", 1, 1],
+        ["k2.deriv", 1, 1], ["k2.defint", 1, 1], ["kB.sigma", 1, 0]
+      ]],
+      ["2次", 90, 0.6, [
+        ["k2.maxminD", 1, 1], ["k2.area", 1, 0],
+        ["k2.lp", 1, 1], ["kB.recur", 1, 0], ["k1.maxWord", 1, 1], ["kA.expect", 1, 1], ["k2.logWord", 1, 0]
+      ], { must: 2, pick: 3, miniMust: 1, miniPick: 2 }]
     ]]
   ];
   const out = {};
   for (const [grade, kyu, id, parts] of DEFS) {
     const topics = [];
     // 本番を さきに、ミニを あとに(「ぜんぶ」の ときは 1ばんめ=本番)
-    for (const mini of [false, true]) for (const [part, min, rate, items] of parts) {
+    for (const mini of [false, true]) for (const [part, min, rate, items, ch] of parts) {
       const list = items.map(([gid, n, m, params]) => [gid, mini ? m : n, params || {}]).filter((x) => x[1] > 0);
-      const total = list.reduce((a, x) => a + x[1], 0);
+      // 必須と 選択(2級の 2次):はじめの must 題が 必須、のこりから pick 題 えらぶ
+      const choose = ch ? { must: mini ? ch.miniMust : ch.must, pick: mini ? ch.miniPick : ch.pick } : null;
+      const total = choose ? choose.must + choose.pick : list.reduce((a, x) => a + x[1], 0);
       const time = mini ? Math.max(15, Math.round(min / 2 / 5) * 5) : min;
-      const label = `${part ? part + " " : ""}${mini ? "ミニ" : "本番"}(${total}問)`;
+      const label = `${part ? part + " " : ""}${mini ? "ミニ" : "本番"}(${choose ? `必須${choose.must}題+選択${choose.pick}題` : `${total}問`})`;
       topics.push({
         label, generator: list[0][0], kinds: ["review"],
         review: list.map(([gid, n, params]) => ({ items: [[gid, n, null, params]] })),
-        kentei: { kyu, part, mini, time, total, pass: Math.ceil(total * rate - 1e-9), rate }
+        kentei: { kyu, part, mini, time, total, pass: Math.ceil(total * rate - 1e-9), rate, choose }
       });
     }
     out[grade] = { id, name: `数検${kyu}級れんしゅう`, rubyName: `{数検|すうけん}${kyu}{級|きゅう}れんしゅう`, sheetTitle: `{数検|すうけん}${kyu}{級|きゅう}`, domain: "総復習", kentei: kyu, topics, testPlan: null };

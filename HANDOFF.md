@@ -382,3 +382,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 4年いじょう:学年復習テストと 同じ 2れつ(class review kentei。tight には しない、さいごの ページは column-fill balance、大問の 番号を 出す、答えの 四角 38mm まで)。work 0、長い 計算と 小学校の 文章題は rv-work。1〜3年は ふつうの プリントの ならべ方。
   - 筆算の ます(grid)は cols 2 と keepCols(字が 2行に なっても 2れつ)。
   - ページ数(★★、シード1):11級 6・10級 4・9級 4・8級 4・7級 4・6級 3〜4・5級 1次2/2次3・4級 2/3・3級 2/4(ミニは 1〜2)。/home/claude/work/ktshot.js 学年 単元 セット ★ シード 出力。
+- (2026-12-17、先生「数検の続き」→ 準2級・2級 と 解答用紙)
+  - kentei/part1.js に 準2級(学年10=数I の さいご k1-kentei。中3を 4わり)と 2級(学年12=数II の さいご k2-kentei。高1を 4わり)。1次 15問 50分・2次 90分。部の 5ばんめに { must, pick, miniMust, miniPick } が あると 必須・選択(2級の 2次:必須2+5題から3題、ミニは 必須1+3題から2題)。kentei.choose。buildSheet で 大問の 見出し(なければ 問題文)の まえに【必須】【選択】、hd-sub に「【必須】は ぜんぶ…」、score は「/5題」。
+  - 解答用紙:チェック #kaitou(#kaitouWrap、数検の 単元だけ 出る。番号には 入らない)。sheetHtml(kaitou) で 問題の ページに kt-sep(答えの 四角は うすい 点線)と、article.sheet.kaitou(中みは から)。paginate で 問題の ページ(probPages)が きまった あと buildKaitou:大問ごとに .item-no と、式・しき 以外の 答えの 線(.ws-line に .key)から らんを 作る。らんが 1・2この 大問は よこに ならぶ(kt-n1/kt-n2)。高校の 2次は kt-big(1れつ、27mm)。答えの ページの まえに おく。
+  - けんさ:generators k1/k2-kentei failures 0、answers 3548 problems 0、tablet 10・12 ok。/home/claude/work/ktk.js 学年 単元 セット シード 出力(解答用紙つき)。

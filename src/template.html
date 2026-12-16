@@ -985,6 +985,26 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .sheet.review.kentei .block-no { display: inline-flex; }
 .sheet.review.kentei .block-head .block-text::before { content: none; }
 .sheet.review.kentei .item-body .abox.ans { max-width: 38mm; }
+/* 解答用紙を べつに する ときの 問題の ページ:答えの 四角は うすい 点線(ここには 書かない) */
+.sheet.kt-sep:not(.answers) .abox.ans { border: 1px dashed #c8c8c8 !important; background: none !important; box-shadow: none !important; }
+/* 解答用紙 */
+.sheet.kaitou .body { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 4mm; }
+.sheet.kaitou .kt-row { display: flex; align-items: flex-start; gap: 2mm; margin: 0 0 3mm; break-inside: avoid; box-sizing: border-box; width: 100%; }
+/* らんが 1つ・2つの 大問は よこに ならべる(1つ=3ぶんの1、2つ=3ぶんの2) */
+.sheet.kaitou .kt-row.kt-n1 { width: calc((100% - 8mm) / 3); }
+.sheet.kaitou .kt-row.kt-n2 { width: calc((100% - 8mm) * 2 / 3 + 4mm); }
+.sheet.kaitou .kt-row.kt-n1 .kt-cells { grid-template-columns: minmax(0, 1fr); }
+.sheet.kaitou .kt-row.kt-n2 .kt-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sheet.kaitou .kt-row > .block-no { flex: none; margin-top: 2mm; }
+.sheet.kaitou .kt-cells { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2mm 3mm; }
+.sheet.kaitou .kt-cell { display: flex; align-items: center; gap: 1.5mm; min-width: 0; }
+.sheet.kaitou .kt-lab { flex: none; font-size: 10.5pt; min-width: 7mm; }
+.sheet.kaitou .kt-box { flex: 1; min-width: 0; height: 13mm; border: 1.4px solid #2e8fa3; border-radius: 2mm; box-sizing: border-box; }
+/* 高校の 2次は 考え方も 書けるように 大きく(1れつ) */
+.sheet.kaitou.kt-big .kt-row { width: 100% !important; }
+.sheet.kaitou.kt-big .kt-row .kt-cells { grid-template-columns: minmax(0, 1fr); }
+.sheet.kaitou.kt-big .kt-box { height: 27mm; }
+.sheet.kaitou.grade-1 .kt-box, .sheet.kaitou.grade-2 .kt-box, .sheet.kaitou.grade-3 .kt-box { height: 16mm; }
 .sheet.review .block-head { font-size: 10.5pt; }
 .sheet.review .block-text, .sheet.review .item-body { word-break: normal; overflow-wrap: anywhere; }
 .sheet.review .items.cols-2, .sheet.review .items.cols-3 { grid-template-columns: 1fr; }
@@ -1207,6 +1227,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <label>学年<select id="grade"></select></label>
   <label>単元<select id="unit"></select></label>
   <label id="subWrap" hidden>小単元<select id="subunit"></select></label>
+  <label id="kaitouWrap" class="check" hidden><input type="checkbox" id="kaitou">解答用紙を べつに つける</label>
   <span id="optWrap" class="opt-wrap"></span>
   <label>種類<select id="kind"></select></label>
   <label>難易度<select id="level"></select></label>
@@ -34296,6 +34317,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         curGroup = `kentei${k++}`;
         for (const [gid, n, , params] of sec.items) {
           const s2 = make3({ label: `${st.label}:${k}:${gid}`, generator: gid, params: params || {}, kinds: ["review"] }, n, null);
+          // 必須・選択(2級の 2次):大問の 見出しの まえに【必須】【選択】
+          const ch = st.kentei.choose;
+          if (ch) {
+            const tag = k <= ch.must ? "【必須】" : "【選択】";
+            if (s2.instruction) s2.instruction = tag + s2.instruction;
+            else for (const pr of s2.problems) pr.text = tag + pr.text;
+          }
           // 筆算の ます(grid)は 1れつに ならべると あきが 多いので、2つずつ よこに
           for (const pr of s2.problems) if (pr.workspace?.type === "grid" && !pr.wide) {
             if ((pr.cols ?? 1) < 2) pr.cols = 2;
@@ -35816,7 +35844,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   })();
   // 図の答え(グラフをかく・図のとおり など)は、答えの図があれば文にしなくてよい
   var FIG_ONLY = /^(?:[右下上左]の)?(?:グラフ|図|表)(?:のとおり|のよう)?。?$/;
-  function sheetHtml(sheet, { policy, withAnswers, gradeLabel, hints = false, answerMode = "key", trace = false }) {
+  function sheetHtml(sheet, { policy, withAnswers, gradeLabel, hints = false, answerMode = "key", trace = false, kaitou = false }) {
     const hintShown = new Set();
     const yoji = sheet.grade === 0 || sheet.kind === "yoji";
     const keyMode = !!withAnswers && answerMode !== "list" && sheet.answerStyle !== "filled" && !yoji;
@@ -35824,18 +35852,18 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const keyOn = keyMode || traceOn;
     const titleSrc = sheet.unitTitle ?? sheet.title;
     const tl = [...stripRuby(renderText(titleSrc, policy))].length;
-    const header = () => `
+    const header = (kt) => `
     <header class="sheet-header${yoji ? " yoji-head" : ""}">
       <div class="hd-card">
         <h1${tl > (yoji ? 9 : 16) ? ' class="xlong"' : tl > (yoji ? 6 : 11) ? ' class="long"' : ""}>${t(titleSrc, policy)}</h1>
-        <div class="hd-sub">${sheet.sheetLabel ? `<span class="hd-mark">◎</span><span>${t(sheet.sheetLabel, policy)}</span>` : ""}<span class="meta">${t(sheet.levelLabel, policy)}</span>${sheet.kentei ? `<span class="meta kt-time">${t("{時間|じかん}", policy)} ${sheet.kentei.time}${t("{分|ふん}", policy)}</span>` : ""}<span class="hd-ans">${t("{答|こた}え", policy)}</span></div>
+        <div class="hd-sub">${sheet.sheetLabel ? `<span class="hd-mark">◎</span><span>${t(sheet.sheetLabel + (kt ? " {解答|かいとう}{用紙|ようし}" : ""), policy)}</span>` : ""}<span class="meta">${t(sheet.levelLabel, policy)}</span>${sheet.kentei ? `<span class="meta kt-time">${t("{時間|じかん}", policy)} ${sheet.kentei.time}${t("{分|ふん}", policy)}</span>` : ""}${sheet.kentei?.choose ? `<span class="meta kt-choose">【必須】は ぜんぶ、【選択】から ${sheet.kentei.choose.pick}題 えらんで とく</span>` : ""}<span class="hd-ans">${t("{答|こた}え", policy)}</span></div>
       </div>
       <div class="hd-star">${STAR_SVG}<span class="hd-num">1</span></div>
       <div class="name-block">
         ${yoji ? "" : `<div class="field date"><span class="label">${t("{日|ひ}にち：", policy)}</span><span class="box short"></span><span class="label">${t("{月|がつ}", policy)}</span><span class="box short"></span><span class="label">${t("{日|にち}", policy)}</span></div>`}
         <div class="field"><span class="label">${t("{名前|なまえ}", policy)}</span><span class="box"></span></div>
       </div>
-      ${sheet.kentei ? `<div class="score kt-score"><span class="score-box"></span><span class="score-total">/${sheet.problemCount}${t("{問|もん}", policy)}</span><span class="kt-pass">${t("{合格|ごうかく}のめやす", policy)} ${Math.ceil(sheet.problemCount * sheet.kentei.rate - 1e-9)}${t("{問|もん}", policy)}</span></div>` : ""}
+      ${sheet.kentei ? `<div class="score kt-score"><span class="score-box"></span><span class="score-total">/${sheet.kentei.choose ? `${sheet.kentei.total}題` : `${sheet.problemCount}${t("{問|もん}", policy)}`}</span><span class="kt-pass">${t("{合格|ごうかく}のめやす", policy)} ${sheet.kentei.choose ? `${sheet.kentei.pass}題` : `${Math.ceil(sheet.problemCount * sheet.kentei.rate - 1e-9)}${t("{問|もん}", policy)}`}</span></div>` : ""}
       ${sheet.totalPoints ? `<div class="score"><span class="score-box"></span><span class="score-total">/${sheet.totalPoints}${t("{点|てん}", policy)}</span></div>` : ""}
     </header>`;
     // 答えを四角に書きこむための目じるし(四角の前後に私用文字を入れて、t() のあとで答えの字にかえる)
@@ -36003,9 +36031,41 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (policy && policy.furigana) gc += " furi";
     // 答えの 四角を 大きく:ようじ〜2年と 特別支援(くわしい設定で きりかえ)
     if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
-    const page1 = `<article class="sheet${gc}"${keyMode ? ' data-key="1"' : ""}>${header()}<main class="body">${sections}</main>${footer}</article>`;
+    // 数検の れんしゅう:解答用紙(中みは paginate が 問題の ページから 作る)。問題の ページの 答えの 四角は うすい 点線に
+    const ktOn = !!kaitou && !!sheet.kentei;
+    const page1 = `<article class="sheet${gc}${ktOn ? " kt-sep" : ""}"${keyMode ? ' data-key="1"' : ""}>${header()}<main class="body">${sections}</main>${footer}</article>`;
+    const pageK = ktOn ? `<article class="sheet kaitou${gc.replace(" review", "")}${sheet.kentei.part === "2次" && sheet.grade >= 10 ? " kt-big" : ""}">${header(true)}<main class="body"></main>${footer}</article>` : "";
     const page2 = withAnswers && !keyMode ? `<article class="sheet answers${sheet.answerStyle === "filled" ? " filled" : ""}${gc}">${header()}<main class="body">${answerSections}</main>${footer}</article>` : "";
-    return page1 + page2;
+    return page1 + pageK + page2;
+  }
+
+  // 解答用紙:問題の ページ(ページ分けと 番号が きまった あと)の 大問ごとに、(1)(2)… と 答えを 書く らんを ならべる
+  function buildKaitou(kt, probPages) {
+    const body = kt.querySelector(".body");
+    const cell = (lab) => `<span class="kt-cell">${lab ? `<span class="kt-lab">${lab}</span>` : ""}<span class="kt-box"></span></span>`;
+    // 答えを 書く 線(式の 線と 中が からの 線は のぞく)
+    const lines = (e) => [...e.querySelectorAll(".ws-line")].filter((l) => l.querySelector(".key") && !/^(式|しき)$/.test(l.querySelector(".ws-label")?.textContent.trim() || ""));
+    let html = "";
+    for (const pg of probPages) for (const bk of pg.querySelectorAll(".body > .block")) {
+      const no = bk.querySelector(".block-no")?.textContent.trim() || "";
+      const items = [...bk.querySelectorAll("li.item")];
+      let cells = "";
+      if (items.length) {
+        for (const li of items) {
+          const lab = li.querySelector(".item-no")?.textContent.trim() || "";
+          const ls = lines(li);
+          if (ls.length > 1) cells += ls.map((l) => cell(`${lab}${(l.querySelector(".ws-label")?.textContent.trim() || "").replace(/^(答え|こたえ)$/, "")}`)).join("");
+          else cells += cell(lab);
+        }
+      } else {
+        const ls = lines(bk);
+        if (ls.length > 1) cells = ls.map((l) => cell((l.querySelector(".ws-label")?.textContent.trim() || "").replace(/^(答え|こたえ)$/, ""))).join("");
+        else cells = cell("");
+      }
+      const nc = (cells.match(/kt-cell/g) || []).length;
+      html += `<section class="block kt-row kt-n${Math.min(3, nc)}" data-sec="${no}"><span class="block-no">${no}</span><div class="kt-cells">${cells}</div></section>`;
+    }
+    body.innerHTML = html;
   }
 
   // src/render/paginate.js
@@ -36015,8 +36075,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function paginate(container) {
     const sheets = [...container.querySelectorAll("article.sheet")];
     let order = null;
+    let probPages = null;
     for (const first of sheets) {
       const isAns = first.classList.contains("answers");
+      // 解答用紙:問題の ページの あと(答えの ページの まえ)に おく
+      if (first.classList.contains("kaitou")) {
+        if (!probPages) { first.remove(); continue; }
+        buildKaitou(first, probPages);
+        const kp = fillPages(first, false);
+        let at = probPages[probPages.length - 1];
+        kp.forEach((p, i) => {
+          at.after(p);
+          at = p;
+          const f13 = p.querySelector(".ft-no"), fp = p.querySelector(".ft-pg");
+          if (f13) f13.textContent = `番号 ${seedCode(Number(f13.dataset.seed))}`;
+          if (fp) fp.textContent = `${i + 1}/${kp.length}`;
+          setSheetNo(p, probPages.length + i + 1);
+        });
+        continue;
+      }
       if (isAns && order) reorderAnswers(first, order);
       let pages = fillPages(first, !isAns);
       // 学年復習テスト:2ページに なったら、字と すきまを 少し 小さく(tight)して 1ページに おさめて みる
@@ -36040,6 +36117,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         // 数検の れんしゅう(2れつ):さいごの ページは 左右の れつの 高さを そろえる
         if (rv && first.classList.contains("kentei") && pages.length > 1) pages[pages.length - 1].querySelector(".body").style.columnFill = "balance";
         order = renumber(pages);
+        probPages = pages;
       }
       pages.forEach((p, i) => {
         const f13 = p.querySelector(".ft-no"), fp = p.querySelector(".ft-pg");
@@ -40943,6 +41021,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     fromWrap: $("fromWrap"),
     seed: $("seed"),
     withAnswers: $("withAnswers"),
+    kaitou: $("kaitou"),
+    kaitouWrap: $("kaitouWrap"),
     ansStyle: $("ansStyle"),
     trace: $("trace"),
     excludeCurrent: $("excludeCurrent"),
@@ -41007,6 +41087,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     el.subunit.dataset.unit = el.unit.value;
     el.subWrap.hidden = !on;
     if (!on) el.subunit.value = "0";
+    // 数検の れんしゅうだけ「解答用紙」を えらべる
+    if (el.kaitouWrap) el.kaitouWrap.hidden = !unit?.kentei;
   }
   function refreshKinds() {
     refreshSubs();
@@ -41511,7 +41593,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       el.preview.style.setProperty("--pvz", "1");
       const sheet = filledSheet(spec, (sh) => {
         // 答えつきの ときは 問題の ページも すこし かわるので、本番と おなじ せってい で はかる(問題の ページだけ かぞえる)
-        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
+        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden });
         paginate(el.preview);
         return [...el.preview.querySelectorAll("article.sheet:not(.answers)")];
       });
@@ -41529,7 +41611,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         el.count.add(o, after || null);
         o.selected = true;
       }
-      el.preview.innerHTML = sheetHtml(sheet, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
+      el.preview.innerHTML = sheetHtml(sheet, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden });
       paginate(el.preview);
       fitPreview();
       updateSummary();
@@ -41870,7 +41952,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
   });
 
-  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit", "bigBox"]) el[id].addEventListener("change", () => {
+  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit", "bigBox", "kaitou"]) el[id].addEventListener("change", () => {
     if (id === "ansStyle") store.set("ansStyle", el.ansStyle.value);
     if (id === "autoFit") store.set("autoFit", el.autoFit.checked ? "1" : "0");
     if (id === "bigBox") store.set("bigBox", el.bigBox.checked ? "1" : "0");
@@ -42080,6 +42162,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/17", t: "「数検れんしゅう」に 準2級(高1)と 2級(高2)を ふやしました(1次・2次、本番と ミニ。2級の 2次は 必須2題と 選択)。また「解答用紙を べつに つける」を えらべるように しました(問題の ページの あとに、大問ごとの 答えの らんが ならんだ 紙が つきます)", tag: "プリント", g: 12, unit: "k2-kentei", sub: 2, kind: "review" },
     { d: "26/12/16", t: "「数検れんしゅう」を ふやしました(1年=11級 〜 中3=3級。各学年の さいごの 単元)。本番と 同じ 問題の 数(15・20・30問、3〜5級は 1次・2次)と、半分の「ミニ」が えらべます。下の 学年の 問題も 3わり まぜています。右上に 合格の めやすと 時間。問題は この アプリの オリジナルです", tag: "プリント", g: 4, unit: "g4-kentei", sub: 1, kind: "review" },
     { d: "26/12/14", g: 0, unit: "y-15", kind: "yoji", t: "幼児:「いくつと いくつ(さくらんぼ)」を ふやしました。□と ○○を 線で つないだ 図で、○の 下の ●を かぞえながら 「○と ○で いくつ」を かきます(1まいに 8こ)。特別支援の 小学部2段階「いくつと いくつ」にも 入っています" },
     { d: "26/12/13", t: "高等部「くらしの数学」に「チラシで予算内の買い物」を ふやしました。パンと飲み物を1つずつ、★1は2つの組み合わせから選び、★2は自分で選んで合計を出します", g: 28, unit: "s28-07", sub: 7, kind: "word" },
