@@ -391,3 +391,4 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - topic.noAll:「ぜんぶ」に 入れない(y-08 の まえの 番号が かわらない ように)。buildSheet の topicsOf で みる。
   - hasSubs に 学年0(ようじ)を 入れた(小単元が 2つ いじょうの ときだけ 出る。いまは y-08 だけ)。
   - figCenter:ひとつだけの 問題(block word)でも 図を まん中に(.block.word.fig-center)。
+- (2026-12-17 夜)t.tray を 作りなおし:先生「和の食器は 並び替えない(決まってる)」→ ばしょは いつも 和の配膳(てまえ 左ごはん・右しる、おく 左こばち・中たまごやき・右さかな)。★1 ごはん+しる、★2 +さかな、★3 一汁三菜。オプション model(みほん なし=おぼえて)。絵は 先生が ChatGPT で 作った 線画 → assets/illust/tray_{rice,soup,fish,kobachi,egg}.webp(まわりを とうめいに して 切りぬき、sizes.json に 追加)。draw の image(href=ILLUST[名].u)。ILLUST が ない ときは まる・しかくで かく。
