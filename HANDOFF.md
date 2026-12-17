@@ -387,3 +387,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 解答用紙:チェック #kaitou(#kaitouWrap、数検の 単元だけ 出る。番号には 入らない)。sheetHtml(kaitou) で 問題の ページに kt-sep(答えの 四角は うすい 点線)と、article.sheet.kaitou(中みは から)。paginate で 問題の ページ(probPages)が きまった あと buildKaitou:大問ごとに .item-no と、式・しき 以外の 答えの 線(.ws-line に .key)から らんを 作る。らんが 1・2この 大問は よこに ならぶ(kt-n1/kt-n2)。高校の 2次は kt-big(1れつ、27mm)。答えの ページの まえに おく。
   - けんさ:generators k1/k2-kentei failures 0、answers 3548 problems 0、tablet 10・12 ok。/home/claude/work/ktk.js 学年 単元 セット シード 出力(解答用紙つき)。
 - (2026-12-17 昼、先生「準1」)準1級:学年14=数III の さいご k3-kentei。1次 7問 60分(数II の log を 1つ まぜる)、2次 必須2(k3.extreme, k3.area)+選択5から2(k3.volume, kC.divPos, kC.locusC, kC.conic, kB.recur)120分。kC.vecFig は 2れつで「答え」が たてに つぶれたので つかわない。1級(大学)は 部品が ないので 作らない(先生に そうだん ずみ)。
+- (2026-12-17 夕、先生の 改善案「おぼんに おなじように ならべよう」)tokushi/part8h_tray.js の t.tray。gradeTopicAdds で y-08 に 足す(s23-10 は from で 入る)。★1 大まる+しかく(2×2、めじるしの 点線)、★2 大まる・小まる・しかく(2×2)、★3 +ながい さら(2×3)。下に きりとる カード(みほんと おなじ 大きさ・おなじ 図の 中)。答えは からの おぼんに 赤い 線。オプション guide。
+  - topic.noAll:「ぜんぶ」に 入れない(y-08 の まえの 番号が かわらない ように)。buildSheet の topicsOf で みる。
+  - hasSubs に 学年0(ようじ)を 入れた(小単元が 2つ いじょうの ときだけ 出る。いまは y-08 だけ)。
+  - figCenter:ひとつだけの 問題(block word)でも 図を まん中に(.block.word.fig-center)。
