@@ -108,6 +108,17 @@ var kenteiUnits = (() => {
         ["k2.maxminD", 1, 1], ["k2.area", 1, 0],
         ["k2.lp", 1, 1], ["kB.recur", 1, 0], ["k1.maxWord", 1, 1], ["kA.expect", 1, 1], ["k2.logWord", 1, 0]
       ], { must: 2, pick: 3, miniMust: 1, miniPick: 2 }]
+    ]],
+    // 準1級(高3=数III・C)。1次 7問 60分、2次は 必須2題と 5題から 2題 えらぶ(120分)。数II・B も 少し まぜる
+    [14, "準1", "k3-kentei", [
+      ["1次", 60, 0.7, [
+        ["k2.logCalc", 1, 0], ["k3.funcLim", 1, 1], ["k3.diffRules", 1, 1], ["k3.intSub", 1, 0], ["k3.defInt", 1, 1],
+        ["kC.dot", 1, 1], ["kC.deMoivre", 1, 0]
+      ]],
+      ["2次", 120, 0.6, [
+        ["k3.extreme", 1, 1], ["k3.area", 1, 0],
+        ["k3.volume", 1, 1], ["kC.divPos", 1, 0], ["kC.locusC", 1, 1], ["kC.conic", 1, 1], ["kB.recur", 1, 0]
+      ], { must: 2, pick: 2, miniMust: 1, miniPick: 2 }]
     ]]
   ];
   const out = {};
