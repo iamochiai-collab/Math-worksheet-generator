@@ -40987,7 +40987,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (/^(t|pz)\./.test(ref)) { // 部品(generator)を そのまま使う(t.○○ 特別支援、pz.○○ 計算・パズル)
             const o = typeof opt === "string" ? { label: opt } : opt || {};
             const lab = o.label || su.name, plain = noRuby(lab);
-            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {}, ...o.paper ? { paper: true } : {}, ...o.onePage ? { onePage: true } : {} }, lv2));
+            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {}, ...o.paper ? { paper: true } : {}, ...o.onePage ? { onePage: true } : {}, ...o.noAll ? { noAll: true } : {} }, lv2));
             continue;
           }
           const [uid, no] = ref.split(":");
@@ -42166,6 +42166,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/18", t: "「じどうはんばいき・けんばいきで かおう」。のみもの・しょくどう・きっぷの きかいを 見て、おす ボタンと ねだん、いれる お金や おつりを 書きます。★1は 100円だまと 10円だまで ぴったり、★2は おつり、★3は 2つ かって おつり", tag: "小3段階", g: 23, unit: "s23-09", sub: 7, kind: "yoji" },
+    { d: "26/12/18", t: "「やじるしで すすもう」。「→ → ↑」の とおりに ますを すすんで、ついた 絵に ○を つけます。★3は めいれいを じぶんで 書きます。「みぎへ 2」の ような ことばの めいれいも えらべます", tag: "ようじ", g: 0, unit: "y-08", sub: 3, kind: "yoji" },
+    { d: "26/12/18", t: "「つみきの かず」(1年「かたちあそび」、2年「はこの形」)。★1は ぜんぶ 見える つみき、★2・★3は かくれて 見えない つみきも かぞえます", tag: "1年", g: 1, unit: "g1-12", sub: 5, kind: "figure" },
+    { d: "26/12/18", t: "「はんぶんを かこう(かがみの かたち)」(1年「かたちづくり」)。左の みほんを 見て、おりめの はんたいがわに かきます。★1は ますを ぬる、★2・★3は 線。みほんを 右に する(左ききむき)ことも できます", tag: "1年", g: 1, unit: "g1-18", sub: 5, kind: "figure" },
     { d: "26/12/17", t: "「おぼんに おなじように ならべよう」を ふやしました(ようじ「うえ・した・みぎ・ひだり」、特別支援「まえ・うしろ・うえ・した」)。ごはん・みそしる・さかな・こばち・たまごやきを、和食の きまった ばしょ(ごはんは 左てまえ、しるは 右てまえ…)に おきます。★1は ごはんと しる、★2は さかなも、★3は 一汁三菜。みほん なし(おぼえて ならべる)も えらべます。きりとる カードつき(おうちの しょっきでも できます)", tag: "プリント", g: 0, unit: "y-08", sub: 2, kind: "yoji" },
     { d: "26/12/17", t: "「数検れんしゅう」に 準1級(高3=数III・C)を ふやしました。1次 7問(60分)と、2次は 必須2題+5題から 2題 えらぶ(120分)。本番と ミニ、解答用紙も つけられます", tag: "プリント", g: 14, unit: "k3-kentei", sub: 1, kind: "review" },
     { d: "26/12/17", t: "「数検れんしゅう」に 準2級(高1)と 2級(高2)を ふやしました(1次・2次、本番と ミニ。2級の 2次は 必須2題と 選択)。また「解答用紙を べつに つける」を えらべるように しました(問題の ページの あとに、大問ごとの 答えの らんが ならんだ 紙が つきます)", tag: "プリント", g: 12, unit: "k2-kentei", sub: 2, kind: "review" },

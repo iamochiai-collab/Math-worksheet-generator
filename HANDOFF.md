@@ -393,3 +393,9 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - figCenter:ひとつだけの 問題(block word)でも 図を まん中に(.block.word.fig-center)。
 - (2026-12-17 夜)t.tray を 作りなおし:先生「和の食器は 並び替えない(決まってる)」→ ばしょは いつも 和の配膳(てまえ 左ごはん・右しる、おく 左こばち・中たまごやき・右さかな)。★1 ごはん+しる、★2 +さかな、★3 一汁三菜。オプション model(みほん なし=おぼえて)。絵は 先生が ChatGPT で 作った 線画 → assets/illust/tray_{rice,soup,fish,kobachi,egg}.webp(まわりを とうめいに して 切りぬき、sizes.json に 追加)。draw の image(href=ILLUST[名].u)。ILLUST が ない ときは まる・しかくで かく。
 - (2026-12-18、先生「数検のところが undefined みたいに」)ホームの 単元カードの 種類ボタン(.uk)と 小単元(.usub-kind)が KIND_SHORT / SUB_KIND に review が なくて「undefined」。KIND_SHORT.review=学年復習テスト、kindShort(k,u2)/subKind(k,u2) で 数検の 単元は「検定れんしゅう」「検定」。.uk.k-review は k-test と おなじ 見た目。/home/claude/work/undef3.js で ぜんぶの 学年の 文字に undefined/NaN が ないか しらべられる。
+- (2026-12-18、木曜の アイデア 1〜4。先生「つくって」)tokushi/part8i_week.js に 4つ。どれも onePage・noAll・paper(図 1つに 問題を ぜんぶ 入れる。t.tray と おなじ 形)。
+  - t.mirror「はんぶんを かこう」:g1-18・s22 もしゃ(s23 は g1-18 から)。FILL_ART(5×6ますの 左はんぶん)・LINE_EASY/LINE_HARD([おりめからの はなれ, だん])。オプション how(ぬる/線)・axis(おりめ たて/よこ)・side(みほんの がわ。左きき用)。
+  - t.cubes「つみきの かず」:g1-12・g2-17。てまえほど ひくい つみ方だけ(見えない つみきの 数が 1つに きまる)。hiddenOf が かくれた 数。オプション hid・per。
+  - t.arrows「やじるしで すすもう」:y-08(s23-10 にも 入る)。★3 は 書く(かべを よけた いちばん みじかい みち。答えは れい)。オプション mode・form(やじるし/数/ことば)。
+  - t.vending「じどうはんばいき・けんばいきで かおう」:s23・s24 お金、s28 買い物。machine(のみもの/しょくどう/きっぷ)・pay(ぴったり/おつり/2つ)。コインの 絵は つかわない。駅の 名前は つくりもの。
+  - tokushiStages の from(t.○○)でも noAll が つかえる ように した(template.html)。
