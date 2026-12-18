@@ -2,7 +2,7 @@
 //  - t.mirror   はんぶんを かこう(かがみの かたち)。★1 ますを ぬる・★2 線で かく・★3 ななめの 線や、よこの おりめも
 //  - t.cubes    つみきの かず。★1 ぜんぶ 見える・★2 かくれた つみき・★3 3だん(さいだい 3×3×3)
 //  - t.arrows   やじるしで すすもう。★1 みじかい めいれい・★2 ながい めいれい・★3 めいれいを じぶんで 書く(かべを よける)
-//  - t.vending  じどうはんばいき・けんばいきで かおう(お金は 字だけ。コインの 絵は つかわない)
+//  - t.vending  じどうはんばいき・けんばいきで かおう(2026/12/18 先生:お金の 絵を 入れる・3もんに・★3は「おせる ボタン」)
 // どれも 1まいで おわる(onePage)。noAll:「ぜんぶ」には 入れない(まえの 番号が かわらない ように)
 var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : [];
 (() => {
@@ -339,16 +339,47 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
         }
       });
       y += mh + 7;
-      // ---- もんだい(2もん)----
+      // ---- もんだい(3もん。★3の 3もんめは「おせる ボタン」)----
       const unit = { drink: "を 1つ かいます。", food: "を たべます。", ticket: "まで いきます。" }[machine];
-      const Q = 2, rh = (226 - y) / Q, qs = [];
+      const HH = 250, Q = 3, rh = (HH - 2 - y) / Q, qs = [];
       const sel = rng.shuffle(goods);
+      // お金の 絵(アプリの お金の 絵。ない ときは かかない)
+      const MI = typeof MONEY_IMG !== "undefined" ? MONEY_IMG : {};
+      const money = (v, x, cy, s = 9) => { // v の お金を 1まい かいて、つぎの x を かえす
+        if (!MI[v]) return x;
+        const w = v >= 1000 ? s * 2 : s;
+        items.push({ t: "image", href: MI[v], x, y: cy - (v >= 1000 ? s * 0.51 : s) / 2, w, h: v >= 1000 ? s * 1.02 : s });
+        return x + w + 1;
+      };
+      // いれた お金を 大きい じゅんに(1000円さつ・500円だま・100円だま・50円だま・10円だま)。7まいより 多い ときは 絵を かかない
+      const payImgs = (v) => { const r = []; for (const c of [1000, 500, 100, 50, 10]) while (v >= c) { r.push(c); v -= c; } return r.length <= 7 ? r : []; };
       for (let i = 0; i < Q; i++) {
+        const yy = y + i * rh;
+        if (i) items.push(line(2, yy - 2, W - 2, yy - 2, { w: 0.25, color: "#bbb" }));
+        if (how === "two" && i === 2) {
+          // おせる ボタン:いれた お金で かえる ボタンを ぜんぶ(ほんものの きかいは、かえる ボタンだけ ひかる)
+          // いれる お金:k+1こ(2〜N-2こ)が かえる 金がく。100円・50円・10円 きざみで きりの いい 数に
+          const ps = goods.map((g) => g.yen).sort((p1, p2) => p1 - p2), cand = [];
+          for (let k = 1; k <= N - 3; k++) {
+            const v2 = [100, 50, 10].map((u) => Math.ceil(ps[k] / u) * u).find((v3) => v3 < ps[k + 1]);
+            if (v2 && !cand.includes(v2)) cand.push(v2);
+          }
+          // きりの いい 数(100円・50円)を さきに
+          const nice = cand.filter((v3) => v3 % 50 === 0), v = rng.pick(nice.length ? nice : cand);
+          const ok = btn.filter((g) => g.yen <= v).map((g) => g.id);
+          qs.push({ kind: "can", pay: v, ok });
+          items.push(...numOf(5, yy + 5, i + 1), txt(12, yy + 7, `${v}{円|えん} いれました。おせる ボタンは どれかな。`, 5.2, { anchor: "start", bold: true }));
+          let mx2 = 12;
+          for (const c of payImgs(v)) mx2 = money(c, mx2, yy + 19);
+          items.push(txt(mx2 + 2, yy + 21, "おせる ボタン(ぜんぶ)", 4.4, { anchor: "start" }));
+          const bx = mx2 + 48;
+          items.push(rect(bx, yy + 12, W - 8 - bx, 15, { w: 0.7 }));
+          keys.push(key((bx + W - 8) / 2, yy + 22, ok.join("・"), 6.4));
+          continue;
+        }
         const buy = how === "two" ? (machine === "ticket" ? [sel[i], sel[i]] : [sel[i * 2], sel[i * 2 + 1]]) : [sel[i]];
         const cost = buy.reduce((a, g) => a + g.yen, 0), pay = how === "exact" ? cost : payFor(rng, cost);
         qs.push({ buy: buy.map((g) => g.id), names: buy.map((g) => g.nm), prices: buy.map((g) => g.yen), cost, pay, change: pay - cost });
-        const yy = y + i * rh;
-        if (i) items.push(line(2, yy - 2, W - 2, yy - 2, { w: 0.25, color: "#bbb" }));
         const say = how === "two" ? (machine === "ticket" ? `${buy[0].nm}まで、ふたりで いきます(きっぷを 2まい)。` : machine === "food" ? `${buy[0].nm}と ${buy[1].nm}を たべます。` : `${buy[0].nm}と ${buy[1].nm}を かいます。`) : `${buy[0].nm}${unit}`;
         items.push(...numOf(5, yy + 5, i + 1), txt(12, yy + 7, say, 5.2, { anchor: "start", bold: true }));
         const bh = 15, by = yy + 12;
@@ -365,16 +396,21 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
         const by2 = by + bh + 4;
         if (how === "exact") {
           const a = Math.floor(cost / 100), b = (cost % 100) / 10;
-          x = boxQ(12, by2, "100{円|えん}だま", 18, "まい", a);
-          boxQ(x, by2, "10{円|えん}だま", 18, "まい", b);
+          // 字の まえに その お金の 絵
+          x = boxQ(money(100, 12, by2 + 7.5), by2, "100{円|えん}だま", 18, "まい", a);
+          boxQ(money(10, x, by2 + 7.5), by2, "10{円|えん}だま", 18, "まい", b);
         } else {
-          items.push(txt(12, by2 + 9.4, `${pay}{円|えん} いれました。`, 4.8, { anchor: "start" }));
-          boxQ(66, by2, "おつり", 32, "{円|えん}", pay - cost);
+          let mx2 = 12;
+          for (const c of payImgs(pay)) mx2 = money(c, mx2, by2 + 7.5);
+          items.push(txt(mx2 + 1, by2 + 9.4, `${pay}{円|えん} いれました。`, 4.8, { anchor: "start" }));
+          // 「○円 いれました。」の 字の はば(数字 2.7mm、かな 4.8mm)の あとに おつり
+          const tw = [...`${pay}円 いれました。`].reduce((a2, c) => a2 + (/[0-9 ]/.test(c) ? 2.7 : 4.8), 0);
+          boxQ(Math.max(66, mx2 + 1 + tw + 4), by2, "おつり", 32, "{円|えん}", pay - cost);
         }
       }
       const tx = how === "exact" ? "{機械|きかい}を {見|み}て、おす ボタンと ねだん、いれる お{金|かね}を かきましょう。" : "{機械|きかい}を {見|み}て、おす ボタンと ねだん、おつりを かきましょう。";
-      return out(228, items, keys, {
-        key: `vend:${machine}:${how}:${goods.map((g) => g.nm + g.yen).join(",")}:${qs.map((q) => q.buy.join("")).join(",")}`, softKey: `vend:${machine}:${how}`,
+      return out(HH, items, keys, {
+        key: `vend:${machine}:${how}:${goods.map((g) => g.nm + g.yen).join(",")}:${qs.map((q) => q.kind === "can" ? `c${q.pay}` : q.buy.join("")).join(",")}`, softKey: `vend:${machine}:${how}`,
         text: tx, meta: { machine, how, goods: goods.map((g) => [g.id, g.nm, g.yen]), qs }
       });
     },
@@ -383,6 +419,13 @@ var gradeTopicAdds = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : []
       if (new Set(goods.map((g) => g[2])).size !== goods.length && pr.meta.machine === "ticket") return "おなじ ねだんの ボタン";
       if (new Set(goods.map((g) => g[1])).size !== goods.length) return "おなじ しなもの";
       for (const q of qs) {
+        if (q.kind === "can") {
+          // おせる ボタン = ねだんが いれた お金 いか の ボタン(1つも ない/ぜんぶ は だめ)
+          const ok = goods.filter((g) => g[2] <= q.pay).map((g) => g[0]);
+          if (ok.join() !== q.ok.join()) return "おせる ボタンが ちがう";
+          if (!ok.length || ok.length === goods.length) return "おせる ボタンが 0か ぜんぶ";
+          continue;
+        }
         const s = q.buy.reduce((a, id) => a + goods.find((g) => g[0] === id)[2], 0);
         if (s !== q.cost) return "ねだんが ちがう";
         if (how !== "exact" && (q.change <= 0 || q.pay !== q.cost + q.change)) return "おつりが ちがう";
