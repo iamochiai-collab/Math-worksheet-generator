@@ -1132,6 +1132,8 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; font-weight: normal; }
 .key-note .kn-tag { display: inline-block; background: var(--key); color: #fff; border-radius: 1.5mm; padding: 0 1.8mm; font-size: 9.5pt; margin-right: 2mm; vertical-align: 1pt; }
 .keyed .key-note { display: block; }
 .fig-wrap { position: relative; max-width: 100%; display: flow-root; }
+/* 字を 小さめに(1まいに 4もん 入れたい 文章と グラフの 問題) */
+.sheet .item.small-text .item-head, .sheet .item.small-text .item-body { font-size: 10.5pt; line-height: 1.55; }
 .side .fig-wrap { flex: none; }
 .side .fig-wrap > .figure, .side .fig-wrap > .key-fig > .figure { max-width: none; }
 .item.has-hissan > .fig-wrap { flex: 1 1 0; min-width: 0; }
@@ -35324,7 +35326,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     "c1.avgDiff": 38, "c1.eqWord": 55, "c1.propWord": 40, "c1.numLine": 0, "c1.propTable": 20, "c1.coord": 0, "c1.graphEq": 15, "c1.move": 0, "c1.construction": 0,
     "c1.cuboidRelation": 0, "c1.rotationSolid": 35, "c1.freqTable": 25, "c1.histRead": 25, "c1.probability": 30,
     "c2.polyDegree": 0, "c2.polyAddSub": 26, "c2.monoMulDiv": 24, "c2.exprValue2": 32, "c2.solveFor": 30, "c2.proofExpr": 30, "c2.simulSolve": 44, "c2.simulCoef": 40,
-    "c2.simulWord": 60, "c2.linFormula": 34, "c2.rateChange": 26, "c2.intersection": 38, "c2.eqLine": 26, "c2.linGraph": 20, "c2.linWord": 45,
+    "c2.simulWord": 60, "c2.linFormula": 34, "c2.rateChange": 26, "c2.intersection": 38, "c2.eqLine": 26, "c2.linGraph": 20, "c2.linWord": 45, "c2.tankGraph": 0,
     "c2.parallelAngle": 22, "c2.polygonAngle": 22, "c2.triAngle": 22, "c2.congCorr": 0, "c2.congCond": 0, "c2.hypothesis": 0, "c2.proofFill": 0,
     "c2.isosceles": 22, "c2.paraProps": 15, "c2.quadCond": 0, "c2.equalArea": 0, "c2.quartile": 28, "c2.boxplot": 20, "c2.boxCompare": 0, "c2.probDice": 34, "c2.probPick": 40,
     "c3.sqrtBasic": 12, "c3.sqrtCompare": 16, "c3.sqrtSimplify": 20, "c3.rationalize": 26, "c3.sqrtCalc": 30, "c3.sqrtProps": 28, "c3.expand": 26, "c3.factor": 24, "c3.exprUse": 28,
@@ -35956,7 +35958,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.rvWork ? " rv-work" : ""}${p2.rvSmall ? " rv-small" : ""}${p2.rvWide ? " rv-wide" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.smallText ? " small-text" : ""}${p2.bigAns ? " big-ans" : ""}${p2.figCenter ? " fig-center" : ""}${p2.rvWork ? " rv-work" : ""}${p2.rvSmall ? " rv-small" : ""}${p2.rvWide ? " rv-wide" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.rowFig ? " row-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}">
           ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">${p2.noLabel || `(${p2.no})`}</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
@@ -41079,7 +41081,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const g3 = Number(el.grade.value);
     const unit = GRADES[g3]?.units.find((u2) => u2.id === el.unit.value);
     // 中学は 小単元を えらばない。ただし 学年復習テスト(セット)は えらべる
-    const on = !!((hasSubs(g3) || unit?.topics.some((tp) => tp.review)) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
+    // 中学(7〜9)も 作る 画面では 小単元を えらべる(ホームの 一覧には 出さない。「ぜんぶ」は いままでと おなじ)
+    const on = !!((hasSubs(g3) || g3 >= 7 && g3 <= 9 || unit?.topics.some((tp) => tp.review)) && unit && isReady(unit) && unit.topics.filter((tp) => topicKinds(tp).length).length > 1);
     const opts = [{ value: "0", label: "ぜんぶ" }];
     if (on) unit.topics.forEach((tp, i) => {
       if (topicKinds(tp).length) opts.push({ value: String(i + 1), label: `${i + 1} ${tp.label}` });
@@ -41268,7 +41271,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       return;
     }
     el.count.disabled = false;
-    const prev = countBase();
+    let prev = countBase();
     // すうじを かこう: 「はじめの かず」と「まいすう」を選ぶ(100まで)
     const unit = GRADES[el.grade.value]?.units.find((u2) => u2.id === el.unit.value);
     el.fromWrap.hidden = !unit?.starts;
@@ -41289,6 +41292,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // 1まいに 1つの 大きな 問題(おかねの しゅるい など)は 1問だけ
     const tp0 = unit?.topics?.[Number(el.subunit.value) - 1];
     if (tp0?.onePage) counts = [1], def = 1;
+    // 小単元ごとの きまった 問題数(例:一次関数の利用(グラフと式)は 1まいに 4もん)
+    if (tp0?.defCount && counts.includes(tp0.defCount)) def = tp0.defCount;
+    // その 小単元に かわった ときは きまった 数に する
+    const tpKey = tp0?.defCount ? `${unit.id}:${el.subunit.value}` : "";
+    if (tpKey && el.count.dataset.tpKey !== tpKey) prev = String(def);
+    el.count.dataset.tpKey = tpKey;
     // とけいの「1ページの問題数」に 8問・12問が ある ときは、問題数にも 8・12 を 足す
     {
       const perSel = $("optWrap").querySelector('select[data-opt="per"]');
@@ -42166,6 +42175,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/19", t: "中2「一次関数の利用(グラフと式)」を ふやしました。水そうに 水を 入れる・ぬく、ろうそくが もえる 場面で、式・グラフ(方眼に かく)・○Lに なるのは 何分後 を 答えます。1まいに 4もん。★1は 傾きが 整数、★2は 分数、★3は へっていく(なくなるまでの 時間と 変域)。中学の 単元でも 作る 画面で 小単元を えらべるように しました", tag: "プリント", g: 8, unit: "c2-03", sub: 7, kind: "figure" },
     { d: "26/12/18", t: "「じどうはんばいき・けんばいきで かおう」。のみもの・しょくどう・きっぷの きかいを 見て、おす ボタンと ねだん、いれる お金や おつりを 書きます。★1は 100円だまと 10円だまで ぴったり、★2は おつり、★3は 2つ かって おつりと「いれた お金で おせる ボタンは どれ?」。問題は 3つ、お金の 絵つき", tag: "小3段階", g: 23, unit: "s23-09", sub: 7, kind: "yoji" },
     { d: "26/12/18", t: "「やじるしで すすもう」。「→ → ↑」の とおりに ますを すすんで、ついた 絵に ○を つけます。★3は めいれいを じぶんで 書きます。「みぎへ 2」の ような ことばの めいれいも えらべます", tag: "ようじ", g: 0, unit: "y-08", sub: 3, kind: "yoji" },
     { d: "26/12/18", t: "「つみきの かず」(1年「かたちあそび」、2年「はこの形」)。★1は ぜんぶ 見える つみき、★2・★3は かくれて 見えない つみきも かぞえます", tag: "1年", g: 1, unit: "g1-12", sub: 5, kind: "figure" },

@@ -271,3 +271,86 @@
       throw new Error("一次関数の利用の問題が作れない");
     }
   };
+
+  // 一次関数の利用(グラフと 式):水そうに 水を 入れる・ぬく、ろうそくが もえる(2026/12/19 先生「これ一次関数のりよう」)。
+  // 問題文と 数は この ファイルで 作った もの。グラフは 第1象限の 方眼に かく(答えは 赤い 線)。
+  //  ★1 入れる(傾きが 整数) ★2 入れる(傾きが 分数) ★3 ぬく・ろうそく(へっていく。なくなるまでの 時間と 変域)
+  const tankGraph = {
+    id: "c2.tankGraph",
+    instruction: R("次の問いに答えましょう。"),
+    defaults: { types: ["inInt"] },
+    levels: lv({ types: ["inInt"] }, { types: ["inFrac", "inInt"] }, { types: ["out", "candle", "inFrac"] }),
+    generate(rng, p, ctx) {
+      for (let t = 0; t < 400; t++) {
+        const type = typeOf(rng, p, ctx && { index: ctx.index + t });
+        const up = type === "inInt" || type === "inFrac", unitS = type === "candle" ? "cm" : "L";
+        let b, tm, d, XN, T, xAns;
+        if (up) {
+          b = rng.int(2, 9); tm = rng.int(2, 4);
+          d = type === "inInt" ? tm * rng.int(1, 3) : rng.int(3, 3 * tm);
+          if (type === "inFrac" && d % tm === 0) continue;
+          XN = 6;
+          // ○L に なるのは 何分後:x が 整数、T は 10 の 倍数(30〜100)
+          const cs = [];
+          for (let x = 8; x <= 40; x++) { const v = b + d * x / tm; if (Number.isInteger(v) && v % 10 === 0 && v >= 30 && v <= 100) cs.push([x, v]); }
+          if (!cs.length) continue;
+          [xAns, T] = rng.pick(cs);
+        } else {
+          b = rng.int(12, 20); tm = rng.int(2, 4);
+          d = -rng.int(2, 3 * tm);
+          if (b + d * tm <= 0) continue;
+          xAns = b * tm / -d;
+          if (!Number.isInteger(xAns) || xAns < 5 || xAns > 12) continue;
+          XN = Math.max(6, xAns); T = 0;
+        }
+        const a = Q(d, tm), bq = Q(b), y1 = b + d;
+        const yAt = (x) => b + d * x / tm;
+        // 方眼:たて 0〜20(1目もり 2.6mm)、よこ 0〜XN(はば 56mm)
+        const cy = up ? 1.7 : 1.5, cx = 46 / XN, ox = 9, oy = 8 + 20 * cy, W2 = ox + XN * cx + 12, H2 = oy + 9;
+        const X = (x) => ox + x * cx, Y = (y) => oy - y * cy, items = [];
+        for (let y = 0; y <= 20; y++) items.push(L_(X(0), Y(y), X(XN), Y(y), { w: y % 5 ? 0.15 : 0.3, color: y % 5 ? "#bbb" : "#888", dash: y % 5 ? "dash" : void 0 }));
+        for (let x = 0; x <= XN; x++) items.push(L_(X(x), Y(0), X(x), Y(20), { w: 0.25, color: "#999" }));
+        items.push(L_(X(0), Y(0), X(XN) + 4, Y(0), { w: 0.6 }), L_(X(0), Y(0), X(0), Y(20) - 4, { w: 0.6 }));
+        for (let y = 5; y <= 20; y += 5) items.push(T_(X(0) - 2.4, Y(y) + 1.2, y, 3.2, { anchor: "end" }));
+        for (let x = 1; x <= XN; x++) items.push(T_(X(x), Y(0) + 4.4, x, 3.2));
+        items.push(T_(X(0) - 2.4, Y(0) + 4.4, "0", 3.2, { anchor: "end" }), T_(X(XN) + 5, Y(0) + 4.4, `${xs}(分)`, 3.2, { anchor: "start" }), T_(X(0) + 1.5, Y(20) - 3, `${ys}(${unitS})`, 3.2, { anchor: "start" }));
+        // 答えの 線:x＝0 から 方眼の はし(または 20 / 0 に なる ところ)まで
+        const xEnd = up ? Math.min(XN, (20 - b) * tm / d) : xAns;
+        if (up && xEnd < 2) continue;
+        const red = [L_(X(0), Y(b), X(xEnd), Y(yAt(xEnd)), { w: 0.8, color: RED }),
+          { t: "dot", x: X(0), y: Y(b), r: 0.9, color: RED }, { t: "dot", x: X(tm), y: Y(y1), r: 0.9, color: RED }];
+        if (!up) red.push({ t: "dot", x: X(xAns), y: Y(0), r: 0.9, color: RED });
+        // 文は みじかく(1まいに 4もん 入るように)
+        const what = type === "candle" ? `長さ${b}cmのろうそくが、毎分同じ長さずつもえて短くなり、${tm}分後に${y1}cmになった。`
+          : up ? `${b}Lの水が入った水そうに、毎分同じ量ずつ水を入れると、${tm}分後に${y1}Lになった。`
+            : `${b}Lの水が入った水そうから、毎分同じ量ずつ水をぬくと、${tm}分後に${y1}Lになった。`;
+        const xy = type === "candle" ? `${xs}分後の長さを${ys}cm` : `${xs}分後の水の量を${ys}L`;
+        // へっていく ときは (3) で「何分後」と「x の変域」を いっしょに きく(答えの 線は 2本に)
+        const q3 = type === "candle" ? `もえつきるのは何分後? ${xs}の変域は?` : up ? `${T}Lになるのは何分後?` : `水がなくなるのは何分後? ${xs}の変域は?`;
+        const q2 = "グラフをかく。";
+        const eq = `${ys}＝${lin(a, bq)}`;
+        const ans = [eq, R("図のとおり"), `${xAns}${R("分後")}${up ? "" : `、0≦${xs}≦${xAns}`}`];
+        return {
+          key: `tg:${type}:${b}:${tm}:${d}:${T}`,
+          softKey: `tg:${type}`,
+          text: `${R(what)}${R(xy)}${R("とする。")}[[br]](1) ${R(`${ys}を${xs}の式で表す。`)}　(2) ${R(q2)}　(3) ${R(q3)}`,
+          // 2れつ。1まいに 4もん 入るように 図は ふつうの 大きさ(scaleK 1)、字は 小さめ(smallText)
+          figure: draw(W2, H2, items, { scaleK: 1 }),
+          answer: { display: ans.map((s, i) => `(${i + 1}) ${s}`).join("　"), figure: draw(W2, H2, [...items, ...red], { scaleK: 1 }) },
+          workspace: { type: "lines", labels: ["(1)", "(3)"] },
+          cols: 2, smallText: true,
+          meta: { type, b, tm, d, T, xAns }
+        };
+      }
+      throw new Error("一次関数の利用(グラフ)の問題が作れない");
+    },
+    verify(pr) {
+      const { type, b, tm, d, T, xAns } = pr.meta, up = type === "inInt" || type === "inFrac";
+      const y = (x) => b + d * x / tm;
+      if (up ? Math.abs(y(xAns) - T) > 1e-9 : Math.abs(y(xAns)) > 1e-9) return "答えの 時間";
+      if (!Number.isInteger(b + d)) return "とちゅうの 量";
+      if (type === "inInt" && d % tm) return "傾きが 整数で ない";
+      if (!up && d >= 0) return "へって いない";
+      return null;
+    }
+  };

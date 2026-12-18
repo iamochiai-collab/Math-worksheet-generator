@@ -477,6 +477,7 @@
     "c2.intersection": "2つの直線の式を連立方程式として解くと、その解が交点の座標です。",
     "c2.eqLine": "y について解いて y＝ax＋b の形にします。y＝k は x軸に平行、x＝h は y軸に平行な直線です。",
     "c2.linWord": "はじめの量が切片、1分(1kmなど)あたりに変わる量が傾きになります。",
+    "c2.tankGraph": "はじめの量が切片、1分あたりに変わる量(ふえた量÷かかった時間)が傾きです。グラフは (0, はじめの量) と (○分後, そのときの量) の 2点を通ります。",
     "c2.parallelAngle": "平行線の同位角・錯角は等しくなります。折れ線のときは、折れた点を通る平行線をひいて考えます。",
     "c2.polygonAngle": "n角形の内角の和は 180°×(n－2)、外角の和はいつも 360°です。",
     "c2.triAngle": "三角形の1つの外角は、そのとなりにない2つの内角の和に等しくなります。",
@@ -498,7 +499,7 @@
   for (const [k, v] of Object.entries(H)) chuLib.hints[k] = R(v);
 
   Object.assign(chuLib, { nz2, lcm, clean, pAdd, pScale, pMul, keyOrder, lettersTex, monoTex, polyTex, degOf, mono, mTex, mMul, mDiv, LET2, polyOf, lin2, sys, vTex, lineTex, segOf, ptTex, nrm, angMark, rightMark, ticks, seg, vLabel, sideLabel, centroid, fitDraw, rayX, XL, deg, aoLabel, probTex, range, med, fnum });
-  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick, caseCount, probNot];
+  return [polyDegree, polyAddSub, monoMulDiv, exprValue2, solveFor, proofExpr, simulSolve, simulCoef, simulWord, linFormula, rateChange, intersection, eqLine, linGraph, linWord, tankGraph, parallelAngle, polygonAngle, triAngle, congCorr, congCond, hypothesis, proofFill, isosceles, paraProps, quadCond, equalArea, quartile, boxplot, boxCompare, boxHist, boxTruth, probDice, probPick, caseCount, probNot];
 })();
 var chu2Grade = (() => {
   const T = (label, generator, kinds, o = {}) => ({ label, generator, kinds, ...o });
@@ -506,7 +507,7 @@ var chu2Grade = (() => {
   const units = [
     ["c2-01", "式の計算", "{式|しき}の{計算|けいさん}", "数と式", [T("単項式と多項式", "c2.polyDegree", D), T("多項式の加法・減法", "c2.polyAddSub", D, { weight: 2 }), T("単項式の乗法・除法", "c2.monoMulDiv", D, { weight: 2 }), T("式の値", "c2.exprValue2", D), T("等式の変形", "c2.solveFor", D), T("文字式の利用", "c2.proofExpr", W)], { drill: [12, 5], word: [2, 20] }],
     ["c2-02", "連立方程式", "{連立方程式|れんりつほうていしき}", "数と式", [T("連立方程式を解く", "c2.simulSolve", D, { weight: 3 }), T("解から係数を求める", "c2.simulCoef", D), T("連立方程式の文章題", "c2.simulWord", W)], { drill: [12, 5], word: [4, 10] }],
-    ["c2-03", "一次関数", "{一次関数|いちじかんすう}", "関数", [T("一次関数の式", "c2.linFormula", D), T("変化の割合", "c2.rateChange", D), T("2直線の交点", "c2.intersection", D), T("方程式とグラフ", "c2.eqLine", D), T("一次関数のグラフ", "c2.linGraph", F), T("一次関数の利用", "c2.linWord", W)], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
+    ["c2-03", "一次関数", "{一次関数|いちじかんすう}", "関数", [T("一次関数の式", "c2.linFormula", D), T("変化の割合", "c2.rateChange", D), T("2直線の交点", "c2.intersection", D), T("方程式とグラフ", "c2.eqLine", D), T("一次関数のグラフ", "c2.linGraph", F), T("一次関数の利用", "c2.linWord", W), T("一次関数の利用(グラフと式)", "c2.tankGraph", F, { defCount: 4 })], { drill: [8, 5], figure: [2, 15], word: [3, 10] }],
     ["c2-04", "平行と合同", "{平行|へいこう}と{合同|ごうどう}", "図形", [T("平行線と角", "c2.parallelAngle", F), T("多角形の角", "c2.polygonAngle", D), T("三角形の角", "c2.triAngle", F), T("合同な図形の対応", "c2.congCorr", D), T("三角形の合同条件", "c2.congCond", F), T("仮定と結論", "c2.hypothesis", W), T("証明", "c2.proofFill", W)], { drill: [6, 5], figure: [4, 10], word: [2, 15] }],
     ["c2-05", "三角形と四角形", "{三角形|さんかくけい}と{四角形|しかくけい}", "図形", [T("二等辺三角形", "c2.isosceles", F), T("平行四辺形の性質", "c2.paraProps", F), T("平行四辺形になる条件", "c2.quadCond", W), T("平行線と面積", "c2.equalArea", F)], { word: [3, 10], figure: [5, 14] }],
     ["c2-06", "データの分布", "データの{分布|ぶんぷ}", "データの活用", [T("四分位数と四分位範囲", "c2.quartile", W), T("箱ひげ図", "c2.boxplot", F), T("箱ひげ図の比較", "c2.boxCompare", F), T("ヒストグラムと箱ひげ図", "c2.boxHist", F), T("箱ひげ図から読み取る", "c2.boxTruth", F)], { word: [4, 10], figure: [3, 20] }],
