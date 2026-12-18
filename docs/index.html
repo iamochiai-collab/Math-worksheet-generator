@@ -855,6 +855,22 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 
 .seed-l input { width: 17ch; font-variant-numeric: tabular-nums; }
 .sheet-footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 8pt; color: #666; margin-top: 4pt; line-height: 1.2; }
+/* 答えの QRコード(右下、番号の 左) */
+.sheet.has-qr .sheet-footer { min-height: 13mm; }
+.sheet-footer .ft-qr { display: flex; align-items: flex-end; gap: 1mm; margin-left: auto; margin-right: 3mm; }
+.sheet-footer .ft-qr svg { display: block; width: 13mm; height: 13mm; }
+/* 答えだけ(QRコードから):問題の ページと 作る 画面は 出さない */
+body[data-ans-only] #preview article.sheet:not(.answers) { display: none !important; }
+body[data-ans-only] .panel, body[data-ans-only] .home, body[data-ans-only] .mode-sw, body[data-ans-only] .help, body[data-ans-only] .xsite, body[data-ans-only] .site-footer, body[data-ans-only] .hw-tab, body[data-ans-only] .mv-tab, body[data-ans-only] #btnMini { display: none !important; }
+.mode-note .sv-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.mode-note .sv-code input { font-size: 16px; padding: 8px 10px; width: 13em; border: 1.5px solid #999; border-radius: 8px; margin-left: 6px; }
+.mode-note .sv-code button { font-size: 16px; padding: 8px 16px; min-height: 44px; border-radius: 10px; border: 0; background: #2e8fa3; color: #fff; font-weight: bold; }
+.mode-note .sv-code-msg { color: #c0392b; font-size: 14px; }
+.ans-only-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; padding: 12px; background: #fff7e6; border-bottom: 2px solid #f0a500; position: sticky; top: 0; z-index: 30; }
+.ans-only-bar .aob-t { font-weight: bold; font-size: 18px; color: #c47f00; }
+.ans-only-bar .aob-no { font-size: 14px; color: #555; }
+.ans-only-bar .aob-print { font-size: 16px; padding: 10px 18px; border-radius: 10px; border: 0; background: #f0a500; color: #fff; font-weight: bold; min-height: 44px; }
+@media print { .ans-only-bar { display: none !important; } }
 
 /* 解答ページ */
 .answers .ans-block { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4pt 16pt; margin-bottom: 8pt; font-size: 12pt; }
@@ -1180,7 +1196,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <button type="button" role="tab" data-mode="print"><img class="ic" src="data:image/webp;base64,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" alt="">プリントを つくる</button>
     <button type="button" role="tab" data-mode="tablet"><img class="ic" src="data:image/webp;base64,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" alt="">タブレットで とく</button>
   </div>
-  <p class="mode-note" id="modeNote" hidden>タブレット学習モード:単元の ボタンを おすと、画面で 1問ずつ とけます(○×も その場で)。ネットが なくても つかえます。</p>
+  <p class="mode-note" id="modeNote" hidden>タブレット学習モード:単元の ボタンを おすと、画面で 1問ずつ とけます(○×も その場で)。ネットが なくても つかえます。
+    <span class="sv-code"><label>プリントの 番号で とく <input id="svCode" inputmode="numeric" autocomplete="off" placeholder="1234-5678-0000-12"></label><button type="button" id="svCodeGo">はじめる</button><span class="sv-code-msg" id="svCodeMsg"></span></span></p>
   <div class="home-favs" id="homeFavs" hidden></div>
   <div class="home-tabs" id="homeTabs" role="tablist" aria-label="えらび方"></div>
   <button type="button" class="tk-banner" id="tkBanner" hidden></button>
@@ -1247,6 +1264,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <label class="check"><input type="checkbox" id="hints">ヒントをつける</label>
   <label class="check"><input type="checkbox" id="autoFit" checked>下が あいたら 問題を ふやす・図を 大きくする</label>
   <label class="check"><input type="checkbox" id="bigBox" checked>答えの 四角を 大きく する(ようじ〜2年・特別支援)</label>
+  <label class="check"><input type="checkbox" id="ansQr" checked>答えの QRコードを つける(スマホで 読むと 答えの ページだけが 出ます。PDFにも できます)</label>
   </div>
   <div class="buttons">
     <button type="button" id="btnMake">作成</button>
@@ -1530,6 +1548,185 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     return { seed, msg };
   }
+
+  // 答えの ページだけを ひらく アドレス(ファイルで ひらいて いる ときは 公開して いる サイト)
+  var SITE_URL = "https://iamochiai-collab.github.io/Math-worksheet-generator/";
+  // 答えだけの ページ(QRコードから ひらいた とき)には QRコードを 出さない
+  var withAnsOk = () => !document.body.dataset.ansOnly;
+  var ansUrl = (code) => `${/^https?:$/.test(location.protocol) && !/claudeusercontent|claude\.ai/.test(location.host) ? location.origin + location.pathname : SITE_URL}?no=${code}&ans=1`;
+  // src/core/qr.js(2026/12/19:答えの ページを ひらく QRコード。OpenCV で 読めるのを たしかめた)
+  // QRコード(バイトモード・誤り訂正 M・型番 1〜10)。この アプリで 書いた もの。
+  // qrMatrix(text) → 2次元配列(true=黒)。qrSvg(text, sizeMm) → <svg>
+  var QR = (() => {
+    const TOTAL = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
+    const ECB = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+    const NB = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+    // GF(256)
+    const EXP = new Array(512), LOG = new Array(256);
+    for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
+    function rsGen(n) {
+      let g = [1];
+      for (let i = 0; i < n; i++) {
+        const ng = new Array(g.length + 1).fill(0);
+        for (let j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], EXP[i]); }
+        g = ng;
+      }
+      return g;
+    }
+    function rsRem(data, n) {
+      const g = rsGen(n), r = new Array(n).fill(0);
+      for (const d of data) {
+        const f = d ^ r[0];
+        r.shift(); r.push(0);
+        for (let j = 0; j < n; j++) r[j] ^= mul(g[j + 1], f);
+      }
+      return r;
+    }
+    const utf8 = (s) => [...unescape(encodeURIComponent(s))].map((c) => c.charCodeAt(0));
+    function encode(text) {
+      const bytes = utf8(text);
+      let v = 1;
+      for (; v <= 10; v++) {
+        const cap = TOTAL[v] - ECB[v] * NB[v], ccBits = v < 10 ? 8 : 16;
+        if (4 + ccBits + bytes.length * 8 <= cap * 8) break;
+      }
+      if (v > 10) throw new Error("QR: 文字が 長すぎます");
+      const dataN = TOTAL[v] - ECB[v] * NB[v], ccBits = v < 10 ? 8 : 16;
+      const bits = [];
+      const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      put(4, 4); put(bytes.length, ccBits);
+      for (const b of bytes) put(b, 8);
+      put(0, Math.min(4, dataN * 8 - bits.length));
+      while (bits.length % 8) bits.push(0);
+      const data = [];
+      for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+      for (let p = 0; data.length < dataN; p++) data.push(p % 2 ? 0x11 : 0xec);
+      // ブロックに わけて 誤り訂正を つけ、まぜる
+      const nb = NB[v], short = Math.floor(dataN / nb), longN = dataN % nb, blocks = [], ecs = [];
+      let k = 0;
+      for (let b = 0; b < nb; b++) {
+        const len = short + (b >= nb - longN ? 1 : 0);
+        blocks.push(data.slice(k, k + len)); k += len;
+        ecs.push(rsRem(blocks[b], ECB[v]));
+      }
+      const out = [];
+      for (let i = 0; i <= short; i++) for (const bl of blocks) if (i < bl.length) out.push(bl[i]);
+      for (let i = 0; i < ECB[v]; i++) for (const e of ecs) out.push(e[i]);
+      return { v, cw: out };
+    }
+    function build(v, cw, mask) {
+      const N = 17 + 4 * v, m = Array.from({ length: N }, () => new Array(N).fill(null));
+      const fn = Array.from({ length: N }, () => new Array(N).fill(false));
+      const set = (r, c, b) => { m[r][c] = b; fn[r][c] = true; };
+      const finder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const R = r0 + r, C = c0 + c;
+          if (R < 0 || C < 0 || R >= N || C >= N) continue;
+          const inr = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          set(R, C, inr && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)));
+        }
+      };
+      finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+      for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+      const al = ALIGN[v];
+      const last = al.length - 1;
+      for (let i = 0; i <= last; i++) for (let j = 0; j <= last; j++) {
+        // 3つの 角(ファインダー)と かさなる ところは おかない
+        if (i === 0 && j === 0 || i === 0 && j === last || i === last && j === 0) continue;
+        const r = al[i], c = al[j];
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) set(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+      }
+      set(N - 8, 8, true); // 黒い 1つ
+      // 形式情報(M=00)
+      const fmtData = (0 << 3) | mask;
+      let rem = fmtData;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+      const fmt = ((fmtData << 10) | rem) ^ 0x5412;
+      const fb = (i) => ((fmt >> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(i, 8, fb(i));
+      set(7, 8, fb(6)); set(8, 8, fb(7)); set(8, 7, fb(8));
+      for (let i = 9; i < 15; i++) set(8, 14 - i, fb(i));
+      for (let i = 0; i < 8; i++) set(8, N - 1 - i, fb(i));
+      for (let i = 8; i < 15; i++) set(N - 15 + i, 8, fb(i));
+      // 型番情報(7〜)
+      if (v >= 7) {
+        let r2 = v;
+        for (let i = 0; i < 12; i++) r2 = (r2 << 1) ^ ((r2 >> 11) * 0x1f25);
+        const vi = (v << 12) | r2;
+        for (let i = 0; i < 18; i++) {
+          const b = ((vi >> i) & 1) === 1, a = Math.floor(i / 3), c = i % 3;
+          set(a, N - 11 + c, b); set(N - 11 + c, a, b);
+        }
+      }
+      // データを ならべる(右下から ジグザグ)
+      const bits = [];
+      for (const c of cw) for (let i = 7; i >= 0; i--) bits.push((c >> i) & 1);
+      let bi = 0;
+      const MASK = [(r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+        (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => (r * c) % 2 + (r * c) % 3 === 0,
+        (r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0, (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0][mask];
+      let up = true;
+      for (let c = N - 1; c >= 1; c -= 2) {
+        if (c === 6) c = 5;
+        for (let i = 0; i < N; i++) {
+          const r = up ? N - 1 - i : i;
+          for (const cc of [c, c - 1]) {
+            if (fn[r][cc]) continue;
+            let b = bi < bits.length ? bits[bi] === 1 : false;
+            bi++;
+            if (MASK(r, cc)) b = !b;
+            m[r][cc] = b;
+          }
+        }
+        up = !up;
+      }
+      return m;
+    }
+    function penalty(m) {
+      const N = m.length;
+      let p = 0;
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
+        let run = 1;
+        for (let j = 1; j < N; j++) {
+          const a = pass ? m[j][i] : m[i][j], b = pass ? m[j - 1][i] : m[i][j - 1];
+          if (a === b) { run++; if (j === N - 1 && run >= 5) p += run - 2; }
+          else { if (run >= 5) p += run - 2; run = 1; }
+        }
+      }
+      for (let i = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) {
+        const a = m[i][j];
+        if (a === m[i + 1][j] && a === m[i][j + 1] && a === m[i + 1][j + 1]) p += 3;
+      }
+      const pat1 = [true, false, true, true, true, false, true, false, false, false, false], pat2 = [...pat1].reverse();
+      for (let i = 0; i < N; i++) for (let j = 0; j + 11 <= N; j++) for (const pat of [pat1, pat2]) {
+        if (pat.every((x, k) => m[i][j + k] === x)) p += 40;
+        if (pat.every((x, k) => m[j + k][i] === x)) p += 40;
+      }
+      let dark = 0;
+      for (const row of m) for (const x of row) if (x) dark++;
+      p += Math.floor(Math.abs(dark * 20 - N * N * 10) / (N * N)) * 10;
+      return p;
+    }
+    function matrix(text) {
+      const { v, cw } = encode(text);
+      let best = null, bp = Infinity;
+      for (let mk = 0; mk < 8; mk++) {
+        const m = build(v, cw, mk), p = penalty(m);
+        if (p < bp) { bp = p; best = m; }
+      }
+      return best;
+    }
+    function svg(text, sizeMm = 20) {
+      const m = matrix(text), N = m.length, W = N + 8;
+      let d = "";
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (m[r][c]) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+      return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${sizeMm}mm" height="${sizeMm}mm" shape-rendering="crispEdges"><rect width="${W}" height="${W}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    }
+    return { matrix, svg };
+  })();
 
   // src/core/fraction.js
   function gcd(a, b) {
@@ -40673,8 +40870,95 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     };
 
-    return [clockPickTime, clockPickClock, clockTicks];
+    // ===== どちらが はやい・はやい じゅん(2026/12/19、ほかの 算数プリントを 参考に。絵と 文は オリジナル)=====
+    //  あさの じかん(6じ〜11じ)の とけいを くらべる。2つ:はやい ほうに ○、3つ:はやい じゅんに 1・2・3
+    const clockOrder = {
+      id: "g1.clockOrder",
+      grade: 1,
+      instruction: "あさの　じかんを　くらべましょう。",
+      defaults: { tkDef: "0", n: 2 },
+      levels: { basic: { tkDef: "0", n: 2 }, normal: { tkDef: "30", n: 2 }, challenge: { tkDef: "30", n: 3 } },
+      generate(rng, p) {
+        clockColor(p);
+        const tk = tkOf(p), n = p.n || 2, ts = [];
+        for (let g = 0; ts.length < n && g < 400; g++) {
+          const t0 = pickTime(rng, tk), t = rng.int(6, 11) * 60 + (t0 % 60);
+          if (!ts.includes(t)) ts.push(t);
+        }
+        const R = 13, cw = 2 * R + 10, items = [], keys = [];
+        ts.forEach((t, i) => {
+          const cx = 5 + i * cw + cw / 2, cy = 8 + R;
+          items.push({ t: "text", x: cx, y: 5, s: KANA[i], size: 4.6, bold: true });
+          items.push(...clockItems(cx, cy, R, t));
+          const rank = ts.filter((u) => u < t).length;
+          if (n === 2) { if (rank === 0) keys.push({ t: "circle", cx, cy, r: R + 2.6, w: 0.8, color: RED, fill: "none" }); }
+          else {
+            const by = cy + R + 3;
+            items.push({ t: "poly", pts: [[cx - 5, by], [cx + 5, by], [cx + 5, by + 9], [cx - 5, by + 9]], w: 0.5, fill: "white", lead: true });
+            keys.push({ t: "text", x: cx, y: by + 6.8, s: String(rank + 1), size: 5.4, bold: true, color: RED });
+          }
+        });
+        const W = 10 + n * cw, H = n === 2 ? 8 + 2 * R + 4 : 8 + 2 * R + 14;
+        const fig = { type: "draw", w: W, h: H, items };
+        const order = [...ts].sort((a2, b2) => a2 - b2).map((t) => KANA[ts.indexOf(t)]);
+        return {
+          key: `cor:${n}:${ts.join(",")}`,
+          softKey: `cor:${n}`,
+          text: n === 2 ? "はやい ほうに ○" : "はやい じゅんに 1・2・3",
+          cols: n === 2 ? 2 : 1, noAnswerBox: true,
+          figure: fig,
+          answer: { display: n === 2 ? `${order[0]}(${label(Math.min(...ts), tk)})` : order.join("→"), figure: { ...fig, items: [...items, ...keys] } },
+          workspace: { type: "none" },
+          meta: { ts, n }
+        };
+      },
+      verify(pr) {
+        const { ts, n } = pr.meta;
+        if (ts.length !== n || new Set(ts).size !== n) return "じかんが たりない・おなじ";
+        if (ts.some((t) => t < 360 || t >= 720)) return "あさの じかんで ない";
+        return null;
+      }
+    };
+    // 1年「なんじなんじはん」「なんじなんぷん」の さいごに 足す(さいごなので 番号は かわらない)
+    var gTA = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : (gradeTopicAdds = []);
+    const tkOpt = (cs) => [{ key: "tk", label: "時こく", choices: cs }];
+    gTA.push(["g1-08", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"]]), levels: { basic: { tkDef: "0", n: 2 }, normal: { tkDef: "30", n: 2 }, challenge: { tkDef: "30", n: 3 } } }]);
+    gTA.push(["g1-16", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"]]), levels: { basic: { tkDef: "15", n: 2 }, normal: { tkDef: "5", n: 2 }, challenge: { tkDef: "5", n: 3 } } }]);
+    return [clockPickTime, clockPickClock, clockTicks, clockOrder];
   })();
+    // ===== 4年 時計の はりの 角(2026/12/19、ほかの 算数プリントを 参考に。オリジナル)=====
+    //  長い はりと 短い はりが つくる 角(小さい ほう)。★1 ○時ちょうど(90°・180° など)、★2 ○時ちょうど いろいろ、★3 ○時30分(短い はりが 半分 すすむ)
+    const clockAngle = {
+      id: "g4.clockAngle",
+      grade: 4,
+      instruction: "{長|なが}いはりと{短|みじか}いはりがつくる{角|かく}(小さいほう)は{何度|なんど}ですか。",
+      defaults: { set: "normal" },
+      levels: { basic: { set: "basic" }, normal: { set: "normal" }, challenge: { set: "challenge" } },
+      generate(rng, p) {
+        const half = p.set === "challenge" && rng.chance(0.7);
+        const h = p.set === "basic" ? rng.int(1, 6) : rng.int(1, 11), m = half ? 30 : 0;
+        const hourDeg2 = (h % 12) * 30 + m / 2, minDeg2 = m * 6;
+        let a = Math.abs(hourDeg2 - minDeg2) % 360;
+        if (a > 180) a = 360 - a;
+        if (a === 0) return clockAngle.generate(rng, { ...p });
+        const R = 15, fig = { type: "draw", w: 2 * R + 4, h: 2 * R + 4, items: clockItems(R + 2, R + 2, R, h * 60 + m) };
+        return {
+          key: `ca:${h}:${m}`, softKey: `ca:${half ? "h" : "0"}`,
+          text: `${h}{時|じ}${m ? "30{分|ぷん}" : ""}[[br]]□°`, cols: 3,
+          figure: fig,
+          answer: { display: `${a}°`, value: a, fills: [String(a)] },
+          meta: { h, m, a }
+        };
+      },
+      verify(pr) {
+        const { h, m, a } = pr.meta;
+        let d = Math.abs(((h % 12) * 30 + m / 2) - m * 6);
+        if (d > 180) d = 360 - d;
+        return d === a && a > 0 && a <= 180 ? null : "角が ちがう";
+      }
+    };
+    g1Clock2.push(clockAngle);
+    (typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : (gradeTopicAdds = [])).push(["g4-04", { label: "時計のはりの角", generator: "g4.clockAngle", kinds: ["figure", "test"], defCount: 6, levels: { basic: { set: "basic" }, normal: { set: "normal" }, challenge: { set: "challenge" } } }]);
 
   // add/g1PicGraph
   // 1年「わかりやすく せいりしよう」(えグラフ)を ふやした 生成器。
@@ -62961,6 +63245,132 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     };
     return [gen];
   })();
+  // 重さの たんい(2026/12/19 先生の 写真「重さのたんい(1)」を 参考に。ものと 数は オリジナル)
+  //  - u.weightPick    ものに 合う 重さの たんい(g・kg・t)を 書く
+  //  - u.weightCompare どちらが 重いか(たんいの ちがう 2つ)に ○を つける
+  // 3年「重さのたんいとはかり方」の さいごに 足す(番号は かわらない)
+  (() => {
+    // [ことば, たんい, 小さいほう, 大きいほう, きざみ]
+    const ITEMS = [
+      ["りんご1この{重|おも}さ", "g", 250, 350, 10], ["たまご1この{重|おも}さ", "g", 55, 65, 1], ["1{円玉|えんだま}の{重|おも}さ", "g", 1, 1, 1], ["えんぴつ1{本|ぽん}の{重|おも}さ", "g", 4, 6, 1],
+      ["ノート1さつの{重|おも}さ", "g", 120, 180, 10], ["みかん1この{重|おも}さ", "g", 90, 120, 10], ["{消|け}しゴム1この{重|おも}さ", "g", 15, 25, 1], ["{教科書|きょうかしょ}1さつの{重|おも}さ", "g", 200, 300, 10],
+      ["ランドセルの{重|おも}さ", "kg", 1, 2, 1], ["3{年生|ねんせい}の{体重|たいじゅう}", "kg", 25, 32, 1], ["{自転車|じてんしゃ}の{重|おも}さ", "kg", 12, 18, 1], ["お{米|こめ}1ふくろの{重|おも}さ", "kg", 5, 10, 5],
+      ["{教室|きょうしつ}のいすの{重|おも}さ", "kg", 4, 6, 1], ["{先生|せんせい}の{体重|たいじゅう}", "kg", 55, 70, 1], ["すいか1この{重|おも}さ", "kg", 4, 6, 1],
+      ["トラックの{重|おも}さ", "t", 2, 8, 1], ["バスの{重|おも}さ", "t", 10, 14, 1], ["ぞうの{重|おも}さ", "t", 4, 6, 1], ["{電車|でんしゃ}1{両|りょう}の{重|おも}さ", "t", 30, 35, 1], ["くじらの{重|おも}さ", "t", 20, 40, 5]
+    ];
+    const US = ["g", "kg", "t"];
+    const weightPick = {
+      id: "u.weightPick",
+      instruction: "（　）にあてはまる{重|おも}さのたんいを、［ g・kg・t ］からえらんで{書|か}きましょう。",
+      defaults: {},
+      levels: { basic: {}, normal: {}, challenge: {} },
+      generate(rng, p, ctx) {
+        // たんいが かたよらない ように、たんいを さきに えらぶ
+        const u0 = US[((ctx?.index ?? 0) + rng.int(0, 2)) % 3];
+        const [label, unit, lo, hi, st] = rng.pick(ITEMS.filter((x) => x[1] === u0));
+        const n = rng.int(lo / st, hi / st) * st;
+        return {
+          key: `wp:${label}:${n}`, softKey: `wp:${label}`,
+          text: `${label}　${n}（　　）`,
+          answer: { display: unit, value: unit, fills: [unit] },
+          meta: { label, unit, n }
+        };
+      },
+      verify(pr) {
+        const { label, unit, n } = pr.meta, it = ITEMS.find((x) => x[0] === label);
+        return !it || it[1] !== unit || n < it[2] || n > it[3] ? "ものと たんいが 合わない" : null;
+      }
+    };
+    // ---- どちらが 重い ----
+    const G = { g: 1, kg: 1000, t: 1e6 };
+    const show = (gram) => { // グラムを いちばん 読みやすい 形に(1kg200g など)
+      if (gram >= 1e6 && gram % 1e6 === 0) return `${gram / 1e6}t`;
+      if (gram >= 1000) return gram % 1000 ? `${Math.floor(gram / 1000)}kg${gram % 1000}g` : `${gram / 1000}kg`;
+      return `${gram}g`;
+    };
+    // [ひだりの 字, みぎの 字, ひだりの g, みぎの g]
+    const PAIRS = {
+      // おなじ 数で たんいが ちがう(100g と 100kg)
+      same: (rng) => { const n = rng.pick([1, 2, 3, 5, 10, 50, 100, 200, 500]), [a, b] = rng.shuffle(rng.pick([["g", "kg"], ["kg", "t"]])); return [`${n}${a}`, `${n}${b}`, n * G[a], n * G[b]]; },
+      // t と kg(5t と 500kg)
+      tkg: (rng) => { const n = rng.int(1, 9), k = n * rng.pick([100, 10]) * rng.pick([1, 2, 5]); return k * 1000 === n * 1e6 ? null : [`${n}t`, `${k}kg`, n * 1e6, k * 1000]; },
+      // kg と g(3kg と 300g、2kg と 1900g)
+      kgg: (rng) => { const n = rng.int(1, 9), g = rng.chance(0.5) ? n * 100 : n * 1000 + rng.pick([-1, 1]) * rng.pick([100, 50, 10]); return g <= 0 ? null : [`${n}kg`, `${g}g`, n * 1000, g]; },
+      // kgとg を まぜた 形(1kg200g と 1020g、2kg80g と 2800g)
+      mix: (rng) => {
+        const k = rng.int(1, 5), g1 = rng.pick([20, 80, 200, 300, 50, 500, 40]);
+        const a = k * 1000 + g1, digits = String(g1).padStart(3, "0"), sw = Number(digits.split("").reverse().join("")) || g1 * 10;
+        const b = k * 1000 + (sw >= 1000 ? g1 * 10 : sw);
+        return a === b ? null : [show(a), `${b}g`, a, b];
+      }
+    };
+    const KIND = { basic: ["same", "kgg"], normal: ["same", "tkg", "kgg", "mix"], challenge: ["tkg", "mix", "mix", "kgg"] };
+    const weightCompare = {
+      id: "u.weightCompare",
+      instruction: "どちらの{重|おも}さが{重|おも}いですか。{重|おも}いほうに○をつけましょう。",
+      defaults: { set: "normal" },
+      levels: { basic: { set: "basic" }, normal: { set: "normal" }, challenge: { set: "challenge" } },
+      generate(rng, p, ctx) {
+        const ks = KIND[p.set] || KIND.normal;
+        for (let t = 0; t < 100; t++) {
+          const r = PAIRS[ks[((ctx?.index ?? 0) + t) % ks.length]](rng);
+          if (!r || r[2] === r[3]) continue;
+          const [sa, sb, ga, gb] = rng.chance(0.5) ? r : [r[1], r[0], r[3], r[2]];
+          const k = ga > gb ? 0 : 1, W = 80, H = 20, bw = 32;
+          const items = [];
+          [sa, sb].forEach((s, i) => items.push({ t: "text", x: 4 + bw / 2 + i * (bw + 12), y: H / 2 + 2, s, size: 5.2, bold: true }));
+          items.push({ t: "text", x: 4 + bw + 6, y: H / 2 + 2, s: "・", size: 5.2 });
+          const ring = { t: "circle", cx: 4 + bw / 2 + k * (bw + 12), cy: H / 2, r: 9.5, w: 0.8, color: "#d7263d", fill: "none" };
+          const fig = { type: "draw", w: W, h: H, items, scaleK: 1.3 };
+          return {
+            key: `wc:${sa}:${sb}`, softKey: `wc:${ks[t % ks.length]}`,
+            text: "", cols: 2, noAnswerBox: true,
+            figure: fig,
+            answer: { display: [sa, sb][k], value: [sa, sb][k], figure: { ...fig, items: [...items, ring] } },
+            workspace: { type: "none" },
+            meta: { sa, sb, ga, gb, k }
+          };
+        }
+        throw new Error("重さの くらべの 問題が 作れない");
+      },
+      verify(pr) {
+        const { sa, sb, ga, gb, k } = pr.meta;
+        const gOf = (s) => [...s.matchAll(/(\d+)(kg|g|t)/g)].reduce((a, m) => a + Number(m[1]) * G[m[2]], 0);
+        if (gOf(sa) !== ga || gOf(sb) !== gb) return "字と 重さが ちがう";
+        if (ga === gb) return "おなじ 重さ";
+        return (ga > gb ? 0 : 1) === k ? null : "答えが ちがう";
+      }
+    };
+    // ---- かさの たんい(2年 L・dL・mL)。数で たんいが 1つに きまる ものだけ ----
+    const CAP = [
+      ["バケツに{入|はい}る{水|みず}", "L", 5, 10], ["やかんに{入|はい}る{水|みず}", "L", 2, 3], ["{水|みず}そうに{入|はい}る{水|みず}", "L", 20, 40], ["おふろに{入|はい}る{水|みず}", "L", 150, 200],
+      ["コップ1ぱいの{水|みず}", "dL", 2, 2], ["{水|すい}とうに{入|はい}る{水|みず}", "dL", 5, 8], ["{茶|ちゃ}わん1ぱいの しる", "dL", 2, 3],
+      ["{給食|きゅうしょく}の{牛|ぎゅう}{乳|にゅう}", "mL", 200, 200], ["ジュースの かん", "mL", 350, 350], ["ペットボトル1本", "mL", 500, 500], ["スプーン1ぱいの{水|みず}", "mL", 5, 15]
+    ];
+    const capPick = {
+      id: "u.capPick",
+      instruction: "（　）にあてはまる かさの たんいを、［ L・dL・mL ］から えらんで {書|か}きましょう。",
+      defaults: {},
+      levels: { basic: {}, normal: {}, challenge: {} },
+      generate(rng, p, ctx) {
+        const u0 = ["L", "dL", "mL"][((ctx?.index ?? 0) + rng.int(0, 2)) % 3];
+        const [label, unit, lo, hi] = rng.pick(CAP.filter((x) => x[1] === u0));
+        const n = rng.int(lo, hi);
+        return { key: `cp:${label}:${n}`, softKey: `cp:${label}`, text: `${label}　${n}（　　）`, answer: { display: unit, value: unit, fills: [unit] }, meta: { label, unit, n } };
+      },
+      verify(pr) {
+        const { label, unit, n } = pr.meta, it = CAP.find((x) => x[0] === label);
+        return !it || it[1] !== unit || n < it[2] || n > it[3] ? "ものと たんいが 合わない" : null;
+      }
+    };
+    unitPick.push(capPick);
+    var gTA = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : (gradeTopicAdds = []);
+    gTA.push(["g2-06", { label: "あてはまるたんい(L・dL・mL)", generator: "u.capPick", kinds: ["drill", "test"] }]);
+    gTA.push(["g3-14", { label: "あてはまるたんい(g・kg・t)", generator: "u.weightPick", kinds: ["drill", "test"] }]);
+    gTA.push(["g3-14", { label: "どちらが重い", generator: "u.weightCompare", kinds: ["drill", "test"], levels: { basic: { set: "basic" }, normal: { set: "normal" }, challenge: { set: "challenge" } } }]);
+    // パッケージの 名前は unitPick(part1)。そこに 足す
+    unitPick.push(weightPick, weightCompare);
+  })();
 
   // add/yoji
   // 幼児向けプリント(3〜6さい)。すらぷり・ちびむすドリルのつくりを参考に、1まいの問題を少なく、絵と字を大きく。
@@ -65735,7 +66145,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   })();
   // 図の答え(グラフをかく・図のとおり など)は、答えの図があれば文にしなくてよい
   var FIG_ONLY = /^(?:[右下上左]の)?(?:グラフ|図|表)(?:のとおり|のよう)?。?$/;
-  function sheetHtml(sheet, { policy, withAnswers, gradeLabel, hints = false, answerMode = "key", trace = false, kaitou = false }) {
+  function sheetHtml(sheet, { policy, withAnswers, gradeLabel, hints = false, answerMode = "key", trace = false, kaitou = false, ansQr = false }) {
     const hintShown = new Set();
     const yoji = sheet.grade === 0 || sheet.kind === "yoji";
     const keyMode = !!withAnswers && answerMode !== "list" && sheet.answerStyle !== "filled" && !yoji;
@@ -65913,7 +66323,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
     }).join("");
-    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span>${sheet.kentei ? `<span class="kt-note">${t("{問題|もんだい}は この アプリの オリジナルです({数検|すうけん}の {公式|こうしき}{問題|もんだい}では ありません)", policy)}</span>` : ""}<span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
+    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span>${sheet.kentei ? `<span class="kt-note">${t("{問題|もんだい}は この アプリの オリジナルです({数検|すうけん}の {公式|こうしき}{問題|もんだい}では ありません)", policy)}</span>` : ""}${ansQr ? '<span class="ft-qr"></span>' : ""}<span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
@@ -65924,7 +66334,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
     // 数検の れんしゅう:解答用紙(中みは paginate が 問題の ページから 作る)。問題の ページの 答えの 四角は うすい 点線に
     const ktOn = !!kaitou && !!sheet.kentei;
-    const page1 = `<article class="sheet${gc}${ktOn ? " kt-sep" : ""}"${keyMode ? ' data-key="1"' : ""}>${header()}<main class="body">${sections}</main>${footer}</article>`;
+    const page1 = `<article class="sheet${gc}${ktOn ? " kt-sep" : ""}${ansQr ? " has-qr" : ""}"${keyMode ? ' data-key="1"' : ""}>${header()}<main class="body">${sections}</main>${footer}</article>`;
     const pageK = ktOn ? `<article class="sheet kaitou${gc.replace(" review", "")}${sheet.kentei.part === "2次" && sheet.grade >= 10 ? " kt-big" : ""}">${header(true)}<main class="body"></main>${footer}</article>` : "";
     const page2 = withAnswers && !keyMode ? `<article class="sheet answers${sheet.answerStyle === "filled" ? " filled" : ""}${gc}">${header()}<main class="body">${answerSections}</main>${footer}</article>` : "";
     return page1 + pageK + page2;
@@ -66015,6 +66425,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         if (f13) f13.textContent = `番号 ${seedCode(Number(f13.dataset.seed))}`;
         if (fp) fp.textContent = `${i + 1}/${pages.length}`;
         setSheetNo(p, isAns && !first.classList.contains("filled") ? null : i + 1);
+        // 答えの QRコード(問題の ページだけ)
+        const qr = p.querySelector(".ft-qr");
+        if (qr && !isAns && f13) {
+          try { qr.innerHTML = QR.svg(ansUrl(seedCode(Number(f13.dataset.seed))), 13); } catch { qr.remove(); }
+        } else if (qr) qr.remove();
       });
       // 答えのページ:問題のページをそのまま写して、答えを書きこんだ形にする
       if (!isAns && first.dataset.key) {
@@ -66022,6 +66437,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         for (const pgE of pages) {
           const c = pgE.cloneNode(true);
           c.removeAttribute("data-key");
+          c.querySelector(".ft-qr")?.remove();
           c.classList.add("answers", "keyed");
           at.after(c);
           at = c;
@@ -70853,6 +71269,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     hints: $("hints"),
     autoFit: $("autoFit"),
     bigBox: $("bigBox"),
+    ansQr: $("ansQr"),
     make: $("btnMake"),
     remake: $("btnRemake"),
     print: $("btnPrint"),
@@ -71423,7 +71840,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       el.preview.style.setProperty("--pvz", "1");
       const sheet = filledSheet(spec, (sh) => {
         // 答えつきの ときは 問題の ページも すこし かわるので、本番と おなじ せってい で はかる(問題の ページだけ かぞえる)
-        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden });
+        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden, ansQr: el.ansQr.checked && withAnsOk() });
         paginate(el.preview);
         return [...el.preview.querySelectorAll("article.sheet:not(.answers)")];
       });
@@ -71441,7 +71858,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         el.count.add(o, after || null);
         o.selected = true;
       }
-      el.preview.innerHTML = sheetHtml(sheet, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden });
+      el.preview.innerHTML = sheetHtml(sheet, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, kaitou: el.kaitou.checked && !el.kaitouWrap.hidden, ansQr: el.ansQr.checked && withAnsOk() });
       paginate(el.preview);
       fitPreview();
       updateSummary();
@@ -71610,7 +72027,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         if (batchCancel) break;
         const room = n - made;
         const render = (sh) => {
-          stage.innerHTML = sheetHtml(sh, { policy, withAnswers: opt.answers !== "none", hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
+          stage.innerHTML = sheetHtml(sh, { policy, withAnswers: opt.answers !== "none", hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked, ansQr: el.ansQr.checked });
           paginate(stage);
           const arts = [...stage.querySelectorAll("article.sheet")];
           return [arts.filter((a) => !a.classList.contains("answers")), arts.filter((a) => a.classList.contains("answers"))];
@@ -71782,7 +72199,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
   });
 
-  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit", "bigBox", "kaitou"]) el[id].addEventListener("change", () => {
+  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit", "bigBox", "kaitou", "ansQr"]) el[id].addEventListener("change", () => {
+    if (id === "ansQr") store.set("ansQr", el.ansQr.checked ? "1" : "0");
     if (id === "ansStyle") store.set("ansStyle", el.ansStyle.value);
     if (id === "autoFit") store.set("autoFit", el.autoFit.checked ? "1" : "0");
     if (id === "bigBox") store.set("bigBox", el.bigBox.checked ? "1" : "0");
@@ -71834,8 +72252,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     render();
     if (r.msg) el.msg.textContent = r.msg;
   });
-  // ?no=番号 で ひらくと、その プリントを 出す
-  if (q.get("no")) setTimeout(() => { el.seed.value = q.get("no"); el.seed.dispatchEvent(new Event("change")); }, 0);
+  // ?no=番号 で ひらくと、その プリントを 出す。&ans=1(答えの QRコード)なら 答えの ページだけ
+  if (q.get("no")) setTimeout(() => {
+    if (q.get("ans") === "1") {
+      document.body.dataset.ansOnly = "1";
+      const bar = document.createElement("div");
+      bar.className = "ans-only-bar";
+      bar.innerHTML = `<span class="aob-t">こたえ</span><span class="aob-no">番号 ${esc2(q.get("no"))}</span><button type="button" class="aob-print">PDFに する・いんさつ</button>`;
+      bar.querySelector(".aob-print").addEventListener("click", () => { try { window.print(); } catch {} });
+      el.preview.before(bar);
+    }
+    el.seed.value = q.get("no");
+    el.seed.dispatchEvent(new Event("change"));
+    if (q.get("ans") === "1" && !el.withAnswers.checked) { el.withAnswers.checked = true; render(); }
+  }, 0);
   // ===== メニュー画面 =====
   var store = {
     get(k) {
@@ -71848,6 +72278,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   if (["key", "list"].includes(store.get("ansStyle"))) el.ansStyle.value = store.get("ansStyle");
   if (store.get("autoFit") === "0") el.autoFit.checked = false;
   if (store.get("bigBox") === "0") el.bigBox.checked = false;
+  if (store.get("ansQr") === "0") el.ansQr.checked = false;
   $("btnFav").addEventListener("click", favToggle);
   $("panel").addEventListener("change", () => favSync());
   // 問題数の −/＋:となりの 数に うごかして、数字を ぴょこっと
@@ -71995,6 +72426,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/19", t: "プリントの 右下に「答えの QRコード」を つけました。スマホで 読むと、その プリントの 答えの ページだけが 出ます(PDFにも できます)。くわしい 設定で つける・つけないを えらべます", tag: "べんり" },
+    { d: "26/12/19", t: "タブレットで とく:プリントの 番号を 入れると、その プリントと おなじ 問題を とけます。おわった あと「まちがえた もんだいを 数を かえて もう1回」も えらべます", tag: "タブレット" },
+    { d: "26/12/19", t: "3年「重さ」に「あてはまるたんい(g・kg・t)」と「どちらが重い」を ふやしました", tag: "プリント", g: 3, unit: "g3-14", sub: 5, kind: "drill" },
+    { d: "26/12/19", t: "1年 とけいに「どちらが はやい」(★3は 3つを はやい じゅんに)、2年「あてはまるたんい(L・dL・mL)」、4年「時計のはりの角」を ふやしました", tag: "プリント", g: 1, unit: "g1-08", sub: 6, kind: "figure" },
     { d: "26/12/19", t: "中2「一次関数の利用(グラフと式)」を ふやしました。水そうに 水を 入れる・ぬく、ろうそくが もえる 場面で、式・グラフ(方眼に かく)・○Lに なるのは 何分後 を 答えます。1まいに 4もん。★1は 傾きが 整数、★2は 分数、★3は へっていく(なくなるまでの 時間と 変域)。中学の 単元でも 作る 画面で 小単元を えらべるように しました", tag: "プリント", g: 8, unit: "c2-03", sub: 7, kind: "figure" },
     { d: "26/12/18", t: "「じどうはんばいき・けんばいきで かおう」。のみもの・しょくどう・きっぷの きかいを 見て、おす ボタンと ねだん、いれる お金や おつりを 書きます。★1は 100円だまと 10円だまで ぴったり、★2は おつり、★3は 2つ かって おつりと「いれた お金で おせる ボタンは どれ?」。問題は 3つ、お金の 絵つき", tag: "小3段階", g: 23, unit: "s23-09", sub: 7, kind: "yoji" },
     { d: "26/12/18", t: "「やじるしで すすもう」。「→ → ↑」の とおりに ますを すすんで、ついた 絵に ○を つけます。★3は めいれいを じぶんで 書きます。「みぎへ 2」の ような ことばの めいれいも えらべます", tag: "ようじ", g: 0, unit: "y-08", sub: 3, kind: "yoji" },
@@ -72369,6 +72804,24 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!nums.length || nums.length > 3) return null;
     return parts.map((p) => (/^\d/.test(p) ? { n: p } : { t: p }));
   }
+  // プリントの 番号で とく:番号の 設定に して、その 番号と おなじ 問題を 1問ずつ
+  function solveByCode() {
+    const v = ($("svCode").value || "").replace(/\D/g, ""), msg = $("svCodeMsg");
+    msg.textContent = "";
+    if (v.length <= 6) { msg.textContent = "プリントの 右下の 番号を ぜんぶ 入れてね"; return; }
+    const r = codeApply(v);
+    if (typeof r === "string") { msg.textContent = r; return; }
+    curSeed = r.seed;
+    SV.fixed = true;
+    SV.ctx = { unitId: el.unit.value, kind: el.kind.value, sub: Number(el.subunit.value) || 0 };
+    document.body.dataset.view = "solve";
+    window.scrollTo(0, 0);
+    if (location.hash !== "#solve") location.hash = "solve";
+    startSolve();
+    SV.fixed = false;
+  }
+  $("svCodeGo")?.addEventListener("click", solveByCode);
+  $("svCode")?.addEventListener("keydown", (e) => { if (e.key === "Enter") solveByCode(); });
   function openSolve(unitId, kind, sub = 0) {
     el.grade.value = String(homeGrade);
     refreshUnits();
@@ -72410,13 +72863,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return { type: "line", dots, pairs, given };
   }
   function makeSolveQs() {
-    curSeed = randomSeed();
+    // プリントの 番号から はじめた ときは その 番号の 問題(SV.fixed)。ほかは 毎回 ちがう 問題
+    if (!SV.fixed) curSeed = randomSeed();
     el.seed.value = String(curSeed);
     const spec = currentSpec(), kind = spec.kind;
     if (!spec.gradeData || !spec.unitId) throw new Error("この 単元は まだ とけません");
     // 問題数:ドリル・えの プリントは 10問、ほかは 5問(つくれない ときは へらす)
     let sheet = null, err = null;
-    for (const c of ["drill", "word", "figure", "yoji"].includes(kind) ? [kind === "drill" || kind === "yoji" ? 10 : 5, 5, 3, spec.count] : [spec.count]) {
+    for (const c of SV.fixed ? [spec.count] : ["drill", "word", "figure", "yoji"].includes(kind) ? [kind === "drill" || kind === "yoji" ? 10 : 5, 5, 3, spec.count] : [spec.count]) {
       try { sheet = buildSheet({ ...spec, count: c }); break; } catch (e) { err = e; }
     }
     if (!sheet) throw err;
@@ -72449,6 +72903,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         qs.push({ instr: "", html: sec.outerHTML, word: true, line: !!tk, toks, tg: toks ? null : svTargets(pr), afig: pr?.answer?.figure ? figureHtml(pr.answer.figure, policy) : null });
       }
     }
+    qs.forEach((q2, i) => { q2.idx = i; });
     $("svTitle").innerHTML = `${t(sheet.unitTitle ?? sheet.title, policy)}<span style="color:#b8860b;margin-left:8px">${"★".repeat({ basic: 1, normal: 2, challenge: 3 }[spec.level] || 1)}</span>`;
     work.innerHTML = "";
     return qs;
@@ -72757,7 +73212,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       <h2>${r === 1 ? "ぜんぶ せいかい！" : r >= 0.8 ? "よく できました！" : r >= 0.5 ? "がんばったね！" : "つぎも がんばろう！"}</h2>
       <div class="sv-score">${n}もん中 ${ok}もん せいかい</div>
       <div class="sv-marks">${SV.res.map((x) => `<span class="${x ? "o" : "x"}">${x ? "○" : "×"}</span>`).join("")}</div>
-      <div class="sv-btns">${wrong.length ? '<button type="button" class="main" data-end="wrong">まちがえた もんだいを もう1回</button>' : ""}<button type="button"${wrong.length ? "" : ' class="main"'} data-end="again">ちがう もんだいで もう1回</button><button type="button" data-end="home">メニューへ もどる</button></div>`;
+      <div class="sv-btns">${wrong.length ? '<button type="button" class="main" data-end="wrong">まちがえた もんだいを もう1回</button><button type="button" data-end="wrongNew">まちがえた もんだいを 数を かえて もう1回</button>' : ""}<button type="button"${wrong.length ? "" : ' class="main"'} data-end="again">ちがう もんだいで もう1回</button><button type="button" data-end="home">メニューへ もどる</button></div>`;
     SV.wrong = wrong;
   }
   $("solve")?.addEventListener("click", (e) => {
@@ -72770,6 +73225,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (b.id === "svNextBtn") { SV.busy = false; SV.i++; return SV.i >= SV.qs.length ? svEnd() : showQ(); }
     if (b.dataset.self) { svFx(b.dataset.self === "1", b.dataset.self === "1" ? "やったね！" : ""); return svNext(b.dataset.self === "1"); }
     if (b.dataset.end === "wrong") return startSolve(SV.wrong);
+    if (b.dataset.end === "wrongNew") {
+      // おなじ 単元・おなじ ばしょの 問題を、ちがう 数で 作りなおす(作れない ときは おなじ 問題)
+      const ids = new Set(SV.wrong.map((q2) => q2.idx));
+      let fresh = null;
+      try { fresh = makeSolveQs().filter((q2) => ids.has(q2.idx)); } catch {}
+      return startSolve(fresh && fresh.length === ids.size ? fresh : SV.wrong);
+    }
     if (b.dataset.end === "again") return startSolve();
     if (b.dataset.end === "home" || b.id === "svBack") return showView("home");
   });

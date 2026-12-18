@@ -196,5 +196,59 @@ var g1Clock2 = (() => {
     }
   };
 
-  return [clockPickTime, clockPickClock, clockTicks];
+  // ===== どちらが はやい・はやい じゅん(2026/12/19、ほかの 算数プリントを 参考に。絵と 文は オリジナル)=====
+  //  あさの じかん(6じ〜11じ)の とけいを くらべる。2つ:はやい ほうに ○、3つ:はやい じゅんに 1・2・3
+  const clockOrder = {
+    id: "g1.clockOrder",
+    grade: 1,
+    instruction: "あさの　じかんを　くらべましょう。",
+    defaults: { tkDef: "0", n: 2 },
+    levels: { basic: { tkDef: "0", n: 2 }, normal: { tkDef: "30", n: 2 }, challenge: { tkDef: "30", n: 3 } },
+    generate(rng, p) {
+      clockColor(p);
+      const tk = tkOf(p), n = p.n || 2, ts = [];
+      for (let g = 0; ts.length < n && g < 400; g++) {
+        const t0 = pickTime(rng, tk), t = rng.int(6, 11) * 60 + (t0 % 60);
+        if (!ts.includes(t)) ts.push(t);
+      }
+      const R = 13, cw = 2 * R + 10, items = [], keys = [];
+      ts.forEach((t, i) => {
+        const cx = 5 + i * cw + cw / 2, cy = 8 + R;
+        items.push({ t: "text", x: cx, y: 5, s: KANA[i], size: 4.6, bold: true });
+        items.push(...clockItems(cx, cy, R, t));
+        const rank = ts.filter((u) => u < t).length;
+        if (n === 2) { if (rank === 0) keys.push({ t: "circle", cx, cy, r: R + 2.6, w: 0.8, color: RED, fill: "none" }); }
+        else {
+          const by = cy + R + 3;
+          items.push({ t: "poly", pts: [[cx - 5, by], [cx + 5, by], [cx + 5, by + 9], [cx - 5, by + 9]], w: 0.5, fill: "white", lead: true });
+          keys.push({ t: "text", x: cx, y: by + 6.8, s: String(rank + 1), size: 5.4, bold: true, color: RED });
+        }
+      });
+      const W = 10 + n * cw, H = n === 2 ? 8 + 2 * R + 4 : 8 + 2 * R + 14;
+      const fig = { type: "draw", w: W, h: H, items };
+      const order = [...ts].sort((a2, b2) => a2 - b2).map((t) => KANA[ts.indexOf(t)]);
+      return {
+        key: `cor:${n}:${ts.join(",")}`,
+        softKey: `cor:${n}`,
+        text: n === 2 ? "はやい ほうに ○" : "はやい じゅんに 1・2・3",
+        cols: n === 2 ? 2 : 1, noAnswerBox: true,
+        figure: fig,
+        answer: { display: n === 2 ? `${order[0]}(${label(Math.min(...ts), tk)})` : order.join("→"), figure: { ...fig, items: [...items, ...keys] } },
+        workspace: { type: "none" },
+        meta: { ts, n }
+      };
+    },
+    verify(pr) {
+      const { ts, n } = pr.meta;
+      if (ts.length !== n || new Set(ts).size !== n) return "じかんが たりない・おなじ";
+      if (ts.some((t) => t < 360 || t >= 720)) return "あさの じかんで ない";
+      return null;
+    }
+  };
+  // 1年「なんじなんじはん」「なんじなんぷん」の さいごに 足す(さいごなので 番号は かわらない)
+  var gTA = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : (gradeTopicAdds = []);
+  const tkOpt = (cs) => [{ key: "tk", label: "時こく", choices: cs }];
+  gTA.push(["g1-08", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"]]), levels: { basic: { tkDef: "0", n: 2 }, normal: { tkDef: "30", n: 2 }, challenge: { tkDef: "30", n: 3 } } }]);
+  gTA.push(["g1-16", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"]]), levels: { basic: { tkDef: "15", n: 2 }, normal: { tkDef: "5", n: 2 }, challenge: { tkDef: "5", n: 3 } } }]);
+  return [clockPickTime, clockPickClock, clockTicks, clockOrder];
 })();

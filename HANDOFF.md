@@ -405,3 +405,9 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 作る 画面:中学(7〜9)も 小単元の セレクトを 出す(refreshSubs。ホームの 一覧は かえない。「ぜんぶ」は いままでと おなじ)。
   - topic.defCount:その 小単元に かえた ときの 問題数(refreshCounts、dataset.tpKey)。
   - .item.small-text(p.smallText):問題文を 10.5pt に。
+- (2026-12-19 夜中、先生「yosukeohashi さんの 算数プリントメーカーを 見て 参考に なるものを 全部」。中みは うつさない。電子黒板・Classroom は いらない、QRは 答えだけ、QRに「こたえ」と 書かない)
+  - QRコード:src/template.html の var QR(バイト・誤り訂正M・型番1〜10、自作。OpenCV/qrcode ライブラリと 一致・読めるのを たしかめた。/home/claude/work/qr/)。#ansQr(くわしい設定、store "ansQr"、番号には 入らない)。sheetHtml(ansQr) → article.has-qr(footer 13mm)と .ft-qr。paginate で 問題の ページだけ QR.svg(ansUrl(番号))。答えの 写しでは けす。まとめて作る にも つく。
+  - ansUrl:http(s) なら いまの アドレス、ファイル・claude なら SITE_URL(https://iamochiai-collab.github.io/Math-worksheet-generator/)+ ?no=番号&ans=1。ans=1 で ひらくと body[data-ans-only]:問題の ページ・作る画面・タブ を かくし、上に「こたえ 番号 [PDFに する・いんさつ]」。withAnswers は 強制 on。
+  - タブレット:#modeNote に「プリントの 番号で とく」(#svCode/#svCodeGo → solveByCode:codeApply して SV.fixed で その シード・問題数で makeSolveQs)。おわりに「まちがえた もんだいを 数を かえて もう1回」(q.idx で おなじ ばしょの 問題を 新しい シードで)。
+  - 足した 問題:g1.clockOrder(g1-08・g1-16、defCount 4)、u.weightPick・u.weightCompare(g3-14、先生の 写真)、u.capPick(g2-06)、g4.clockAngle(g4-04、figure、defCount 6)。unitPick/part2.js は unitPick に push、g1Clock2/part2.js は g1Clock2 に push。
+  - のこり(まだ):2年 方眼に 長方形・正方形・直角三角形を かく、はこを ひらいた 図・むかい合う めん、3年 円を ならべた 図(箱に ボール)。
