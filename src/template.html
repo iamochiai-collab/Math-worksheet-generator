@@ -822,6 +822,7 @@ button.nw-row:hover { background: #fff3c9; }
 .pnum.ch .cc { display: inline-flex; align-items: center; justify-content: center; width: 5.2mm; height: 5.2mm; border: 0.3mm solid #333; border-radius: 50%; box-sizing: border-box; font-size: 10.5pt; letter-spacing: 0; line-height: 1; }
 .aid-k { visibility: hidden; color: var(--key); font-weight: bold; }
 .keyed .aid-k { visibility: visible; }
+.lcd-mid { display: inline-flex; align-items: center; font-size: 0.74em; letter-spacing: 0; white-space: nowrap; }
 .frac.lcd .lbox { display: inline-flex; align-items: center; justify-content: center; min-width: 1.3em; height: 1.15em; border: 1pt solid #888; border-radius: 1mm; box-sizing: border-box; }
 .frac.lcd .den { color: #aaa; }
 .frac.lcd .lbox .aid-k { font-size: 0.9em; }
@@ -829,7 +830,7 @@ button.nw-row:hover { background: #fff3c9; }
 .block.aided .pnum .pics { gap: 0.35mm; margin-top: 0.8mm; }
 .sheet .block.aided .abox.ans { min-width: 0; max-width: 20mm; height: 13mm; }
 .sheet.grade-1 .block.aided .items { column-gap: 12pt; margin-left: 22pt; }
-.sheet.grade-1 .block.aided .item-body { letter-spacing: 0; }
+.sheet.grade-1 .block.aided .item-body { letter-spacing: 0.6pt; }
 .sheet.grade-1 .block.aided .item-no { min-width: 22pt; }
 .sheet .block.aided .items { row-gap: 8pt; }
 .sheet.grade-1 .block.aided .items { row-gap: 9pt; margin-top: 6pt; }
@@ -23179,7 +23180,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (!fs || !/＝$/.test(text)) return p2;
       const L = fs.map((f) => f.den).reduce((a, b) => lcm(a, b));
       const mid = fs.map((f, i) => (i === 0 ? "" : f.sign > 0 ? "＋" : "－") + `[[lcd:${f.num * L / f.den}:${L}]]`).join("");
-      return { ...p2, text: text + mid + "＝", aidMode: mode };
+      return { ...p2, text: `${text}[[lcdo]]${mid}[[lcdc]]＝`, aidMode: mode };
     }
     if (mode === "cherry") {
       const { a, b, at } = p2.meta || {};
@@ -35535,7 +35536,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var unMarks = (s) => s.replace(/\ue00b([^\ue00c]*)\ue00c/g, '<i class="var">$1</i>').replace(/\ue000/g, '<sub class="sb">').replace(/\ue001/g, "</sub>").replace(/\ue002/g, "<sup>").replace(/\ue003/g, "</sup>").replace(/\ue004/g, '<span class="vec">').replace(/\ue005/g, "</span>").replace(/\ue006/g, '<span class="ovl">').replace(/\ue007/g, "</span>").replace(/\ue00d/g, '<span class="rdot">').replace(/\ue00e/g, "</span>");
   function inlineMath(text) {
-    return unMarks(sqrtHtml(mathMarks(esc2(text)).replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\[\[sys:(.*?):sys\]\]/g, (_, body) => `<span class="sys"><span class="brace">{</span><span class="eqs">${body.split("||").map((e) => `<span>${e}</span>`).join("")}</span></span>`).replace(/\[\[br\]\]/g, "<br>").replace(/\[\[pic:(\d+):(\w+)\]\]/g, (_, n, ic) => picHtml(n, ic)).replace(/\[\[aid:(dots|self):(\d+)\]\]/g, (_, m, n) => aidFrameHtml(n, m)).replace(/\[\[aid:cherry:(\d+):(\d+):(\d+)\]\]/g, (_, n, x, y) => cherryAidHtml(n, x, y)).replace(/\[\[lcd:(\d+):(\d+)\]\]/g, (_, n, d) => `<span class="frac lcd"><span class="num"><span class="lbox"><span class="aid-k">${n}</span></span></span><span class="den">${d}</span></span>`).replace(/\[\[ill:(\w+)\]\]/g, (_, k) => `<i class="ill pic-${k}"></i>`).replace(/\[\[nw\]\]/g, '<span class="nw">').replace(/\[\[\/nw\]\]/g, "</span>").replace(/\[\[(a|p|t)box:([\d.]+)\]\]/g, (_, k, w2) => `<span class="abox ans${k === "t" ? " tall" : ""}" style="width:${w2}mm"></span>`).replace(/\[\[fbox(1?)\]\]/g, (_, one) => `<span class="fbox"><span class="fb-n${one ? " gray" : ""}">${one ? "1" : ""}</span><span class="fb-bar${one ? " gray" : ""}"></span><span class="fb-d"></span></span>`).replace(/\[\[mbox\]\]/g, '<span class="abox ans" style="width:12mm"></span><span class="fbox"><span class="fb-n"></span><span class="fb-bar"></span><span class="fb-d"></span></span>').replace(/\[\[aline\]\]/g, '<span class="aline"></span>').replace(/\[\[box\]\]/g, '<span class="abox"></span>').replace(/\[\[sqr\]\]/g, '<span class="sqr"></span>').replace(/\[\[v:([a-zA-Z])\]\]/g, '<i class="var">$1</i>').replace(/\[\[m:(\d+):(\d+)\/(\d+)\]\]/g, (_, w2, n, d) => `<span class="mixed"><span class="whole">${w2}</span><span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span></span>`).replace(/\[\[f:([^\]\/]+)\/([^\]]+)\]\]/g, (_, n, d) => `<span class="frac"><span class="num">${italVars(n)}</span><span class="den">${italVars(d)}</span></span>`)));
+    return unMarks(sqrtHtml(mathMarks(esc2(text)).replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\[\[sys:(.*?):sys\]\]/g, (_, body) => `<span class="sys"><span class="brace">{</span><span class="eqs">${body.split("||").map((e) => `<span>${e}</span>`).join("")}</span></span>`).replace(/\[\[br\]\]/g, "<br>").replace(/\[\[pic:(\d+):(\w+)\]\]/g, (_, n, ic) => picHtml(n, ic)).replace(/\[\[aid:(dots|self):(\d+)\]\]/g, (_, m, n) => aidFrameHtml(n, m)).replace(/\[\[aid:cherry:(\d+):(\d+):(\d+)\]\]/g, (_, n, x, y) => cherryAidHtml(n, x, y)).replace(/\[\[lcdo\]\]/g, '<span class="lcd-mid">').replace(/\[\[lcdc\]\]/g, "</span>").replace(/\[\[lcd:(\d+):(\d+)\]\]/g, (_, n, d) => `<span class="frac lcd"><span class="num"><span class="lbox"><span class="aid-k">${n}</span></span></span><span class="den">${d}</span></span>`).replace(/\[\[ill:(\w+)\]\]/g, (_, k) => `<i class="ill pic-${k}"></i>`).replace(/\[\[nw\]\]/g, '<span class="nw">').replace(/\[\[\/nw\]\]/g, "</span>").replace(/\[\[(a|p|t)box:([\d.]+)\]\]/g, (_, k, w2) => `<span class="abox ans${k === "t" ? " tall" : ""}" style="width:${w2}mm"></span>`).replace(/\[\[fbox(1?)\]\]/g, (_, one) => `<span class="fbox"><span class="fb-n${one ? " gray" : ""}">${one ? "1" : ""}</span><span class="fb-bar${one ? " gray" : ""}"></span><span class="fb-d"></span></span>`).replace(/\[\[mbox\]\]/g, '<span class="abox ans" style="width:12mm"></span><span class="fbox"><span class="fb-n"></span><span class="fb-bar"></span><span class="fb-d"></span></span>').replace(/\[\[aline\]\]/g, '<span class="aline"></span>').replace(/\[\[box\]\]/g, '<span class="abox"></span>').replace(/\[\[sqr\]\]/g, '<span class="sqr"></span>').replace(/\[\[v:([a-zA-Z])\]\]/g, '<i class="var">$1</i>').replace(/\[\[m:(\d+):(\d+)\/(\d+)\]\]/g, (_, w2, n, d) => `<span class="mixed"><span class="whole">${w2}</span><span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span></span>`).replace(/\[\[f:([^\]\/]+)\/([^\]]+)\]\]/g, (_, n, d) => `<span class="frac"><span class="num">${italVars(n)}</span><span class="den">${italVars(d)}</span></span>`)));
   }
   // √ の中に √ があってもよいように、内側から順に
   var sqrtHtml = (s) => {
@@ -36323,7 +36324,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           };
           const wOf = (txt, raw) => {
             let w = 9;
-            const rest = (raw ? txt : uniW(txt)).replace(/\[\[(?:a|p|t)box:([\d.]+)\]\]/g, (m, x) => (w += Number(x) + 3.5, "")).replace(/\[\[fbox1?\]\]/g, () => (w += 16, "")).replace(/\[\[mbox\]\]/g, () => (w += 30, "")).replace(/\[\[aline\]\]/g, () => (w += 77, "")).replace(/\[\[[fm]:[^\]]*\]\]/g, () => (w += 7, "")).replace(/\[\[v:[a-zA-Z]\]\]/g, "x").replace(/\[\[br\]\]/g, "").replace(/\[\[pic:(\d+):\w+\]\]/g, (m, n) => (w += Math.min(5, Number(n)) * 4.2 + 1, "")).replace(/\[\[aid:(?:dots|self):\d+\]\]/g, () => (w += 13, "")).replace(/\[\[aid:cherry:[\d:]+\]\]/g, () => (w += 13, "")).replace(/\[\[lcd:\d+:\d+\]\]/g, () => (w += 9, "")).replace(/\[\[ill:\w+\]\]/g, () => (w += 16, ""));
+            const rest = (raw ? txt : uniW(txt)).replace(/\[\[(?:a|p|t)box:([\d.]+)\]\]/g, (m, x) => (w += Number(x) + 3.5, "")).replace(/\[\[fbox1?\]\]/g, () => (w += 16, "")).replace(/\[\[mbox\]\]/g, () => (w += 30, "")).replace(/\[\[aline\]\]/g, () => (w += 77, "")).replace(/\[\[[fm]:[^\]]*\]\]/g, () => (w += 7, "")).replace(/\[\[v:[a-zA-Z]\]\]/g, "x").replace(/\[\[br\]\]/g, "").replace(/\[\[pic:(\d+):\w+\]\]/g, (m, n) => (w += Math.min(5, Number(n)) * 4.2 + 1, "")).replace(/\[\[aid:(?:dots|self):\d+\]\]/g, () => (w += 13, "")).replace(/\[\[aid:cherry:[\d:]+\]\]/g, () => (w += 13, "")).replace(/\[\[lcdo\]\][\s\S]*?\[\[lcdc\]\]/g, () => (w += 22, "")).replace(/\[\[ill:\w+\]\]/g, () => (w += 16, ""));
             const jh = sheet.grade >= 7;
             for (const ch of plainAns(rest)) w += ch.charCodeAt(0) < 8192 ? big ? 5.4 : jh ? 3.3 : 4.1 : big ? 8.6 : jh ? 5.4 : 6.5;
             return w + 4;
@@ -36334,6 +36335,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           while (cols > keep && need > (172 - 6 * (cols - 1)) / cols) cols--;
           // てがかり(10の わく・さくらんぼ・絵)の ある 1・2年の 大問は、数が 2つの 式なら 2れつ(わくを 小さく、間を つめて 入る ように して ある)
           if (cols < 2 && sheet.grade <= 2 && s.problems.some((p2) => p2.aidMode || p2.picRow) && s.problems.every((p2) => (String(p2.text).match(/\[\[(?:aid:|pic:)/g) || []).length <= 2)) cols = 2;
+          // 通分の てがかり(2つの 分数)も 2れつ(てがかりの 式は 小さく して ある)
+          if (cols < 2 && s.problems.every((p2) => p2.aidMode === "lcd" && (p2.meta?.fs?.length || 0) <= 2)) cols = 2;
         }
         return `
       <section class="block${aided ? " aided" : ""}"${da}>
