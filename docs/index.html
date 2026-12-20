@@ -813,19 +813,24 @@ button.nw-row:hover { background: #fff3c9; }
 /* 問題の 中の てがかり:10の わく・さくらんぼ・通分した 分母 */
 .pnum.aid .pn { line-height: 1.1; }
 .pnum.aid .tfs { display: flex; flex-direction: column; gap: 0.7mm; margin-top: 0.8mm; }
-.tf { display: grid; grid-template-columns: repeat(5, 2.8mm); grid-auto-rows: 2.8mm; gap: 0.25mm; padding: 0.25mm; background: #555; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tf { display: grid; grid-template-columns: repeat(5, 2.3mm); grid-auto-rows: 2.3mm; gap: 0.25mm; padding: 0.25mm; background: #555; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tc { display: block; position: relative; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.tc.on::after, .keyed .tc.k::after { content: ""; position: absolute; inset: 0.45mm; border-radius: 50%; background: #222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tc.on::after, .keyed .tc.k::after { content: ""; position: absolute; inset: 0.35mm; border-radius: 50%; background: #222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .keyed .tc.k::after { background: var(--key); }
-.pnum.ch .chl { display: block; width: 15mm; height: 2.6mm; margin-top: 0.3mm; }
-.pnum.ch .chc { display: flex; gap: 2.6mm; }
-.pnum.ch .cc { display: inline-flex; align-items: center; justify-content: center; width: 6mm; height: 6mm; border: 0.3mm solid #333; border-radius: 50%; box-sizing: border-box; font-size: 12pt; letter-spacing: 0; line-height: 1; }
+.pnum.ch .chl { display: block; width: 12.6mm; height: 2.4mm; margin-top: 0.3mm; }
+.pnum.ch .chc { display: flex; gap: 2.2mm; }
+.pnum.ch .cc { display: inline-flex; align-items: center; justify-content: center; width: 5.2mm; height: 5.2mm; border: 0.3mm solid #333; border-radius: 50%; box-sizing: border-box; font-size: 10.5pt; letter-spacing: 0; line-height: 1; }
 .aid-k { visibility: hidden; color: var(--key); font-weight: bold; }
 .keyed .aid-k { visibility: visible; }
 .frac.lcd .lbox { display: inline-flex; align-items: center; justify-content: center; min-width: 1.3em; height: 1.15em; border: 1pt solid #888; border-radius: 1mm; box-sizing: border-box; }
 .frac.lcd .den { color: #aaa; }
 .frac.lcd .lbox .aid-k { font-size: 0.9em; }
-.block.aided { --picw: 3.5mm; }
+.block.aided { --picw: 2.8mm; }
+.block.aided .pnum .pics { gap: 0.35mm; margin-top: 0.8mm; }
+.block.aided .abox.ans { max-width: 19mm; }
+.sheet.grade-1 .block.aided .items { column-gap: 12pt; margin-left: 22pt; }
+.sheet.grade-1 .block.aided .item-body { letter-spacing: 0; }
+.sheet.grade-1 .block.aided .item-no { min-width: 22pt; }
 .sheet .block.aided .items { row-gap: 8pt; }
 .sheet.grade-1 .block.aided .items { row-gap: 9pt; margin-top: 6pt; }
 .sheet.grade-1 .block.aided .item { min-height: 0; }
@@ -66419,7 +66424,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           };
           const wOf = (txt, raw) => {
             let w = 9;
-            const rest = (raw ? txt : uniW(txt)).replace(/\[\[(?:a|p|t)box:([\d.]+)\]\]/g, (m, x) => (w += Number(x) + 3.5, "")).replace(/\[\[fbox1?\]\]/g, () => (w += 16, "")).replace(/\[\[mbox\]\]/g, () => (w += 30, "")).replace(/\[\[aline\]\]/g, () => (w += 77, "")).replace(/\[\[[fm]:[^\]]*\]\]/g, () => (w += 7, "")).replace(/\[\[v:[a-zA-Z]\]\]/g, "x").replace(/\[\[br\]\]/g, "").replace(/\[\[pic:(\d+):\w+\]\]/g, (m, n) => (w += Math.min(5, Number(n)) * 4.2 + 1, "")).replace(/\[\[aid:(?:dots|self):\d+\]\]/g, () => (w += 17, "")).replace(/\[\[aid:cherry:[\d:]+\]\]/g, () => (w += 17, "")).replace(/\[\[lcd:\d+:\d+\]\]/g, () => (w += 9, "")).replace(/\[\[ill:\w+\]\]/g, () => (w += 16, ""));
+            const rest = (raw ? txt : uniW(txt)).replace(/\[\[(?:a|p|t)box:([\d.]+)\]\]/g, (m, x) => (w += Number(x) + 3.5, "")).replace(/\[\[fbox1?\]\]/g, () => (w += 16, "")).replace(/\[\[mbox\]\]/g, () => (w += 30, "")).replace(/\[\[aline\]\]/g, () => (w += 77, "")).replace(/\[\[[fm]:[^\]]*\]\]/g, () => (w += 7, "")).replace(/\[\[v:[a-zA-Z]\]\]/g, "x").replace(/\[\[br\]\]/g, "").replace(/\[\[pic:(\d+):\w+\]\]/g, (m, n) => (w += Math.min(5, Number(n)) * 4.2 + 1, "")).replace(/\[\[aid:(?:dots|self):\d+\]\]/g, () => (w += 13, "")).replace(/\[\[aid:cherry:[\d:]+\]\]/g, () => (w += 13, "")).replace(/\[\[lcd:\d+:\d+\]\]/g, () => (w += 9, "")).replace(/\[\[ill:\w+\]\]/g, () => (w += 16, ""));
             const jh = sheet.grade >= 7;
             for (const ch of plainAns(rest)) w += ch.charCodeAt(0) < 8192 ? big ? 5.4 : jh ? 3.3 : 4.1 : big ? 8.6 : jh ? 5.4 : 6.5;
             return w + 4;
@@ -66428,6 +66433,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 数検の れんしゅうの 筆算(ます)は、字が 2行に なっても 2れつの まま(あきを へらす)
           const keep = s.problems.every((p2) => p2.keepCols) ? 2 : 1;
           while (cols > keep && need > (172 - 6 * (cols - 1)) / cols) cols--;
+          // てがかり(10の わく・さくらんぼ・絵)の ある 1・2年の 大問は、数が 2つの 式なら 2れつ(わくを 小さく、間を つめて 入る ように して ある)
+          if (cols < 2 && sheet.grade <= 2 && s.problems.some((p2) => p2.aidMode || p2.picRow) && s.problems.every((p2) => (String(p2.text).match(/\[\[(?:aid:|pic:)/g) || []).length <= 2)) cols = 2;
         }
         return `
       <section class="block${aided ? " aided" : ""}"${da}>
