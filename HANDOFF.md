@@ -411,3 +411,10 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - タブレット:#modeNote に「プリントの 番号で とく」(#svCode/#svCodeGo → solveByCode:codeApply して SV.fixed で その シード・問題数で makeSolveQs)。おわりに「まちがえた もんだいを 数を かえて もう1回」(q.idx で おなじ ばしょの 問題を 新しい シードで)。
   - 足した 問題:g1.clockOrder(g1-08・g1-16、defCount 4)、u.weightPick・u.weightCompare(g3-14、先生の 写真)、u.capPick(g2-06)、g4.clockAngle(g4-04、figure、defCount 6)。unitPick/part2.js は unitPick に push、g1Clock2/part2.js は g1Clock2 に push。
   - のこり(まだ):2年 方眼に 長方形・正方形・直角三角形を かく、はこを ひらいた 図・むかい合う めん、3年 円を ならべた 図(箱に ボール)。
+- (2026-12-20、先生「つくしひろばと くらべた 1〜4 を 全部」。しくみだけ 参考、絵・文・形は うつさない)
+  - 問題の 中の てがかり(template の picHtml の 下):AID_GENS(g1.add10・sub10・three=frame、g1.carryAdd・borrowSub=cherry、fraction.addSub=lcd)。問題の 文は かえず、sheetHtml の はじめで aidify(p2, hints) する(番号・答え・タブレットは そのまま)。トークン [[aid:dots|self:N]](数の 下に 10の わく。11〜20 は わく 2つ)・[[aid:cherry:N:x:y]](さくらんぼの 空わく、答えの ページは ○に 数)・[[lcd:分子:分母]](通分した 分母を うすく、分子は 四角)。.aid-k は .keyed で 見える。
+  - 小単元の 設定「ヒントの 形」(AID_OPT / AID_OPT_C、key aid):auto=「ヒントを つける」の とき ●(さくらんぼ)/dots/self(じぶんで ○を かく。ヒントの らんに かきかたを 出す)/cherry/none。数の 下の 絵(pics)が ある 問題には つけない。
+  - 1まいに 入れる:てがかりや 絵の ある 大問は section.block.aided(行の 間を つめる、絵は --picw 3.5mm)。
+  - ひっ算の 形(cpatOpt、key cpat=たし算/bpat=ひき算):carryPat/cpatOk(0 なし・o 一の位・t 十の位・h 百の位・2 2回・3 3回・chain つづけて/0を またぐ)。g2-02・g2-03 は g2Hissan/topics.json に、g2-09・g3-04 は template に。
+  - 番号:あとから 足した 設定は late:true(select に data-late)。codeSteps で チェックの あと、単元の まとめた 設定でも うしろ(前の 番号は かわらない)。
+  - ブラウザが ない ときの 検査:/home/claude/jsd/shim(jsdom で playwright の かわり。レイアウトは はかれない)。
