@@ -432,7 +432,7 @@ var tokushiStages = [
       { name: "おなじ かたちを かこう(もしゃ)", domain: "C 図形", from: [["t.copyShape", null, { label: "おなじ かたちを かこう", kinds: ["yoji"], onePage: true, paper: true, options: [{ key: "guide", label: "なぞり せん", choices: [["auto", "★に合わせる(★は あり)"], ["trace", "うすい なぞり せん あり"], ["none", "なし"]] }] }], ["t.copyRow", null, { label: "おなじ かたちを くりかえし かこう", kinds: ["yoji"], onePage: true, paper: true, options: [{ key: "guide", label: "なぞり せん", choices: [["auto", "★に合わせる(★は あり)"], ["trace", "うすい なぞり せん あり"], ["none", "なし"]] }] }]] },
       { name: "かたちの じゅんばん・めいろ", domain: "C 図形", from: [["t.seqRow", null, { label: "かたちの じゅんばん", kinds: ["yoji"], onePage: true, paper: true }], ["t.seqMaze", null, { label: "じゅんばんめいろ", kinds: ["yoji"], onePage: true, paper: true }]] },
       { name: "おおきい・ちいさい", domain: "D 測定", from: [["t.bigger"]] },
-      { name: "ながい・みじかい", domain: "D 測定", from: [["y-13", { basic: { k: 2 }, normal: { k: 2 }, challenge: { k: 3, short: true } }]] }
+      { name: "ながい・みじかい", domain: "D 測定", from: [["y-13:1", { basic: { k: 2 }, normal: { k: 2 }, challenge: { k: 3, short: true } }]] }
     ]
   },
   {
@@ -448,7 +448,7 @@ var tokushiStages = [
       { name: "かたちの なかま", domain: "B 図形", from: [["y-12"], ["g1-12:1"], ["g1-12:3"]] },
       { name: "おなじ かたちを かこう(もしゃ)", domain: "B 図形", from: [["t.copyShape", null, { label: "おなじ かたちを かこう", kinds: ["yoji"], onePage: true, paper: true, options: [{ key: "guide", label: "なぞり せん", choices: [["auto", "★に合わせる(★は あり)"], ["trace", "うすい なぞり せん あり"], ["none", "なし"]] }] }], ["t.copyRow", null, { label: "おなじ かたちを くりかえし かこう", kinds: ["yoji"], onePage: true, paper: true, options: [{ key: "guide", label: "なぞり せん", choices: [["auto", "★に合わせる(★は あり)"], ["trace", "うすい なぞり せん あり"], ["none", "なし"]] }] }]] },
       { name: "かたちの じゅんばん・めいろ", domain: "B 図形", from: [["t.seqRow", null, { label: "かたちの じゅんばん", kinds: ["yoji"], onePage: true, paper: true }], ["t.seqMaze", null, { label: "じゅんばんめいろ", kinds: ["yoji"], onePage: true, paper: true }]] },
-      { name: "ながさ・かさ・ひろさくらべ", domain: "C 測定", from: [["y-13"], ["g1-05:1"], ["g1-10:1"], ["g1-15:1"], ["g1-15:3"]] },
+      { name: "ながさ・かさ・ひろさくらべ", domain: "C 測定", from: [["y-13:1"], ["g1-05:1"], ["g1-10:1"], ["g1-15:1"], ["g1-15:3"]] },
       { name: "おもさくらべ(てんびん)", domain: "C 測定", from: [["pz.balance", { basic: { mode: "two", light: false }, normal: { mode: "two", light: false }, challenge: { mode: "two", light: true } }, { label: "どちらが おもい", kinds: ["figure"] }]] },
       { name: "なかまわけと えグラフ", domain: "D データの活用", from: [["t.sort"], ["g1-06"]] }
     ]

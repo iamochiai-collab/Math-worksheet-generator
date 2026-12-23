@@ -418,3 +418,7 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - ひっ算の 形(cpatOpt、key cpat=たし算/bpat=ひき算):carryPat/cpatOk(0 なし・o 一の位・t 十の位・h 百の位・2 2回・3 3回・chain つづけて/0を またぐ)。g2-02・g2-03 は g2Hissan/topics.json に、g2-09・g3-04 は template に。
   - 番号:あとから 足した 設定は late:true(select に data-late)。codeSteps で チェックの あと、単元の まとめた 設定でも うしろ(前の 番号は かわらない)。
   - ブラウザが ない ときの 検査:/home/claude/jsd/shim(jsdom で playwright の かわり。レイアウトは はかれない)。
+- (2026-12-23、先生「どっちが 重いか じゃなくて おもい・かるいって 言葉を 入れる バージョン」「おおきい・ちいさい、ながい・みじかいも」)pz.cmpWord(puzzle/part3.js の さいご)。set=weight/size/len/mix、write=trace(★1 なぞる)/bank(★2)/free(★3)。2問ずつ 左右が 1回ずつ(softKey)。
+  - 単元に 足すのは tokushi/part8j_words.js(noAll・defCount):y-13・g1-05・s21 おおきい/ながい・s22・s23・計算パズルの てんびん。s21・s22 の y-13 は「y-13:1」に(ようじで 足した 小単元が まざらない ように)。
+  - 段階の 単元の from でも defCount が つかえる。段階の 問題数の えらびに 5・6 を 足すのは defCount の ある 小単元だけ。
+  - write=box(先生「下に枠あって、この中から選んでね」):problem.wordBank の ことばを ページの 下に 出す(template の wordBankHtml、.word-bank。つづきの ページ・答えの ページ・タブレットにも)。3つの くらべの ★2 は いつも この 形。ほかの 教材でも problem.wordBank を つければ つかえる。

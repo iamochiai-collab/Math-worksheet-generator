@@ -326,7 +326,111 @@ puzzle.push(...(() => {
     }
   };
 
-  return [tMaze, bingoGen("+", "Add"), bingoGen("-", "Sub"), bingoGen("×", "Mul"), tBalance];
+  // ===================== ことばを 書く くらべ(おもい・かるい/おおきい・ちいさい/ながい・みじかい)=====================
+  // ○を つける かわりに、2つの えの □に ことばを 書く(26/12/23 先生)。
+  // write:trace うすい 字を なぞる/bank ことばを 見て 書く/box ページの 下の わくから えらんで 書く/free ことばを 出さない
+  const CW = {
+    weight: { big: "おもい", small: "かるい", head: "てんびんで くらべました。" },
+    size: { big: "おおきい", small: "ちいさい", head: "" },
+    len: { big: "ながい", small: "みじかい", head: "" }
+  };
+  const CW_SIZE = ["apple", "strawberry", "fish", "flower", "tree", "car", "bus", "dog", "cat", "elephant", "rabbit", "bear", "chick", "star", "balloon", "cup", "bag", "donut", "watermelon", "soccerball", "acorn", "ladybug", "onigiri", "mikan"];
+  const BW = 40, BH = 15; // 4もじを ゆったり 書ける 大きさ
+  const LIGHT = "#c2c2c2";
+  // よこに ながい もの(左の はしは そろえる)
+  function longThing(kind, x, y, len) {
+    const P = (pts, o = {}) => ({ t: "poly", pts, w: 0.6, fill: "white", lead: true, ...o });
+    const L = (x1, y1, x2, y2, o = {}) => ({ t: "line", x1, y1, x2, y2, w: 0.45, lead: true, ...o });
+    const h = 9, e = x + len, m = y + h / 2;
+    if (kind === "pencil") return [
+      P([[x, y], [e - 9, y], [e, m], [e - 9, y + h], [x, y + h]], { len }), L(e - 9, y, e - 9, y + h), L(x + 5, y + h / 3, e - 9, y + h / 3, { w: 0.25 }), L(x + 5, y + h * 2 / 3, e - 9, y + h * 2 / 3, { w: 0.25 }),
+      P([[e - 3, m - 1.5], [e, m], [e - 3, m + 1.5]], { w: 0, fill: "black" }), P([[x, y], [x + 5, y], [x + 5, y + h], [x, y + h]], { w: 0.5, fill: "#c9ced6" })];
+    if (kind === "ribbon") return [
+      P([[x, y + 1], [e, y + 1], [e - 4, m], [e, y + h - 1], [x, y + h - 1]], { len, fill: "#eef1f6" }), L(x, y + 2.8, e - 2, y + 2.8, { w: 0.25 }), L(x, y + h - 2.8, e - 2, y + h - 2.8, { w: 0.25 })];
+    // えのぐの ふで
+    return [
+      P([[x, m - 1.2], [e - 14, m - 1.9], [e - 14, m + 1.9], [x, m + 1.2]], { len, vend: e }), P([[e - 14, m - 2.6], [e - 9, m - 2.6], [e - 9, m + 2.6], [e - 14, m + 2.6]], { fill: "#d9dee7" }),
+      P([[e - 9, m - 2.6], [e - 5, m - 3.4], [e, m], [e - 5, m + 3.4], [e - 9, m + 2.6]], { fill: "#8b919b" })];
+  }
+  const tCmpWord = {
+    id: "pz.cmpWord",
+    instructionFor: (p) => {
+      const c = CW[p.set];
+      if (p.write === "box" || (!c && p.write === "bank")) return "したの わくから ことばを えらんで、□に {書|か}きましょう。";
+      if (!c) return p.write === "trace" ? "くらべましょう。うすい ことばを なぞりましょう。" : "くらべましょう。□に あう ことばを {書|か}きましょう。";
+      if (p.write === "trace") return `${c.head || "くらべましょう。"}うすい ことばを なぞりましょう。`;
+      return p.write === "free" ? `${c.head || "くらべましょう。"}□に あう ことばを {書|か}きましょう。` : `${c.head}□に 「${c.big}」か 「${c.small}」を {書|か}きましょう。`;
+    },
+    instruction: "くらべましょう。□に あう ことばを {書|か}きましょう。",
+    defaults: { set: "weight", write: "bank", near: false },
+    levels: { basic: { write: "trace", near: false }, normal: { write: "bank", near: false }, challenge: { write: "free", near: true } },
+    generate(rng, p, ctx) {
+      const mix = p.set === "mix", idx = (ctx && ctx.index) || 0;
+      const set = mix ? ["weight", "size", "len"][idx % 3] : p.set;
+      const c = CW[set], sw = rng.chance(0.5); // sw:はじめ(左・上)が ちいさい ほう
+      const words = sw ? [c.small, c.big] : [c.big, c.small];
+      const items = [], boxes = [], wide = set === "len" && !mix;
+      const W = wide ? 184 : 90;
+      const bank = p.write === "box" || (mix && p.write === "bank"); // 下に ことばの わく(6問 入る ように 図を 少し 小さく)
+      let H, key, vals;
+      if (set === "weight") {
+        const os = pickObjs(rng, 2);
+        vals = sw ? [os[1], os[0]] : os;
+        items.push(...balance(45, 16, vals[0], vals[1], !sw, false).items);
+        [23, 67].forEach((x) => boxes.push([x - BW / 2, 49]));
+        H = 65;
+        key = vals.join(",");
+      } else if (set === "size") {
+        const name = rng.pick(CW_SIZE.filter((n, i) => ILLUST[n] && i % 6 === idx % 6));
+        const S = 38, s = p.near ? rng.int(23, 27) : rng.int(14, 19);
+        vals = sw ? [s, S] : [S, s];
+        // 下を そろえて おく
+        vals.forEach((v, i) => { const im = illust(name, [23, 67][i], 0, v); items.push({ ...im, y: 41 - im.h, obj: name, sz: v }); });
+        [23, 67].forEach((x) => boxes.push([x - BW / 2, 45]));
+        H = 62;
+        key = `${name}:${vals.join(",")}`;
+      } else {
+        const kind = ["pencil", "ribbon", "brush"][(mix ? Math.floor(idx / 3) : idx) % 3];
+        const max = wide ? 130 : 43;
+        const a = wide ? rng.int(p.near ? 90 : 105, max) : rng.int(39, max), b = Math.round(a - (p.near ? (wide ? rng.int(14, 24) : rng.int(8, 11)) : a * (rng.int(42, 58) / 100)));
+        vals = sw ? [b, a] : [a, b];
+        const RH = wide ? 19 : 21, y0 = wide ? 1 : 4;
+        vals.forEach((v, i) => {
+          items.push(...longThing(kind, 2, y0 + i * RH + 3, v));
+          boxes.push([W - BW - 1, y0 + i * RH]);
+        });
+        H = y0 + RH * 2 - 2;
+        key = `${kind}:${vals.join(",")}`;
+      }
+      const word = (color) => boxes.map(([x, y], i) => txt(x + BW / 2, y + BH / 2 + 3, words[i], 8.4, { bold: color === KEY, color, word: i }));
+      boxes.forEach(([x, y]) => items.push(rect(x, y, BW, BH, { w: 0.6 })));
+      const f = (extra) => ({ type: "draw", w: W, h: H, items: [...items, ...extra], scaleK: bank && !wide ? 0.84 : 1 });
+      return {
+        key: `cw:${set}:${key}`,
+        // 2問ずつ「おもい」が 左・右 1回ずつに なるように(おなじ ならびが つづかない)
+        softKey: `cw:${set}:${Math.floor((mix ? Math.floor(idx / 3) : idx) / 2)}:${sw}`,
+        text: "",
+        ...wide ? { wide: true } : {},
+        // ページの 下に 出す ことばの わく(template の wordBank)
+        ...bank ? { wordBank: (mix ? ["weight", "size", "len"] : [set]).flatMap((k) => [CW[k].big, CW[k].small]) } : {},
+        figure: f(p.write === "trace" ? word(LIGHT) : []),
+        answer: { display: "", figure: f(word(KEY)) },
+        ...base,
+        meta: { set, vals, words }
+      };
+    },
+    verify(pr) {
+      const { set, vals, words } = pr.meta, c = CW[set];
+      const v = set === "weight" ? vals.map((n) => WT[n]) : vals;
+      if (v[0] === v[1]) return "おなじ 大きさ";
+      const want = v[0] > v[1] ? [c.big, c.small] : [c.small, c.big];
+      if (words.join() !== want.join()) return "ことばが ちがう";
+      const red = pr.answer.figure.items.filter((it) => it.word !== void 0);
+      return red.map((it) => it.s).join() === want.join() ? null : "答えの 字が ちがう";
+    }
+  };
+
+  return [tMaze, bingoGen("+", "Add"), bingoGen("-", "Sub"), bingoGen("×", "Mul"), tBalance, tCmpWord];
 })());
 
 puzzleStage.units.push(
