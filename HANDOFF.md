@@ -422,3 +422,4 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 単元に 足すのは tokushi/part8j_words.js(noAll・defCount):y-13・g1-05・s21 おおきい/ながい・s22・s23・計算パズルの てんびん。s21・s22 の y-13 は「y-13:1」に(ようじで 足した 小単元が まざらない ように)。
   - 段階の 単元の from でも defCount が つかえる。段階の 問題数の えらびに 5・6 を 足すのは defCount の ある 小単元だけ。
   - write=box(先生「下に枠あって、この中から選んでね」):problem.wordBank の ことばを ページの 下に 出す(template の wordBankHtml、.word-bank。つづきの ページ・答えの ページ・タブレットにも)。3つの くらべの ★2 は いつも この 形。ほかの 教材でも problem.wordBank を つければ つかえる。
+- (2026-12-24、先生「国語みたいに QRコードの お知らせも ほしい」)おしらせ(#noticeDlg)を「QRコードから 答えを 読み込める ように なりました！」に かえた。文・期間は 国語と おなじ(NOTICE.until 2027-01-15)。絵は 算数の プリントで 作った assets/ui/how_qr1〜3.webp。答えの QRコードで きた 人(ansOnly)には 出さない。前の「ご要望」の 絵 how_voice1〜3 は のこして ある。
