@@ -11,6 +11,8 @@ const { chromium } = require('playwright');
     const T = window.__T, out = [];
     // 漢数字を読む問題は、読みの側に漢数字を書く(わざと)
     const KANJI_NUMERAL_OK = new Set(['g3.bigKanji']);
+    // すうじと よみかた(ようじ・小学部1段階)の かんすうじは そのまま 見せる(わざと)
+    const KANJI_NUMERAL_RAW = new Set(['y.numYomi', 'y.numYomiWrite']);
     const isKanji = (ch) => { const c = ch.codePointAt(0); return c >= 0x4e00 && c <= 0x9fff || c >= 0x3400 && c <= 0x4dbf || c === 0x3005; };
     for (const [g, data] of Object.entries(T.GRADES)) for (const unit of data.units) {
       if (unitsArg !== 'all' && !unitsArg.split(',').includes(unit.id)) continue;
@@ -42,7 +44,7 @@ const { chromium } = require('playwright');
             for (const s of col) {
               if (s == null) continue;
               const raw = String(s).replace(/\{([^{}|]+)\|([^{}|]*)\}/g, (_, k, kana) => { if ([...kana].some(isKanji) && !KANJI_NUMERAL_OK.has(gen.id)) fails['kanji in kana: ' + k] = 1; return ''; });
-              if (Number(g) < 10) for (const ch of raw) if (isKanji(ch) && !lowerSet.has(ch)) fails['raw kanji ' + ch] = (fails['raw kanji ' + ch] || 0) + 1;
+              if (Number(g) < 10) for (const ch of raw) if (isKanji(ch) && !lowerSet.has(ch) && !(KANJI_NUMERAL_RAW.has(gen.id) && '一二三四五六七八九十'.includes(ch))) fails['raw kanji ' + ch] = (fails['raw kanji ' + ch] || 0) + 1;
               if (/\{\{|\}\}|undefined|NaN|null/.test(String(s).replace(/√\{[^{}]*\}/g, "√").replace(/√\{[^{}]*\}/g, "√"))) fails['bad text: ' + String(s).slice(0, 60)] = 1;
             }
           }

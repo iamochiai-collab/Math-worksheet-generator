@@ -26008,8 +26008,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // aux:ほじょの数字(時計の外がわ)。"5" … 5ふんごと(5〜55)、"1" … 1ぷんごと(1〜59。5の倍数は太く)
   // "near" … 5ふんごと(5〜55)と、長いはりの ある ところの 1ぷんの数字だけ(れい:20と25のあいだなら 21〜24)。時計が 小さくて すむので 6問 入る
   var CLOCK_DIAL = "on";
+  // みじかい はりの へや:数字と 数字の あいだを 1つおきに うすい 灰色で ぬる(1〜2じ、3〜4じ …)
+  var CLOCK_ROOM = false;
+  var CLOCK_ROOM_OPT = { key: "room", late: true, label: "みじかい はりの へや", choices: [["auto", "なし"], ["on", "あり(数字の あいだを 1つおきに ぬる)"]] };
   function clockItems(cx, cy, R5, t2, { hour = true, minute = true, aux = "none" } = {}) {
     const items = [{ t: "circle", cx, cy, r: R5, w: 0.7, fill: "white" }];
+    if (CLOCK_ROOM) for (let k = 1; k < 12; k += 2) {
+      const rr = R5 * 0.87, [x1, y1] = at(cx, cy, k * 30, rr), [x2, y2] = at(cx, cy, k * 30 + 30, rr);
+      items.push({ t: "path", d: `M${f5(cx)} ${f5(cy)} L${f5(x1)} ${f5(y1)} A${f5(rr)} ${f5(rr)} 0 0 1 ${f5(x2)} ${f5(y2)} Z`, w: 0, fill: "#d4d4d4", lead: true, room: true });
+    }
     if (aux === "5" || aux === "1" || aux === "near") {
       for (let k = 0; k < 60; k += aux === "1" ? 1 : 5) {
         const five = k % 5 === 0, fsA = aux === "1" ? (five ? 3 : 2.3) : 3.4;
@@ -26102,6 +26109,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     { key: "aux", label: "ほじょの 数字", choices: [["auto", "なし"], ["5", "5ふんごと(5・10…55)"], ["near", "1ぷんごと(はりの ちかくだけ・6問まで できる)"], ["1", "1ぷんごと(1〜59 ぜんぶ・2問まで)"]] },
     { key: "scene", label: "場面(おきた とき など)", choices: [["auto", "あり(絵と ことば)"], ["off", "なし(時計だけ)"]] },
     { key: "dial", label: "もじばんの 数字(1〜12)", choices: [["auto", "あり"], ["off", "なし(えきの とけいの ように)"], ["write", "じぶんで 書く(うすい ○)"]] },
+    CLOCK_ROOM_OPT,
     { key: "per", label: "1ページの問題数", num: true, choices: [["auto", "おまかせ"], ["2", "2問(大きく)"], ["4", "4問"], ["6", "6問(小さく)"], ["8", "8問(とけいの 右に 答え)"], ["12", "12問(とけいの 右に 答え・小さく)"]] }
   ];
   // 「なんじなんぷん」を よむ:答えの らんに「じ・ふん」「時・分」を 先に 書いておける
@@ -26339,7 +26347,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     CLOCK_OPTS[0],
     CLOCK_OPTS.find((o) => o.key === "dial"),
     { key: "pairs", label: "1問の くみの 数", num: true, choices: [["auto", "★に合わせる"], ["3", "3つ"], ["4", "4つ"]] },
-    { key: "moji", label: "よみかたの 字", choices: [["auto", "ひらがな(4じはん)"], ["kanji", "漢字(4時半)"]] }
+    { key: "moji", label: "よみかたの 字", choices: [["auto", "ひらがな(4じはん)"], ["kanji", "漢字(4時半)"]] },
+    CLOCK_ROOM_OPT
   ];
   function clockLabel(t2, tk, kanji) {
     const h = Math.floor(t2 / 60), m2 = t2 % 60, han = tk === "0" || tk === "30";
@@ -34575,6 +34584,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const start = madeCount.get(topic.label) || 0;
       madeCount.set(topic.label, start + n);
       CLOCK_DIAL = p.dial || "on";
+      CLOCK_ROOM = p.room === "on";
       for (let i = 0; i < n; i++) {
         let pr = null;
         for (let t2 = 0; t2 < 120; t2++) {
@@ -34596,6 +34606,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         out.push({ ...(p.pics === "on" ? picify(pr, seed) : pr), ...(AID_GENS[gen2.id] && p.aid ? { aid: p.aid } : {}), topic: topic.label, generator: gen2.id, points });
       }
       CLOCK_DIAL = "on";
+      CLOCK_ROOM = false;
       return { instruction: (gen2.instructionFor ? gen2.instructionFor(p) : gen2.instruction) || null, topic: topic.label, problems: out, pointsEach: points, group: curGroup };
     };
     const sections = [];
@@ -37273,8 +37284,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           { label: "とけいを よむ", generator: "g1.clockHour", kinds: ["figure", "test"], options: CLOCK_HOUR_OPTS },
           { label: "はりを かく", generator: "g1.clockDraw", kinds: ["figure", "test"], options: CLOCK_OPTS },
           { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS },
-          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } },
-          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } }
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }, CLOCK_ROOM_OPT], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }, CLOCK_ROOM_OPT], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } }
         ],
         prerequisites: "細案 第1時(1時間): 1日の生活と結びつけて なんじ・なんじはん を読み、模型時計で指示された時刻を表す(短い針の読み取り・動き方に重点)。時計は1年用に描きなおした(はりを片方だけ描く問題があるため。3年の svgClocks は使っていない)。時計の上の言葉(おきた とき・きゅうしょく など)は教科書にない場面。きほん=なんじ、ふつう=なんじ と なんじはん、チャレンジ=なんじはん を多く・みじかい はりを かく",
         testPlan: { figure: [4, 25] }
@@ -37464,8 +37475,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           { label: "とけいを よむ", generator: "g1.clockMinute", kinds: ["figure", "test"], options: CLOCK_READ_OPTS },
           { label: "はりを かく", generator: "g1.clockDrawMinute", kinds: ["figure", "test"], options: CLOCK_OPTS },
           { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } },
-          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
-          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }, CLOCK_ROOM_OPT], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }, CLOCK_ROOM_OPT], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
           { label: "めもりは なんぷん", generator: "g1.clockTicks", kinds: ["figure", "test"], onePage: true }
         ],
         prerequisites: "細案 第1〜2時: はじめは10分・5分きざみ、ながい はりを5とびで数えて読む。30ぷん・45ふん を基点にした読み方。きほん=5分きざみ、ふつう=1分きざみ、チャレンジ=みじかい はりが数の近くにあって まちがえやすい時こく(45〜59分・1〜10分)と、みじかい はりを かく問題。答えは「3じ25ふん」「9じ4ぷん」のように 数字＋ふん/ぷん(一の位が 2・5・7・9 なら ふん)。30分は「30ぷん」と書く(なんじはん とも読める)",
@@ -41368,7 +41379,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           const [uid, no] = ref.split(":");
           const src = findUnit(uid);
           if (!src) throw new Error(`段階の単元が見つからない: ${ref}`);
-          const list = no ? [src.topics[Number(no) - 1]] : src.topics;
+          const list = no === "digital" ? src.topics.filter((tp) => tp.generator === "g1.clockDigital") : no ? [src.topics[Number(no) - 1]] : src.topics.filter((tp) => !tp.noStage);
           if (list.some((tp) => !tp)) throw new Error(`段階の小単元が見つからない: ${ref}`);
           // 3つめに名前があれば、その小単元の名前をかえる(「とけいを よむ」が2つならぶときなど)
           const rename = no && opt ? (typeof opt === "string" ? opt : opt.label) : null;
@@ -41670,6 +41681,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (tp0?.onePage) counts = [1], def = 1;
     // 小単元ごとの きまった 問題数(例:一次関数の利用(グラフと式)は 1まいに 4もん)
     if (tp0?.defCount && gv >= 21 && !counts.includes(tp0.defCount) && counts !== k.counts) counts = [...counts, ...[5, 6].filter((c) => c <= tp0.defCount)];
+    // きまった 数が えらびの いちばん 小さい 数より 小さい とき(デジタルの とけい 2問 など)は 足す
+    if (tp0?.defCount && !tp0.onePage && tp0.defCount < Math.min(...counts)) counts = [tp0.defCount, ...counts];
     if (tp0?.defCount && counts.includes(tp0.defCount)) def = tp0.defCount;
     // その 小単元に かわった ときは きまった 数に する
     const tpKey = tp0?.defCount ? `${unit.id}:${el.subunit.value}` : "";
@@ -42566,6 +42579,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/24", t: "デジタルの とけい:「7:30」と はりの とけいを 線で むすぶ プリント。「かたち」で、□:□ に 数字で かく 形も えらべます(1年「なんじなんじはん」「なんじなんぷん」・特別支援・測定)", tag: "プリント", g: 1, unit: "g1-08", sub: 7, kind: "figure" },
+    { d: "26/12/24", t: "とけいの 設定に「みじかい はりの へや」。数字と 数字の あいだを 1つおきに うすい 灰色で ぬります(白黒の 印刷でも わかります)", tag: "プリント", g: 1, unit: "g1-08", sub: 1, kind: "figure", opts: { room: "on" } },
+    { d: "26/12/24", t: "ようじ・小学部1段階に「すうじと よみかた」。いち・に…(よん/し・なな/しち)を 線で むすぶ・ますに かく。★は 5まで、★★は 10まで、★★★は 20までと 漢数字", tag: "プリント", g: 0, unit: "y-16", sub: 1, kind: "yoji" },
     { d: "26/12/23", t: "「おもい・かるい」「おおきい・ちいさい」「ながい・みじかい」の ことばを □に かく プリントを ふやしました。★は うすい 字を なぞる、★★は ことばを 見て かく、★★★は ことばなし。「かきかた」で、ページの 下の わくの 中から ことばを えらぶ 形にも できます。ようじ・1年・特別支援・計算パズルに あります", tag: "プリント", g: 0, unit: "y-13", sub: 2, kind: "yoji" },
     { d: "26/12/20", t: "1年の たしざん・ひきざん:「ヒントを つける」と、数の 下に 10の わく(●)が 出ます。小単元の 設定「ヒントの 形」で、●で 見せる・からの わくに じぶんで ○を かく・さくらんぼ(くり上がり・くり下がり)を えらべます。ヒントが あっても 1まいに 入るように 間を つめました", tag: "プリント", g: 1, unit: "g1-03", sub: 1, kind: "drill", opts: { aid: "dots" } },
     { d: "26/12/20", t: "2・3年の ひっ算:設定「くり上がりの 形」「くり下がりの 形」で、なし・一の位で・十の位で・2回・つづけて くり上がる などを えらべます", tag: "プリント", g: 3, unit: "g3-04", sub: 1, kind: "drill" },

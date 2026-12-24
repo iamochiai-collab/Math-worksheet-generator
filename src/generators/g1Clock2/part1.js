@@ -247,7 +247,7 @@ var g1Clock2 = (() => {
   };
   // 1年「なんじなんじはん」「なんじなんぷん」の さいごに 足す(さいごなので 番号は かわらない)
   var gTA = typeof gradeTopicAdds !== "undefined" ? gradeTopicAdds : (gradeTopicAdds = []);
-  const tkOpt = (cs) => [{ key: "tk", label: "時こく", choices: cs }];
+  const tkOpt = (cs) => [{ key: "tk", label: "時こく", choices: cs }, CLOCK_ROOM_OPT];
   gTA.push(["g1-08", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"]]), levels: { basic: { tkDef: "0", n: 2 }, normal: { tkDef: "30", n: 2 }, challenge: { tkDef: "30", n: 3 } } }]);
   gTA.push(["g1-16", { label: "どちらが はやい", generator: "g1.clockOrder", kinds: ["figure", "test"], defCount: 4, options: tkOpt([["auto", "★に合わせる"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"]]), levels: { basic: { tkDef: "15", n: 2 }, normal: { tkDef: "5", n: 2 }, challenge: { tkDef: "5", n: 3 } } }]);
   return [clockPickTime, clockPickClock, clockTicks, clockOrder];

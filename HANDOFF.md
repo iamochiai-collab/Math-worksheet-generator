@@ -423,3 +423,8 @@ node tools/test/render.js build/test.html 単元id 種類 難易度 問題数 �
   - 段階の 単元の from でも defCount が つかえる。段階の 問題数の えらびに 5・6 を 足すのは defCount の ある 小単元だけ。
   - write=box(先生「下に枠あって、この中から選んでね」):problem.wordBank の ことばを ページの 下に 出す(template の wordBankHtml、.word-bank。つづきの ページ・答えの ページ・タブレットにも)。3つの くらべの ★2 は いつも この 形。ほかの 教材でも problem.wordBank を つければ つかえる。
 - (2026-12-24、先生「国語みたいに QRコードの お知らせも ほしい」)おしらせ(#noticeDlg)を「QRコードから 答えを 読み込める ように なりました！」に かえた。文・期間は 国語と おなじ(NOTICE.until 2027-01-15)。絵は 算数の プリントで 作った assets/ui/how_qr1〜3.webp。答えの QRコードで きた 人(ansOnly)には 出さない。前の「ご要望」の 絵 how_voice1〜3 は のこして ある。
+- (2026-12-24、先生の 6つの お願いの うち 算数の 3つ)
+  - g1.clockDigital(g1Clock2/part3.js):デジタルの とけい。form=match(線で むすぶ)/write(□:□ に かく。タブレットは 数字ボタン)。ふんは 2けた(7:05)。単元に 足すのは tokushi/part8k_digital.js(g1-08・g1-16 の いちばん うしろ、noAll・defCount 2)。
+  - topic.noStage:段階の from の「g1-08」まるごとには まぜない(s23 とけいの うしろの 番号が ずれない ように)。from の「g1-08:digital」で デジタルの 小単元を よぶ(s23・s24 とけい・測定の とけいの うしろ)。
+  - みじかい はりの へや:CLOCK_ROOM / CLOCK_ROOM_OPT(key room、late)。clockItems が 1〜2・3〜4 … の あいだを #d4d4d4 で ぬる。g1-08・g1-16 の 針の ある 小単元 ぜんぶ。buildSheet の make3 で p.room を 入れて おわったら もどす(CLOCK_DIAL と おなじ)。
+  - すうじと よみかた(yoji/part4.js):y.numYomi(むすぶ。★3 は 漢数字 ― すうじ ― よみかた)・y.numYomiWrite(かく。10までは 右に かずだけ ○。11〜20の べつの よみかたは 答えに 小さく)。設定 max・yomi(どちらも/よん/し)・kan・hint。単元 y-16(ようじの さいご)と s21 の さいご。漢数字は generators.js の KANJI_NUMERAL_RAW で ゆるす。
